@@ -4,7 +4,7 @@ A cinematic browser fighter-jet game. Open the live page or `index.html` to play
 
 ## Controls
 
-- WASD: steer (touch drag still steers on phones)
+- Mouse or WASD: steer (touch drag still steers on phones)
 - Shift / Z: throttle up / down
 - Left click: guns
 - Space / right click: missile
