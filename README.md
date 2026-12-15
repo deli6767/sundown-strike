@@ -8,10 +8,10 @@ A cinematic browser fighter-jet game. Open the live page or `index.html` to play
 - Shift / Z: throttle up / down
 - Left click: guns
 - Space / right click: missile
-- R: hold for thrust vectoring
-- F: afterburner
+- T: hold for thrust vectoring
+- B: afterburner
 - X: airbrake
-- B: flares
+- F: flares
 - G: bomb
 - C: cycle cameras
 - V: look back
