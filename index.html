@@ -914,6 +914,14 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   circle(X,Y,Math.min(w,h)*.14,'rgba(255,233,207,.18)')}
   {const nose=project(add(P.pos,mul(b.f,12)));const gx=n?n[0]:w/2,gy=n?n[1]:h/2;
    if(nose&&!lookBack){const dx=gx-nose[0],dy=gy-nose[1],L=Math.hypot(dx,dy);if(L>40){g.save();g.setLineDash([5,7]);g.lineWidth=2.2;g.strokeStyle=mouse.l?'rgba(255,176,60,.95)':'rgba(255,226,180,.7)';g.beginPath();g.moveTo(nose[0]+dx/L*26,nose[1]+dy/L*26);g.lineTo(gx-dx/L*48,gy-dy/L*48);g.stroke();g.restore()}}}
+  if(lock&&lock.hp>0&&!lookBack){let tv=[0,0,0];
+   if(lock.cruise)tv=mul(lock.dir,lock.spd);
+   else if(enemies.includes(lock)){const dd=len(sub(P.pos,lock.pos));const es=lock.boss?(dd>2500?310:270):(dd>2500?280:240);tv=mul(dirOf(lock.h,lock.p),es)}
+   const bvel=add(mul(basis(P.h,P.p,P.roll).f,1900),mul(dirOf(P.h,P.p),P.spd));const bs=Math.max(400,len(bvel));
+   let tt=len(sub(lock.pos,P.pos))/bs;for(let i=0;i<4;i++){tt=len(sub(add(lock.pos,mul(tv,tt)),P.pos))/bs}
+   const lp=project(add(lock.pos,mul(tv,tt)));
+   if(lp){g.save();g.strokeStyle=mouse.l?'#ffb03c':'#7dffb0';g.lineWidth=2;g.beginPath();g.arc(lp[0],lp[1],11,0,7);g.stroke();
+    g.beginPath();g.moveTo(lp[0]-16,lp[1]);g.lineTo(lp[0]-7,lp[1]);g.moveTo(lp[0]+7,lp[1]);g.lineTo(lp[0]+16,lp[1]);g.moveTo(lp[0],lp[1]-16);g.lineTo(lp[0],lp[1]-7);g.moveTo(lp[0],lp[1]+7);g.lineTo(lp[0],lp[1]+16);g.stroke();g.restore()}}
   if(mouse.used){circle(w/2+mouse.x*Math.min(w,h)*.38,h/2+mouse.y*Math.min(w,h)*.38,3,'rgba(255,233,207,.6)')}
   for(const e of grounds){if(e.hp<=0)continue;const s=project(add(e.pos,[0,20,0]));if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle='#ffd27a';g.strokeRect(s[0]-9,s[1]-9,18,18);text((e.kind==='sam'?'SAM ':'SHIP ')+(len(sub(e.pos,P.pos))/1000).toFixed(1)+' km',s[0],s[1]+28,'#ffd27a');
     if(e===lock){const r=40-Math.min(lockT,1)*22;g.save();g.translate(s[0],s[1]);g.rotate(lockT>=1?.785:time*4);g.strokeStyle=lockT>=1?'#ffd27a':ink;g.strokeRect(-r,-r,r*2,r*2);g.restore()}}}
