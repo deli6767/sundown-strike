@@ -19,7 +19,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <p id="sub">Four bandits stand between you and the sea fortress. Clear the sky, then end it with the big one.</p>
 <div id="keys"><span><b>Mouse</b> or <b>WASD</b> steer</span><span><b>Shift / Z</b> throttle</span><span><b>Space / right click</b> missile</span><span><b>Left click</b> guns</span><span><b>F</b> flares</span><span><b>Q / E</b> barrel roll</span><span><b>N</b> nuke</span><span><b>G</b> bomb</span><span><b>C</b> cycle cameras</span><span><b>B</b> afterburner</span><span><b>V</b> look back</span><span><b>X</b> airbrake</span><span><b>T</b> hold for thrust vectoring</span><span><b>H</b> missile barrage</span><span><b>Touch</b> drag to steer, buttons to fire</span><span><b>P</b> pause</span><span><b>M</b> mute</span></div>
 <div id="missions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-<button id="go">TAKE OFF</button>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="bindsBtn" type="button">KEYBINDS</button></div>
+<div id="bindPanel" hidden style="position:fixed;inset:0;background:rgba(7,6,13,.88);display:flex;align-items:center;justify-content:center;z-index:5"></div>
+<div id="cheatPanel" hidden style="position:fixed;right:24px;top:24px;background:rgba(7,6,13,.9);padding:16px 18px;z-index:6;min-width:220px"></div>
 </div>
 <script>
 "use strict";
@@ -575,7 +577,7 @@ const sam=build(({slab})=>{const box=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,z
  box(6.5,2.2,3,2.4,2.6,2.4,0);box(6.5,4.8,3,.3,2.2,.3,2)});
 const crateMesh=build(({slab})=>{const box=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,z-d],[x+w,y,z+d],[x-w,y,z+d]],[0,h,0],m);box(0,-3,0,4,6,4,10);box(0,2.4,0,4.3,.6,4.3,2);for(const q of[-1,1]){slab([[q*4.3,3,0],[q*1.2,12,0],[q*1.2,12,4]],[0,0,0],0);slab([[0,3,q*4.3],[0,12,q*1.2],[4,12,q*1.2]],[0,0,0],0)}});
 let supplies=[],supplyT=0,supplyN=0;let secondaries=[],spdK=0;let tvk=0;
-let allies=[],cruise=[],salvoLeft=0,leaks=0,ultCd=0,ultQ=[],bossSpawned=false;
+let allies=[],cruise=[],salvoLeft=0,leaks=0,ultCd=0,ultQ=[],bossSpawned=false;let gunShots=[];
 const bombMesh=build(({loft,slab})=>{loft([[1.6,0,0,0],[1.1,.32,.32,0],[-1.2,.32,.32,0],[-1.7,.12,.12,0]],0,3,8);for(const q of[-1,1]){slab([[0,0,-1.1],[q*.7,0,-1.7],[0,0,-1.7]],[0,.03,0],3);slab([[0,0,-1.1],[0,q*.7,-1.7],[0,0,-1.7]],[.03,0,0],3)}});
 const ship=build(({loft,slab})=>{
  loft([[46,0,0,2],[40,5,3.2,2],[18,6.2,3.6,2],[-28,6,.34,2],[-42,3.2,2.4,1.6],[-46,0,0,1.4]],0,0,10);
@@ -652,7 +654,7 @@ function addScore(n){comboT=6;combo++;score+=Math.round(n*(1+Math.min(combo-1,4)
 
 function say(m,t=3){msg=m;msgT=t}
 function reset(){P={pos:[0,2100,0],h:0,p:0,roll:0,spd:340,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};
- const M=MISSIONS[mission];wave=1;score=0;combo=0;comboT=0;enemies=spawnWave(M.count,1);P.ammo=M.ammo;P.bombs=M.ground?10:0;bombs=[];bombCd=0;supplies=[];supplyT=14;supplyN=0;secondaries=[];allies=[];cruise=[];salvoLeft=0;leaks=0;ultCd=0;ultQ=[];bossSpawned=false;
+ const M=MISSIONS[mission];wave=1;score=0;combo=0;comboT=0;enemies=spawnWave(M.count,1);P.ammo=M.ammo;P.bombs=M.ground?10:0;bombs=[];bombCd=0;supplies=[];supplyT=14;supplyN=0;secondaries=[];gunShots=[];allies=[];cruise=[];salvoLeft=0;leaks=0;ultCd=0;ultQ=[];bossSpawned=false;
  if(M.boss){const b0=spawnWave(1,1)[0];b0.pos=[12800,2300,1800];b0.hp=900;b0.boss=true;b0.cd=3;enemies.push(b0);bossSpawned=true}
  if(M.team){allies=[0,1].map(i=>({pos:[-180-i*140,2050,-260-i*80],h:0,p:0,roll:0,hp:100,cd:1+i,t:i}))}
  if(M.salvo){salvoLeft=84;cruise=[]}
@@ -664,14 +666,45 @@ function reset(){P={pos:[0,2100,0],h:0,p:0,roll:0,spd:340,thr:.7,hp:100,ammo:12,
  missiles=[];parts=[];nuke=null;bomb=null;lock=null;lockT=0;hurt=0;shake=0;endT=0;cine=false;camMode=0;lookBack=false;camEye=null;ab=0;say(M.blurb,5)}
 reset();
 const keys={},mouse={x:0,y:0,l:false,used:false};
-addEventListener('keydown',e=>{if(state==='menu')return;keys[e.code]=true;if(/Space|Arrow|Control/.test(e.code)||e.ctrlKey)e.preventDefault();if(e.repeat)return;
- if(e.code==='KeyP'||e.code==='Escape'){paused=!paused;AC&&(paused?AC.suspend():AC.resume())}
- if(e.code==='KeyM'){muted=!muted;master&&(master.gain.value=muted?0:.5)}
+const BIND_DEF={thrUp:'ShiftLeft',thrDown:'KeyZ',missile:'Space',flare:'KeyF',bomb:'KeyG',cam:'KeyC',look:'KeyV',rollL:'KeyQ',rollR:'KeyE',nuke:'KeyN',ab:'KeyB',tvc:'KeyT',brake:'KeyX',barrage:'KeyH',pause:'KeyP',mute:'KeyM',left:'KeyA',right:'KeyD',pitchDown:'KeyW',pitchUp:'KeyS'};
+const BIND_NAME={thrUp:'Throttle up',thrDown:'Throttle down',missile:'Missile',flare:'Flares',bomb:'Bomb',cam:'Camera',look:'Look back',rollL:'Barrel roll left',rollR:'Barrel roll right',nuke:'Nuke',ab:'Afterburner',tvc:'Thrust vectoring',brake:'Airbrake',barrage:'Missile barrage',pause:'Pause',mute:'Mute',left:'Steer left',right:'Steer right',pitchDown:'Pitch down',pitchUp:'Pitch up'};
+let binds={...BIND_DEF};
+try{const saved=JSON.parse(localStorage.getItem('sundownBinds')||'{}');for(const k in BIND_DEF)if(typeof saved[k]==='string')binds[k]=saved[k]}catch(e){}
+const cheat={ammo:false,hull:false,ult:false,oneShot:false};
+let bindWait=null,cheatBuf='';
+const keyName=c=>c==='ShiftLeft'||c==='ShiftRight'?'Shift':c==='Space'?'Space':c==='ControlLeft'?'Ctrl':(c||'').replace(/^Key/,'').replace(/^Digit/,'');
+const held=a=>!!keys[binds[a]]||(a==='thrUp'&&binds.thrUp==='ShiftLeft'&&!!keys.ShiftRight)||(a==='left'&&binds.left==='KeyA'&&!!keys.ArrowLeft)||(a==='right'&&binds.right==='KeyD'&&!!keys.ArrowRight)||(a==='pitchDown'&&binds.pitchDown==='KeyW'&&!!keys.ArrowDown)||(a==='pitchUp'&&binds.pitchUp==='KeyS'&&!!keys.ArrowUp);
+function saveBinds(){try{localStorage.setItem('sundownBinds',JSON.stringify(binds))}catch(e){}}
+function paintBinds(){const box=document.getElementById('bindPanel');if(!box)return;box.innerHTML='';
+ const card=document.createElement('div');card.style.cssText='background:#120e16;padding:22px 26px;max-height:86vh;overflow:auto;min-width:min(520px,92vw)';
+ const h=document.createElement('div');h.textContent=bindWait?'Press a key for '+BIND_NAME[bindWait]:'Keybinds';h.style.cssText='letter-spacing:.16em;margin-bottom:12px';card.appendChild(h);
+ for(const k of Object.keys(BIND_DEF)){const row=document.createElement('button');row.type='button';row.textContent=BIND_NAME[k]+'   '+(bindWait===k?'...':keyName(binds[k]));row.style.cssText='display:block;width:100%;text-align:left;margin:4px 0;padding:8px 12px;letter-spacing:.06em;background:'+(bindWait===k?'#ffe9cf':'#2a211c')+';color:'+(bindWait===k?'#1a0b04':'#ffe9cf');
+  row.onclick=ev=>{ev.stopPropagation();bindWait=k;paintBinds()};card.appendChild(row)}
+ const reset=document.createElement('button');reset.type='button';reset.textContent='RESET';reset.style.marginTop='10px';reset.onclick=ev=>{ev.stopPropagation();binds={...BIND_DEF};bindWait=null;saveBinds();paintBinds()};card.appendChild(reset);
+ const close=document.createElement('button');close.type='button';close.textContent='CLOSE';close.style.margin='10px 0 0 8px';close.onclick=ev=>{ev.stopPropagation();bindWait=null;box.hidden=true};card.appendChild(close);
+ box.appendChild(card)}
+function paintCheats(){const box=document.getElementById('cheatPanel');if(!box)return;box.innerHTML='';
+ const h=document.createElement('div');h.textContent='CHEATS';h.style.cssText='letter-spacing:.18em;margin-bottom:8px';box.appendChild(h);
+ for(const [k,label] of [['ammo','Infinite missiles'],['hull','Infinite hull'],['ult','Barrage always ready'],['oneShot','One-shot guns']]){
+  const b=document.createElement('button');b.type='button';b.textContent=(cheat[k]?'ON   ':'OFF  ')+label;b.style.cssText='display:block;width:100%;text-align:left;margin:4px 0;padding:8px 10px;letter-spacing:.04em';
+  b.onclick=ev=>{ev.stopPropagation();cheat[k]=!cheat[k];paintCheats()};box.appendChild(b)}
+ const c=document.createElement('button');c.type='button';c.textContent='CLOSE';c.onclick=ev=>{ev.stopPropagation();box.hidden=true};box.appendChild(c)}
+document.getElementById('bindsBtn').onclick=ev=>{ev.stopPropagation();bindWait=null;paintBinds();document.getElementById('bindPanel').hidden=false};
+addEventListener('keydown',e=>{
+ const menuOpen=state==='menu'||state==='menu_end';
+ if(bindWait){e.preventDefault();if(e.code!=='Escape'){binds[bindWait]=e.code;saveBinds()}bindWait=null;paintBinds();return}
+ if(!menuOpen)return;
+ if(e.code==='Escape'){document.getElementById('bindPanel').hidden=true;return}
+ if(e.shiftKey&&/^Key[A-Z]$/.test(e.code)){e.preventDefault();cheatBuf=(cheatBuf+e.code.slice(3)).slice(-8);if(cheatBuf.endsWith('CHAOS')){cheatBuf='';paintCheats();document.getElementById('cheatPanel').hidden=false}}
+},true);
+addEventListener('keydown',e=>{if(state==='menu'||state==='menu_end')return;if(bindWait)return;keys[e.code]=true;if(/Space|Arrow|Control/.test(e.code)||e.ctrlKey)e.preventDefault();if(e.repeat)return;
+ if(e.code===binds.pause||e.code==='Escape'){paused=!paused;AC&&(paused?AC.suspend():AC.resume())}
+ if(e.code===binds.mute){muted=!muted;master&&(master.gain.value=muted?0:.5)}
  if(paused)return;
- if(e.code==='KeyC'){camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.4)}if(e.code==='Space')fire();if(e.code==='KeyF')flare();if(e.code==='KeyN')dropNuke();if(e.code==='KeyG')dropBomb();
- if(e.code==='KeyV')lookBack=!lookBack;
- if(e.code==='KeyH')barrage();
- if((e.code==='KeyQ'||e.code==='KeyE')&&P.barrel<=0){P.barrel=1.1;P.bdir=e.code==='KeyQ'?-1:1}});
+ if(e.code===binds.cam){camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.4)}if(e.code===binds.missile)fire();if(e.code===binds.flare)flare();if(e.code===binds.nuke)dropNuke();if(e.code===binds.bomb)dropBomb();
+ if(e.code===binds.look)lookBack=!lookBack;
+ if(e.code===binds.barrage)barrage();
+ if((e.code===binds.rollL||e.code===binds.rollR)&&P.barrel<=0){P.barrel=1.1;P.bdir=e.code===binds.rollL?-1:1}});
 addEventListener('keyup',e=>keys[e.code]=false);
 const touch={on:false,id:null,ox:0,oy:0};
 function touchBtn(x,y){const w=innerWidth,h=innerHeight;const btns=[['MIS',w-78,h-210,fire],['GUN',w-78,h-150,()=>mouse.l=true],['FLR',w-150,h-150,flare],['CAM',w-150,h-210,()=>{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.2)}],['AB',w-78,h-270,()=>{keys.KeyB=!keys.KeyB}],['ULT',w-150,h-270,barrage]];
@@ -700,15 +733,15 @@ function explode(p,big){for(let i=0;i<36*big;i++){const d=norm([rnd(-1,1),rnd(-1
   for(const c of cruise){if(c.hp>0&&len(sub(c.pos,p))<R)c.hp-=80*big}
   const dp=len(sub(p,P.pos));if(dp<R*1.6&&dp>30)shake=Math.max(shake,Math.min(1.6,big*.9*(1-dp/(R*1.6))*1.6))}
  const d=len(sub(p,P.pos));boom(clamp(400/(d+200),.1,1.4),900,1.8,Math.min(d/900,1.5))}
-function barrage(){if(state!=='play')return;if(ultCd>0){say('Barrage recharging, '+Math.ceil(ultCd)+'s.',1.4);beep(220);return}
+function barrage(){if(state!=='play')return;if(cheat.ult)ultCd=0;if(ultCd>0){say('Barrage recharging, '+Math.ceil(ultCd)+'s.',1.4);beep(220);return}
  const pool=enemies.concat(grounds.filter(g=>g.hp>0),cruise.filter(c=>c.hp>0)).filter(e=>len(sub(e.pos,P.pos))<7000);
  if(!pool.length){say('Nothing in range for the barrage.',1.6);beep(200);return}
  ultCd=28;pool.sort((a,b)=>len(sub(a.pos,P.pos))-len(sub(b.pos,P.pos)));
  const shots=Math.min(16,Math.max(8,pool.length*3));
  for(let i=0;i<shots;i++)ultQ.push({t:.08*i,tgt:pool[i%pool.length],side:i%2?1:-1});
  say('Missile barrage!',1.8);boom(.8,1800,1);shake=Math.max(shake,.45)}
-function fire(){if(state!=='play'||P.cd>0)return;if(!lock||lockT<1){say('No lock yet. Keep a bandit inside the circle.',1.5);beep(200);return}if(P.ammo<=0){say('Out of missiles. Use guns.',1.5);return}
- P.ammo--;P.cd=.8;const b=basis(P.h,P.p,P.roll);missiles.push({pos:add(P.pos,add(mul(b.u,-1.4),mul(b.r,P.ammo%2?4:-4))),dir:b.f.slice(),spd:P.spd+60,tgt:lock,life:9,foe:false});say('Fox two!',1.2);boom(.7,2400,.9);sfxLaunch()}
+function fire(){if(state!=='play'||P.cd>0)return;if(!lock||lockT<1){say('No lock yet. Keep a bandit inside the circle.',1.5);beep(200);return}if(P.ammo<=0&&!cheat.ammo){say('Out of missiles. Use guns.',1.5);return}
+ if(!cheat.ammo)P.ammo--;P.cd=.8;const b=basis(P.h,P.p,P.roll);missiles.push({pos:add(P.pos,add(mul(b.u,-1.4),mul(b.r,P.ammo%2?4:-4))),dir:b.f.slice(),spd:P.spd+60,tgt:lock,life:9,foe:false});say('Fox two!',1.2);boom(.7,2400,.9);sfxLaunch()}
 function flare(){if(state!=='play'||P.flares<=0)return;P.flares--;const b=basis(P.h,P.p,P.roll);
  for(let i=0;i<14;i++)part(P.pos,add(mul(b.f,P.spd*.55),add(mul(b.r,rnd(-60,60)),mul(b.u,rnd(-50,5)))),rnd(1.5,2.6),3.5,1,[16,9,4],true);
  for(const m of missiles)if(m.foe&&len(sub(m.pos,P.pos))<1400&&Math.random()<.85){m.tgt=null;m.life=Math.min(m.life,1.5)}boom(.35,3000,.4);sfxFlare()}
@@ -718,20 +751,24 @@ function dropNuke(){if(state!=='play'||bomb||nuke)return;if(enemies.length){say(
 function dropBomb(){if(state!=='play'||bombCd>0)return;if(!MISSIONS[mission].ground){say('No bombs on this mission.',1.5);return}if(P.bombs<=0){say('Out of bombs.',1.5);return}
  P.bombs--;bombCd=.5;const b=basis(P.h,P.p,P.roll);bombs.push({pos:add(P.pos,mul(b.u,-1.6)),vel:mul(dirOf(P.h,P.p),P.spd)});boom(.3,900,.4)}
 function groundLeft(){return grounds.filter(g=>g.hp>0).length}
-function hurtP(d){P.hp-=d;hurt=1;shake=1;if(P.hp<=0&&state==='play'){P.hp=0;explode(P.pos,2);state='dead';endT=0}}
+function hurtP(d){if(cheat.hull)return;P.hp-=d;hurt=1;shake=1;if(P.hp<=0&&state==='play'){P.hp=0;explode(P.pos,2);state='dead';endT=0}}
+function updateGunShots(dt){for(const sh of gunShots){const step=sh.spd*dt;sh.pos=add(sh.pos,mul(sh.dir,step));sh.life-=dt;
+  const dmg=cheat.oneShot?400:6;
+  for(const e of enemies.concat(grounds,cruise)){if(e.hp<=0)continue;const v=sub(e.pos,sh.pos),d=len(v);const rad=e.boss?34:e.kind?22:16;if(d<rad+step){e.hp-=dmg;sh.life=0;break}}}
+ gunShots=gunShots.filter(sh=>sh.life>0)}
 function updateSecondaries(dt){for(const q of secondaries){q.t-=dt;if(q.t<=0){q.done=true;explode(q.pos,q.big)}}secondaries=secondaries.filter(q=>!q.done)}
-function update(dt){updateSecondaries(dt);time+=dt;msgT-=dt;hurt=Math.max(0,hurt-dt*1.4);shake=Math.max(0,shake-dt*1.6);
+function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;hurt=Math.max(0,hurt-dt*1.4);shake=Math.max(0,shake-dt*1.6);
  if(state==='play'||state==='won'){
   let ix=0,iy=0;if(mouse.used){ix=Math.abs(mouse.x)>.06?mouse.x:0;iy=Math.abs(mouse.y)>.06?-mouse.y:0}
-  if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1;if(keys.KeyW||keys.ArrowDown)iy=-1;if(keys.KeyS||keys.ArrowUp)iy=1;
+  if(held('left'))ix=-1;if(held('right'))ix=1;if(held('pitchDown'))iy=-1;if(held('pitchUp'))iy=1;
   if(state==='won'||nuke){ix=0;iy=0}
-  if(keys.ShiftLeft||keys.ShiftRight)P.thr=Math.min(1,P.thr+dt*.55);if(keys.KeyZ)P.thr=Math.max(0,P.thr-dt*.7);
-  ab=mix(ab,keys.KeyB&&P.thr>.55?1:0,1-Math.exp(-dt*3));
-  const brake=keys.KeyX?1:0;
+  if(held('thrUp'))P.thr=Math.min(1,P.thr+dt*.55);if(held('thrDown'))P.thr=Math.max(0,P.thr-dt*.7);
+  ab=mix(ab,held('ab')&&P.thr>.55?1:0,1-Math.exp(-dt*3));
+  const brake=held('brake')?1:0;
   const wantSpd=190+P.thr*340+ab*280-brake*150-tvk*80-Math.sin(P.p)*120;
   if(P.spd<175&&P.thr<.45){P.p=mix(P.p,-.45,dt*.8);if(state==='play'&&time%1.2<.05)say('STALL',.6)}
   P.spd=mix(P.spd,wantSpd,1-Math.exp(-dt*(ab>.2?1.3:.85)));
-  const tvc=keys.KeyT&&state==='play'?1:0;tvk=mix(tvk,tvc,1-Math.exp(-dt*6));
+  const tvc=held('tvc')&&state==='play'?1:0;tvk=mix(tvk,tvc,1-Math.exp(-dt*6));
   const auth=clamp(1.15-P.spd/1400,.45,1)*(1+tvk*1.3);
   P.h-=ix*.95*auth*dt;P.p=clamp(P.p+(iy*.82*auth-(Math.abs(iy)<.05?P.p*.28:0))*dt,-1.25,1.25);
   P.roll=mix(P.roll,ix*1.25,1-Math.exp(-dt*4.2));if(P.barrel>0)P.barrel-=dt;
@@ -748,8 +785,8 @@ function update(dt){updateSecondaries(dt);time+=dt;msgT-=dt;hurt=Math.max(0,hurt
    for(const su of supplies){su.life-=dt;su.pos[1]-=6*dt;if(len(sub(su.pos,P.pos))<95){su.life=0;P.ammo+=6;P.flares=Math.min(P.flares+2,12);addScore(150);say('Missile supply: +6 missiles, +2 flares',2.5);beep(1300,.12);beep(1700,.16)}}
    supplies=supplies.filter(su=>su.life>0&&su.pos[1]>80)}
   const b=basis(P.h,P.p,P.roll);
-  if(mouse.l&&P.gcd<=0&&state==='play'){P.gcd=.07;const t=add(P.pos,add(mul(b.f,9),mul(b.u,.4)));part(t,add(add(mul(b.f,1900),mul(dirOf(P.h,P.p),P.spd)),[rnd(-3,3),rnd(-3,3),rnd(-3,3)]),1.1,2.6,1.6,[22,12,3],true);boom(.12,1800,.08);sfxGun();
-   for(const e of enemies.concat(grounds,cruise)){const v=sub(e.pos,P.pos),d=len(v);if(d<1100&&dot(v,b.f)/d>Math.cos(Math.max(.022,14/d)))e.hp-=6}}
+  if(mouse.l&&P.gcd<=0&&state==='play'){P.gcd=.07;const t=add(P.pos,add(mul(b.f,9),mul(b.u,.4)));const gv=1900+P.spd;part(t,add(mul(b.f,1900),mul(dirOf(P.h,P.p),P.spd)),1.1,2.6,1.6,[22,12,3],true);boom(.12,1800,.08);sfxGun();
+   gunShots.push({pos:t.slice(),dir:b.f.slice(),spd:gv,life:1100/gv})}
   // wingtip vortices and contrails
   const hard=Math.abs(P.roll)>.6||Math.abs(iy)>.6;
   for(const s of[-7,7]){const w=add(P.pos,add(mul(b.r,s),mul(b.f,-3.8)));if(hard||P.pos[1]>3200)part(w,[0,0,0],1.2,.25,1.6,[.75,.6,.55],false,.32)}
@@ -760,10 +797,10 @@ function update(dt){updateSecondaries(dt);time+=dt;msgT-=dt;hurt=Math.max(0,hurt
   if(best!==lock){lock=best;lockT=0}else if(lock){const was=lockT;lockT+=dt;if(was<1&&lockT>=1){beep(1500,.15);sfxLock()}}
   if(lock&&lockT<1){beepT-=dt;if(beepT<0){beep(900,.04,.05);beepT=.2}}
  }
- for(const e of enemies){e.t+=dt;const to=sub(P.pos,e.pos),d=len(to);
+ for(const e of enemies){e.t+=dt;const prev=e.pos.slice();const to=sub(P.pos,e.pos),d=len(to);
   let want=Math.atan2(to[0],to[2])+Math.sin(e.t*.4+e.id*2)*1.3;if(d<700)want+=Math.PI*.7;if(d>3800)want=Math.atan2(to[0],to[2]);
   let dh=Math.atan2(Math.sin(want-e.h),Math.cos(want-e.h));dh=clamp(dh,-.42,.42);e.h+=dh*dt;e.roll=mix(e.roll,-dh*2.4,dt*3);
-  e.p=clamp((P.pos[1]+Math.sin(e.t*.6)*300-e.pos[1])*.0009,-.35,.35);if(e.pos[1]<1650)e.p=.3;e.pos=add(e.pos,mul(dirOf(e.h,e.p),(e.boss?(d>2500?310:270):(d>2500?280:240))*dt));
+  e.p=clamp((P.pos[1]+Math.sin(e.t*.6)*300-e.pos[1])*.0009,-.35,.35);if(e.pos[1]<1650)e.p=.3;e.pos=add(e.pos,mul(dirOf(e.h,e.p),(e.boss?(d>2500?310:270):(d>2500?280:240))*dt));e.vel=mul(sub(e.pos,prev),1/Math.max(dt,1e-4));
   if(e.pos[1]>2400){const eb=basis(e.h,e.p,e.roll);for(const s of[-.8,.8])part(add(e.pos,add(mul(eb.r,s),mul(eb.f,-9))),[0,0,0],6,.6,6,[.7,.6,.58],false,.18)}
   if(e.hp<55&&Math.random()<dt*25)part(e.pos,[0,0,0],1.6,2,9,[.05,.04,.04],false,.6);
   e.cd-=dt;if(state==='play'&&e.cd<0&&d<3200&&d>500&&dot(dirOf(e.h,e.p),norm(to))>.8&&!missiles.some(m=>m.foe&&m.tgt)){e.cd=rnd(8,14);missiles.push({pos:e.pos.slice(),dir:norm(to),spd:300,tgt:P,life:9,foe:true});sfxWarn();say('Missile inbound! Flares (F) or barrel roll (Q/E)!',2.5)}}

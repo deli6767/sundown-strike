@@ -24,3 +24,8 @@ A cinematic browser fighter-jet game. Open the live page or `index.html` to play
 Missions 5 to 7 add a boss plane, a cruise-missile wall from the north airbase, and wingmen. The map now reaches a west city, a north airbase, an east ridge, and a south port.
 
 Green supply crates ahead of you add missiles and flares. Fly through one to collect it.
+- H: missile barrage
+
+The green lead reticle shows where to aim the guns ahead of a moving target. Gun rounds now travel, so lead matters.
+
+On the title screen, hold Shift and type CHAOS to open the cheat menu. KEYBINDS on the title screen lets you change keys.
