@@ -577,7 +577,7 @@ const sam=build(({slab})=>{const box=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,z
  box(6.5,2.2,3,2.4,2.6,2.4,0);box(6.5,4.8,3,.3,2.2,.3,2)});
 const crateMesh=build(({slab})=>{const box=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,z-d],[x+w,y,z+d],[x-w,y,z+d]],[0,h,0],m);box(0,-3,0,4,6,4,10);box(0,2.4,0,4.3,.6,4.3,2);for(const q of[-1,1]){slab([[q*4.3,3,0],[q*1.2,12,0],[q*1.2,12,4]],[0,0,0],0);slab([[0,3,q*4.3],[0,12,q*1.2],[4,12,q*1.2]],[0,0,0],0)}});
 let supplies=[],supplyT=0,supplyN=0;let secondaries=[],spdK=0;let tvk=0;
-let allies=[],cruise=[],salvoLeft=0,leaks=0,ultCd=0,ultQ=[],bossSpawned=false;let gunShots=[];
+let allies=[],cruise=[],salvoLeft=0,leaks=0,ultCd=0,ultQ=[],bossSpawned=false;let gunShots=[];let fcruise=[],fLeft=0,fHits=0,fLost=0,fT=0,fDone=false;
 const bombMesh=build(({loft,slab})=>{loft([[1.6,0,0,0],[1.1,.32,.32,0],[-1.2,.32,.32,0],[-1.7,.12,.12,0]],0,3,8);for(const q of[-1,1]){slab([[0,0,-1.1],[q*.7,0,-1.7],[0,0,-1.7]],[0,.03,0],3);slab([[0,0,-1.1],[0,q*.7,-1.7],[0,0,-1.7]],[.03,0,0],3)}});
 const ship=build(({loft,slab})=>{
  loft([[46,0,0,2],[40,5,3.2,2],[18,6.2,3.6,2],[-28,6,.34,2],[-42,3.2,2.4,1.6],[-46,0,0,1.4]],0,0,10);
@@ -640,7 +640,8 @@ const MISSIONS=[
  {name:'4  Harbor Strike', blurb:'Escorts first. Then sink the warships and knock out the SAM sites around the harbor. Bombs on G, guns and missiles work too.', count:3, waves:1, nuke:false, ammo:18, ground:true},
  {name:'5  Boss Flight', blurb:'A boss plane and its escorts are over the east ridge. Bring the boss down.', count:3, waves:1, nuke:false, ammo:22, boss:true},
  {name:'6  Cruise Wall', blurb:'The north airbase is launching a wall of cruise missiles at the city. Shoot down more than 75 before they arrive.', count:2, waves:1, nuke:false, ammo:24, salvo:true},
- {name:'7  Squadron', blurb:'Your wingmen are with you. Clear the bandits together.', count:7, waves:1, nuke:false, ammo:20, team:true}
+ {name:'7  Squadron', blurb:'Your wingmen are with you. Clear the bandits together.', count:7, waves:1, nuke:false, ammo:20, team:true},
+ {name:'8  Strike Package', blurb:'The city batteries are firing 80 cruise missiles at the sea fortress. Interceptors are hunting them. Keep at least 45 alive to level the fortress.', count:4, waves:3, nuke:false, ammo:26, strike:true}
 ];
 let grounds=[],bombs=[],bombCd=0;
 let mission=0, score=0, combo=0, comboT=0, wave=1, ended='', best=0;
@@ -658,6 +659,7 @@ function reset(){P={pos:[0,2100,0],h:0,p:0,roll:0,spd:340,thr:.7,hp:100,ammo:12,
  if(M.boss){const b0=spawnWave(1,1)[0];b0.pos=[12800,2300,1800];b0.hp=900;b0.boss=true;b0.cd=3;enemies.push(b0);bossSpawned=true}
  if(M.team){allies=[0,1].map(i=>({pos:[-180-i*140,2050,-260-i*80],h:0,p:0,roll:0,hp:100,cd:1+i,t:i}))}
  if(M.salvo){salvoLeft=84;cruise=[]}
+ fcruise=[];fLeft=0;fHits=0;fLost=0;fT=2;fDone=false;if(M.strike){fLeft=80;enemies.forEach((e,i)=>{e.pos=[rnd(-900,1400),1500+i*120,rnd(6200,8200)]})}
  grounds=[];if(M.ground){
   const spots=[[CITY[0]-300,CITY[2]-2440],[CITY[0]+700,CITY[2]-2310],[CITY[0]-1300,CITY[2]-2100],[CITY[0]+1750,CITY[2]+1360],[CITY[0]+4550,CITY[2]+4150]];
   for(const[x,z] of spots)grounds.push({pos:[x,12,z],hp:70,cd:rnd(3,7),kind:'sam'});
@@ -828,8 +830,9 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
   const M=MISSIONS[mission];
   if(!enemies.length&&wave<M.waves){wave++;enemies=spawnWave(M.count,wave);P.ammo+=6;say('Wave '+wave+'. More bandits inbound. +6 missiles resupplied.',3.5)}
   else if(!enemies.length&&!M.nuke&&M.ground){if(!groundLeft()){state='won';endT=0;cine=true;addScore(2500);say('Harbor cleared.',3)}else say(`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
+  else if(!enemies.length&&M.strike&&wave>=M.waves){say('Interceptors down. Watch the strike land.',3)}
   else if(!enemies.length&&M.salvo){say(cruise.filter(c=>c.hp>0).length||salvoLeft?'Escorts down. Keep killing the cruise missiles.':'Sky and salvo cleared.',3)}
-  else if(!enemies.length&&!M.nuke){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
+  else if(!enemies.length&&!M.nuke&&!M.strike){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
   else {sfxSplash();say(enemies.length?`Splash one. ${enemies.length} to go.`:'Sky is clear. Fly to the fortress and press N inside 5 km.',enemies.length?2.5:6)}}
  comboT-=dt;if(comboT<=0)combo=0;
  ultCd=Math.max(0,ultCd-dt);
@@ -846,6 +849,29 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
   for(const c of cruise)if(c.hp<=0&&!c.counted){c.counted=true;if(!c.leaked){explode(c.pos,1.1);addScore(180)}if(lock===c)lock=null}
   cruise=cruise.filter(c=>c.hp>0);
   if(salvoLeft<=0&&!cruise.length&&state==='play'&&!enemies.length){state='won';endT=0;cine=true;addScore(3000);say('Cruise wall broken.',3)}
+ }
+ if(MISSIONS[mission].strike&&(state==='play'||state==='won')){const LS=[-900,14,4600];
+  if(fLeft>0&&state==='play'){fT-=dt;if(fT<=0){fT=rnd(.25,.6);const n=Math.min(fLeft,Math.random()<.3?3:1);
+    for(let k=0;k<n;k++){fLeft--;const o=[LS[0]+rnd(-260,260),LS[1],LS[2]+rnd(-160,160)];const tg=[FORT[0]+rnd(-170,170),20,FORT[2]+rnd(-110,110)];
+     fcruise.push({pos:o,dir:[0,1,0],spd:90,hp:1,tg,t:0});
+     for(let i=0;i<10;i++)part(o,[rnd(-30,30),rnd(10,60),rnd(-30,30)],rnd(1.5,3.5),6,30,[.5,.46,.44],false,.6);
+     part(o,[0,0,0],.3,10,34,[14,7,2.5],true)}
+    if(fLeft===79)say('Launch! The city batteries are firing.',3);
+    const d=len(sub(LS,P.pos));boom(clamp(500/(d+300),.05,.6),700,1.2,Math.min(d/900,2))}}
+  for(const c of fcruise){c.t+=dt;c.spd=Math.min(250,c.spd+dt*90);
+   const flat=Math.hypot(c.tg[0]-c.pos[0],c.tg[2]-c.pos[2]);const alt=flat>900?140:20;
+   const aim=[c.tg[0],flat>900?alt:c.tg[1],c.tg[2]];let want=norm(sub(aim,c.pos));if(c.t<2.2)want=norm(add([0,1.4,0],mul(want,c.t*.5)));
+   c.dir=norm(add(c.dir,mul(sub(want,c.dir),Math.min(1,dt*1.8))));c.pos=add(c.pos,mul(c.dir,c.spd*dt));
+   part(sub(c.pos,mul(c.dir,3)),[0,0,0],.15,1.2,3,[10,6,2],true,.8);
+   if(Math.random()<dt*14)part(sub(c.pos,mul(c.dir,5)),[rnd(-2,2),rnd(0,3),rnd(-2,2)],rnd(1.4,2.6),1.5,7,[.62,.58,.56],false,.35);
+   if(c.t>3&&(flat<60||c.pos[1]<12)){c.dead=true;fHits++;explode(c.pos,1.25);if(fHits===15)say('Impacts on the fortress. Keep them coming.',2.5)}}
+  for(const e of enemies){e.icd=(e.icd??rnd(1,3))-dt;if(e.icd>0||state!=='play')continue;
+   let best=null,bd=3400;for(const c of fcruise){if(c.dead)continue;const d=len(sub(c.pos,e.pos));if(d<bd){bd=d;best=c}}
+   if(best){e.icd=rnd(.8,1.5);best.dead=true;fLost++;explode(best.pos,.6);for(let i=0;i<8;i++){const k=i/8;part(add(e.pos,mul(sub(best.pos,e.pos),k)),[0,0,0],.25,1.6,1,[16,4,2],true)}if(fLost%6===1)say('Interceptors are killing our cruise missiles!',2)}}
+  fcruise=fcruise.filter(c=>!c.dead);
+  if(!fDone&&fLeft<=0&&!fcruise.length&&state==='play'){fDone=true;
+   if(fHits>=45){for(let k=0;k<9;k++)secondaries.push({pos:[FORT[0]+rnd(-160,160),rnd(10,80),FORT[2]+rnd(-100,100)],t:.3+k*.35,big:2.2});state='won';endT=0;cine=true;addScore(4000+fHits*60);say(`Fortress leveled. ${fHits} of 80 hit.`,4)}
+   else{state='dead';endT=0;say(`Only ${fHits} hit. The fortress survived.`,4)}}
  }
  if(state==='play'||state==='won')for(const a of allies){a.t+=dt;let prey=null,pd=1e9;for(const e of enemies){const d=len(sub(e.pos,a.pos));if(d<pd){pd=d;prey=e}}
   const goal=prey?prey.pos:add(P.pos,[-220,40,-180]);const to=sub(goal,a.pos);const want=Math.atan2(to[0],to[2]);let dh=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h));dh=clamp(dh,-.7,.7);a.h+=dh*dt;a.roll=mix(a.roll,-dh*2,dt*3);
@@ -903,6 +929,7 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  for(const e of enemies)drawMesh(enemyJet,mat(e.pos,basis(e.h,e.p,e.roll),e.boss?3.4:1),e.boss?[.18,.08,.08]:[.26,.12,.1],.6);
  for(const a of allies)drawMesh(jet,mat(a.pos,basis(a.h,a.p,a.roll)),[.16,.24,.28],.7);
  for(const c of cruise){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));drawMesh(missile,mat(c.pos,basis(h,p,0),1.7),[.45,.42,.32],.4)}
+ for(const c of fcruise){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));drawMesh(missile,mat(c.pos,basis(h,p,0),2.2),[.78,.8,.84],.9)}
  for(const m of missiles){const h=Math.atan2(m.dir[0],m.dir[2]),p=Math.asin(clamp(m.dir[1],-1,1));drawMesh(missile,mat(m.pos,basis(h,p,0)),[.6,.6,.62],1)}
  if(bomb)drawMesh(missile,mat(bomb.pos,basis(Math.atan2(FORT[0]-bomb.from[0],FORT[2]-bomb.from[2]),-.9*Math.min(bomb.t/5,1),bomb.t*2),2.6),[.3,.31,.25],.2);
  if(!nuke||nuke.t<.3)drawMesh(fort,mat(FORT,{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.17,.15,.16],1.2);
@@ -973,13 +1000,13 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
    else text('Fortress '+km.toFixed(1)+' km, '+(dot(sub(FORT,C.eye),C.r)>0?'turn right →':'← turn left'),w/2,70,red);
    if(km<5.2&&km>2.2)text('PRESS N',w/2,h*.7,red)}
   g.textAlign='left';const y=h-72;text(`SPD ${Math.round(P.spd*3.6)} KM/H`,24,y);text(`ALT ${Math.round(P.pos[1])} M`,24,y+20);text(`THR ${Math.round(P.thr*100)}%${ab>.4?'  AB':''}${tvk>.3?'  TVC':''}`,24,y+40,tvk>.3?'#7dffb0':ink);
-  g.textAlign='left';text(`SCORE ${score}   BEST ${best}`,24,y-22);text(MISSIONS[mission].name+(MISSIONS[mission].waves>1?'   WAVE '+wave+'/'+MISSIONS[mission].waves:''),24,y-42);if(combo>1)text('COMBO x'+combo,24,y-62);g.textAlign='right';text(`MISSILES ${P.ammo}`,w-24,y);text(ultCd>0?`BARRAGE ${Math.ceil(ultCd)}s`:'BARRAGE READY  H',w-24,y-40,ultCd>0?'#c9b6a8':'#7dffb0');if(MISSIONS[mission].salvo)text(`CRUISE ${salvoLeft+cruise.filter(c=>c.hp>0).length}   LEAKS ${leaks}/14`,w-24,y-60,'#ffd27a');if(MISSIONS[mission].ground)text(`BOMBS ${P.bombs}   TARGETS ${groundLeft()}`,w-24,y-20);text(`FLARES ${P.flares}`,w-24,y+20);text(`HULL ${Math.round(P.hp)}%`,w-24,y+40,P.hp<40?red:ink);g.textAlign='center';
+  g.textAlign='left';text(`SCORE ${score}   BEST ${best}`,24,y-22);text(MISSIONS[mission].name+(MISSIONS[mission].waves>1?'   WAVE '+wave+'/'+MISSIONS[mission].waves:''),24,y-42);if(combo>1)text('COMBO x'+combo,24,y-62);g.textAlign='right';text(`MISSILES ${P.ammo}`,w-24,y);text(ultCd>0?`BARRAGE ${Math.ceil(ultCd)}s`:'BARRAGE READY  H',w-24,y-40,ultCd>0?'#c9b6a8':'#7dffb0');if(MISSIONS[mission].strike)text(`STRIKE  HITS ${fHits}/45   LOST ${fLost}   FLYING ${fcruise.length}   READY ${fLeft}`,w-24,y-60,'#9fd7ff');if(MISSIONS[mission].salvo)text(`CRUISE ${salvoLeft+cruise.filter(c=>c.hp>0).length}   LEAKS ${leaks}/14`,w-24,y-60,'#ffd27a');if(MISSIONS[mission].ground)text(`BOMBS ${P.bombs}   TARGETS ${groundLeft()}`,w-24,y-20);text(`FLARES ${P.flares}`,w-24,y+20);text(`HULL ${Math.round(P.hp)}%`,w-24,y+40,P.hp<40?red:ink);g.textAlign='center';
   if(missiles.some(m=>m.foe&&m.tgt)&&time%.4<.25){g.font='700 20px ui-monospace,Consolas,monospace';text('▲ MISSILE ▲',w/2,h*.24,red);g.font='600 13px ui-monospace,Consolas,monospace'}}
  if(msgT>0)text(msg,w/2,h*.16);
  if(paused){g.font='200 34px system-ui';text('PAUSED  ·  press P',w/2,h/2)}
  if(state==='play'&&!cine){const cx=w-168,cy=118,R=62;g.save();g.globalAlpha=.85;g.strokeStyle='rgba(255,233,207,.55)';g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.beginPath();g.arc(cx,cy,R*.5,0,7);g.stroke();
   const plot=(pos,col,sz)=>{const dx=(pos[0]-P.pos[0]),dz=(pos[2]-P.pos[2]);const ch=Math.cos(-P.h),sh=Math.sin(-P.h);const x=dx*ch-dz*sh,z=dx*sh+dz*ch;const sc=R/9000;const px=cx+x*sc,py=cy-z*sc;if(Math.hypot(px-cx,py-cy)<R-3){g.fillStyle=col;g.beginPath();g.arc(px,py,sz,0,7);g.fill()}};
-  plot(CITY,'#ffd27a',3);plot(FORT,'#ff6a50',3);plot([-11200,0,-800],'#ffd27a',2.2);plot([1800,0,16800],'#9fd7ff',2.2);plot([12800,0,1400],'#c9b6a8',2.2);plot([-3600,0,-9200],'#ffd27a',2);for(const c of cruise)plot(c.pos,'#ffb04a',1.4);for(const a of allies)plot(a.pos,'#7dffb0',2);for(const e of enemies)plot(e.pos,'#ff6a50',2.4);for(const sh of ships)if(!(sh.hostile&&sh.hp<=0))plot(sh.pos,sh.hostile?'#ffb04a':'#9fd7ff',1.6);for(const g of grounds)if(g.kind==='sam'&&g.hp>0)plot(g.pos,'#ffb04a',2);
+  plot(CITY,'#ffd27a',3);plot(FORT,'#ff6a50',3);plot([-11200,0,-800],'#ffd27a',2.2);plot([1800,0,16800],'#9fd7ff',2.2);plot([12800,0,1400],'#c9b6a8',2.2);plot([-3600,0,-9200],'#ffd27a',2);for(const c of cruise)plot(c.pos,'#ffb04a',1.4);for(const c of fcruise)plot(c.pos,'#9fd7ff',1.2);for(const a of allies)plot(a.pos,'#7dffb0',2);for(const e of enemies)plot(e.pos,'#ff6a50',2.4);for(const sh of ships)if(!(sh.hostile&&sh.hp<=0))plot(sh.pos,sh.hostile?'#ffb04a':'#9fd7ff',1.6);for(const g of grounds)if(g.kind==='sam'&&g.hp>0)plot(g.pos,'#ffb04a',2);
   g.fillStyle=ink;g.beginPath();g.moveTo(cx,cy-6);g.lineTo(cx-4,cy+5);g.lineTo(cx+4,cy+5);g.fill();g.restore()}
  if(state==='play'&&('ontouchstart' in window)){const btns=[['MIS',w-78,h-210],['GUN',w-78,h-150],['FLR',w-150,h-150],['CAM',w-150,h-210],['AB',w-78,h-270],['ULT',w-150,h-270]];
   g.font='700 12px ui-monospace,Consolas,monospace';g.textAlign='center';
