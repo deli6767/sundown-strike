@@ -644,9 +644,26 @@ const MISSIONS=[
  {name:'6  Cruise Wall', blurb:'The north airbase is launching a wall of cruise missiles at the city. Shoot down more than 75 before they arrive.', count:2, waves:1, nuke:false, ammo:24, salvo:true},
  {name:'7  Squadron', blurb:'Your wingmen are with you. Clear the bandits together.', count:7, waves:1, nuke:false, ammo:20, team:true},
  {name:'8  Strike Package', blurb:'The city batteries are firing 80 cruise missiles at the sea fortress. Interceptors are hunting them. Keep at least 45 alive to level the fortress.', count:4, waves:3, nuke:false, ammo:26, strike:true},
- {name:'9  Ground Salvo', blurb:'Command the north airbase launchers from the ground. Launch 80+ cruise missiles and drones to level the sea fortress. Space/Click: 10-burst, H: 32-salvo, C: camera, F: mode.', count:0, waves:1, nuke:false, ammo:0, groundCmd:true}
+ {name:'9  Ground Salvo', blurb:'Command the north airbase launchers from the ground. Launch 80+ cruise missiles and drones to level the sea fortress. Space/Click: 10-burst, H: 32-salvo, C: camera, F: mode.', count:0, waves:1, nuke:false, ammo:0, groundCmd:true},
+ {name:'10  Drone Swarm', blurb:'Waves of drones are launching from the east ridge and the south port at the city. Shoot them down before 12 reach it. Bombs on G knock out drones on their launch pads.', count:0, waves:4, nuke:false, ammo:26, swarm:true}
 ];
 let grounds=[],bombs=[],bombCd=0;
+// Hoppy: drone swarm, flak sites
+const droneMesh=build(({loft,slab})=>{loft([[2.4,0,0,0],[.6,.55,.28,0],[-1.8,.42,.22,0],[-2.4,.1,.1,0]],0,0,8);
+ for(const q of[-1,1]){slab([[q*.3,0,.6],[q*3.4,0,-.3],[q*3.4,0,-1.1],[q*.3,0,-.9]],[0,.05,0],3);slab([[0,0,-1.4],[q*1.1,0,-2.3],[0,0,-2.3]],[0,.04,0],3)}
+ slab([[-.06,.2,-.2],[.06,.2,-.2],[.06,.2,-1.6],[-.06,.2,-1.6]],[0,.5,0],0)});
+const flakMesh=build(({loft,slab})=>{const box=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,z-d],[x+w,y,z+d],[x-w,y,z+d]],[0,h,0],m);
+ box(0,0,0,11,1.6,11,3);box(0,1.6,0,4.2,2.2,4.2,10);
+ for(const q of[-1.1,1.1])slab([[q-.35,3.4,-1],[q+.35,3.4,-1],[q+.35,11.5,5.2],[q-.35,11.5,5.2]],[0,.35,0],0);
+ for(const q of[-1,1]){box(q*8.5,1.6,6.5,2.2,1.8,3.2,0);box(q*8.5,1.6,-6.5,2.2,1.4,2.4,3)}});
+let drones=[],droneLeft=0,droneLeaks=0,droneKills=0,droneWave=0,droneT=0,droneDone=false;const DRONE_TOTAL=96,DRONE_LEAKS=12;
+const DBASE=[CITY[0],40,CITY[2]];
+const DLAUNCH=[[12400,60,2600,'east ridge'],[11400,60,300,'east ridge'],[-2700,16,-8300,'south port'],[-4500,16,-8500,'south port']];
+let aa=[],flakShots=[],nukeFree=false;
+const AA_SPOTS=[[1800-1300,10,16800-320],[1800+1250,10,16800-280],[1800-200,10,16800-900],[1800+500,10,16800+900],
+ [-3600-1000,10,-9200+700],[-3600+950,10,-9200+650],[-3600-100,10,-9200-1000],
+ [CITY[0]-1500,12,CITY[2]-2500],[CITY[0]+1500,12,CITY[2]-2300],[CITY[0]+300,12,CITY[2]+1500],
+ [-11200+1900,10,-800+900],[-11200-1700,10,-800-1000]];
 let mission=0, score=0, combo=0, comboT=0, wave=1, ended='', best=0;
 try{best=+localStorage.getItem('sundownBest')||0}catch(e){}
 function paintMissions(){const box=document.getElementById('missions');if(!box)return;box.innerHTML='';
@@ -665,6 +682,10 @@ function reset(){P={pos:[0,2100,0],h:0,p:0,roll:0,spd:340,thr:.7,hp:100,ammo:12,
  gSwarm=[];gSalvoQ=[];gSent=0;gHits=0;gFortHp=100;gCam=0;gYaw=0;gPitch=.14;gMode=0;gClickCd=0;gSfxCd=0;
  if(M.groundCmd){P.pos=[1800,120,16240];P.spd=0;P.thr=0;queueGroundSalvo(12)}
  fcruise=[];fLeft=0;fHits=0;fLost=0;fT=2;fDone=false;if(M.strike){fLeft=80;enemies.forEach((e,i)=>{e.pos=[rnd(-900,1400),1500+i*120,rnd(6200,8200)]})}
+ drones=[];droneLeft=M.swarm?DRONE_TOTAL:0;droneLeaks=0;droneKills=0;droneWave=0;droneT=2.5;droneDone=false;nukeFree=false;flakShots=[];
+ aa=M.swarm||M.groundCmd?[]:AA_SPOTS.map(([x,y,z])=>({pos:[x,y,z],hp:60,cd:rnd(1.5,4),aa:true,kind:'aa'}));
+ if(M.swarm){P.pos=[CITY[0]+600,1700,CITY[2]-5200];P.h=0;P.ammo=M.ammo;P.bombs=8}
+ else if(!M.ground&&!M.groundCmd)P.bombs=8;
  grounds=[];if(M.ground){
   const spots=[[CITY[0]-300,CITY[2]-2440],[CITY[0]+700,CITY[2]-2310],[CITY[0]-1300,CITY[2]-2100],[CITY[0]+1750,CITY[2]+1360],[CITY[0]+4550,CITY[2]+4150]];
   for(const[x,z] of spots)grounds.push({pos:[x,12,z],hp:70,cd:rnd(3,7),kind:'sam'});
@@ -711,6 +732,7 @@ addEventListener('keydown',e=>{if(state==='menu'||state==='menu_end')return;if(b
  if(e.code===binds.cam){if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.6)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.4)}}if(e.code===binds.missile)fire();if(e.code===binds.flare)flare();if(e.code===binds.nuke)dropNuke();if(e.code===binds.bomb)dropBomb();
  if(e.code===binds.look)lookBack=!lookBack;
  if(e.code===binds.barrage)barrage();
+ if(nukeScene()&&(e.code===binds.rollR||e.code==='KeyE')){skipNuke();return}
  if((e.code===binds.rollL||e.code===binds.rollR)&&P.barrel<=0){P.barrel=1.1;P.bdir=e.code===binds.rollL?-1:1}});
 addEventListener('keyup',e=>keys[e.code]=false);
 const touch={on:false,id:null,ox:0,oy:0};
@@ -738,6 +760,8 @@ function explode(p,big){for(let i=0;i<36*big;i++){const d=norm([rnd(-1,1),rnd(-1
  if(state==='play'){const R=260*big;for(const e of enemies){if(e.hp>0&&len(sub(e.pos,p))<R)e.hp-=70*big}
   for(const g of grounds){if(g.hp>0&&len(sub(g.pos,p))<R*.8)g.hp-=60*big}
   for(const c of cruise){if(c.hp>0&&len(sub(c.pos,p))<R)c.hp-=80*big}
+  for(const c of drones){if(c.hp>0&&len(sub(c.pos,p))<R*.8)c.hp-=60*big}
+  for(const c of aa){if(c.hp>0&&len(sub(c.pos,p))<R*.8)c.hp-=60*big}
   const dp=len(sub(p,P.pos));if(dp<R*1.6&&dp>30)shake=Math.max(shake,Math.min(1.6,big*.9*(1-dp/(R*1.6))*1.6))}
  const d=len(sub(p,P.pos));boom(clamp(400/(d+200),.1,1.4),900,1.8,Math.min(d/900,1.5))}
 function queueGroundSalvo(n){
@@ -750,7 +774,7 @@ function queueGroundSalvo(n){
 function barrage(){if(state!=='play')return;
  if(MISSIONS[mission].groundCmd){if(cheat.ult)ultCd=0;if(ultCd>0){say('Full battery recharging, '+Math.ceil(ultCd)+'s.',1.4);beep(220);return}
   ultCd=6;queueGroundSalvo(32);say('Full battery salvo! 32 missiles and drones away!',2.4);boom(1.1,1200,1.4);shake=Math.max(shake,.7);return}if(cheat.ult)ultCd=0;if(ultCd>0){say('Barrage recharging, '+Math.ceil(ultCd)+'s.',1.4);beep(220);return}
- const pool=enemies.concat(grounds.filter(g=>g.hp>0),cruise.filter(c=>c.hp>0)).filter(e=>len(sub(e.pos,P.pos))<7000);
+ const pool=enemies.concat(grounds.filter(g=>g.hp>0),cruise.filter(c=>c.hp>0),drones.filter(c=>c.hp>0),aa.filter(c=>c.hp>0)).filter(e=>len(sub(e.pos,P.pos))<7000);
  if(!pool.length){say('Nothing in range for the barrage.',1.6);beep(200);return}
  ultCd=28;pool.sort((a,b)=>len(sub(a.pos,P.pos))-len(sub(b.pos,P.pos)));
  const shots=Math.min(16,Math.max(8,pool.length*3));
@@ -764,16 +788,20 @@ function flare(){if(state!=='play')return;
  if(P.flares<=0)return;P.flares--;const b=basis(P.h,P.p,P.roll);
  for(let i=0;i<14;i++)part(P.pos,add(mul(b.f,P.spd*.55),add(mul(b.r,rnd(-60,60)),mul(b.u,rnd(-50,5)))),rnd(1.5,2.6),3.5,1,[16,9,4],true);
  for(const m of missiles)if(m.foe&&len(sub(m.pos,P.pos))<1400&&Math.random()<.85){m.tgt=null;m.life=Math.min(m.life,1.5)}boom(.35,3000,.4);sfxFlare()}
+function nukeScene(){return !nukeFree&&!MISSIONS[mission].groundCmd&&(state==='play'||state==='won')&&(!!bomb||!!nuke)}
+function skipNuke(){if(bomb){bomb=null;nuke={t:0};
+  {let v=[P.pos[0]-FORT[0],0,P.pos[2]-FORT[2]];v=len(v)>1?norm(v):[0,0,-1];P.pos=[FORT[0]+v[0]*4600,2000,FORT[2]+v[2]*4600];P.h=Math.atan2(v[0],v[2]);P.p=0;P.roll=0;P.spd=260;parts=[];missiles=[]}}
+ if(nuke){nuke.t=Math.max(nuke.t,3.5);nukeFree=true;if(state==='won'){state='play';endT=0;menu.hidden=true;ended=''}cine=false;if(camMode===2)camMode=0;lookBack=false;camEye=null;if(!nuke.scored){addScore(2500);nuke.scored=true}say('Cutscene skipped. The fortress is down.',2.5)}}
 function dropNuke(){if(state!=='play'||bomb||nuke)return;if(enemies.length){say('Weapon stays safe until the sky is clear.',2);beep(200);return}
  const d=Math.hypot(FORT[0]-P.pos[0],FORT[2]-P.pos[2]);if(d>5200){say('Too far. Get within 5 km of the fortress.',2);return}if(d<2200){say('Too close. You would not survive it. Extend past 2 km.',2.5);return}
  bomb={pos:add(P.pos,[0,-3,0]),from:add(P.pos,[0,-3,0]),t:0};cine=true;say('Weapon away. Turn away and do not look back.',4);boom(.5,1500,.6);sfxRelease()}
-function dropBomb(){if(state!=='play'||bombCd>0)return;if(!MISSIONS[mission].ground){say('No bombs on this mission.',1.5);return}if(P.bombs<=0){say('Out of bombs.',1.5);return}
+function dropBomb(){if(state!=='play'||bombCd>0)return;if(!MISSIONS[mission].ground&&!MISSIONS[mission].swarm&&!aa.length){say('No bombs on this mission.',1.5);return}if(P.bombs<=0){say('Out of bombs.',1.5);return}
  P.bombs--;bombCd=.5;const b=basis(P.h,P.p,P.roll);bombs.push({pos:add(P.pos,mul(b.u,-1.6)),vel:mul(dirOf(P.h,P.p),P.spd)});boom(.3,900,.4)}
 function groundLeft(){return grounds.filter(g=>g.hp>0).length}
 function hurtP(d){if(cheat.hull)return;P.hp-=d;hurt=1;shake=1;if(P.hp<=0&&state==='play'){P.hp=0;explode(P.pos,2);state='dead';endT=0}}
 function updateGunShots(dt){for(const sh of gunShots){const step=sh.spd*dt;sh.pos=add(sh.pos,mul(sh.dir,step));sh.life-=dt;
   const dmg=cheat.oneShot?400:6;
-  for(const e of enemies.concat(grounds,cruise)){if(e.hp<=0)continue;const v=sub(e.pos,sh.pos),d=len(v);const rad=e.boss?34:e.kind?22:16;if(d<rad+step){e.hp-=dmg;sh.life=0;break}}}
+  for(const e of enemies.concat(grounds,cruise,drones,aa)){if(e.hp<=0)continue;const v=sub(e.pos,sh.pos),d=len(v);const rad=e.boss?34:e.drone?11:e.kind?22:16;if(d<rad+step){e.hp-=dmg;sh.life=0;break}}}
  gunShots=gunShots.filter(sh=>sh.life>0)}
 function updateSecondaries(dt){for(const q of secondaries){q.t-=dt;if(q.t<=0){q.done=true;explode(q.pos,q.big)}}secondaries=secondaries.filter(q=>!q.done)}
 function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;hurt=Math.max(0,hurt-dt*1.4);shake=Math.max(0,shake-dt*1.6);
@@ -827,7 +855,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
  }else if(state==='play'||state==='won'){
   let ix=0,iy=0;if(mouse.used){ix=Math.abs(mouse.x)>.06?mouse.x:0;iy=Math.abs(mouse.y)>.06?-mouse.y:0}
   if(held('left'))ix=-1;if(held('right'))ix=1;if(held('pitchDown'))iy=-1;if(held('pitchUp'))iy=1;
-  if(state==='won'||nuke){ix=0;iy=0}
+  if(state==='won'||(nuke&&!nukeFree)){ix=0;iy=0}
   if(held('thrUp'))P.thr=Math.min(1,P.thr+dt*.55);if(held('thrDown'))P.thr=Math.max(0,P.thr-dt*.7);
   ab=mix(ab,held('ab')&&P.thr>.55?1:0,1-Math.exp(-dt*3));
   const brake=held('brake')?1:0;
@@ -859,7 +887,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
   if(P.pos[1]>2400)for(const s of[-.85,.85]){const w=add(P.pos,add(mul(b.r,s),mul(b.f,-9)));part(w,[rnd(-1,1),rnd(0,1),rnd(-1,1)],7,.7,7,[.8,.68,.64],false,.22)}
   if(ab>.3)for(const s of[-.85,.85]){const w=add(P.pos,add(mul(b.r,s),mul(b.f,-10-ab*8)));part(w,[0,0,0],.25,.8,2.2,[1.2,.35,.9],true,.5)}
   // lock
-  let best=null,bs=.93;for(const e of enemies.concat(grounds.filter(g=>g.hp>0),cruise.filter(c=>c.hp>0))){const v=sub(e.pos,P.pos),d=len(v),c=dot(v,b.f)/d;if(d<(e.kind||e.cruise?6500:4500)&&c>bs){bs=c;best=e}}
+  let best=null,bs=.93;for(const e of enemies.concat(grounds.filter(g=>g.hp>0),cruise.filter(c=>c.hp>0),drones.filter(c=>c.hp>0),aa.filter(c=>c.hp>0))){const v=sub(e.pos,P.pos),d=len(v),c=dot(v,b.f)/d;if(d<(e.kind||e.cruise||e.aa?6500:e.drone?3800:4500)&&c>bs){bs=c;best=e}}
   if(best!==lock){lock=best;lockT=0}else if(lock){const was=lockT;lockT+=dt;if(was<1&&lockT>=1){beep(1500,.15);sfxLock()}}
   if(lock&&lockT<1){beepT-=dt;if(beepT<0){beep(900,.04,.05);beepT=.2}}
  }
@@ -878,7 +906,9 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
   let boomHit=bm.pos[1]<=4;
   for(const t of towers)if(bm.pos[1]<t.top&&Math.abs(bm.pos[0]-t.x)<t.w&&Math.abs(bm.pos[2]-t.z)<t.d)boomHit=true;
   if(boomHit){bm.dead=true;explode(bm.pos,1.8);shake=Math.max(shake,.6);
-   for(const g of grounds)if(g.hp>0&&Math.hypot(g.pos[0]-bm.pos[0],g.pos[2]-bm.pos[2])<140){g.hp-=160}}}
+   for(const g of grounds)if(g.hp>0&&Math.hypot(g.pos[0]-bm.pos[0],g.pos[2]-bm.pos[2])<140){g.hp-=160}
+   for(const g of aa)if(g.hp>0&&Math.hypot(g.pos[0]-bm.pos[0],g.pos[2]-bm.pos[2])<150){g.hp-=160}
+   for(const g of drones)if(g.hp>0&&g.launch&&len(sub(g.pos,bm.pos))<220)g.hp=0}}
  bombs=bombs.filter(b=>!b.dead);
  for(const m of missiles){m.life-=dt;m.spd=Math.min(m.foe?470:760,m.spd+(m.foe?140:420)*dt);
   if(m.tgt){const v=sub(m.tgt.pos,m.pos),d=len(v);m.dir=norm(add(m.dir,mul(sub(norm(v),m.dir),Math.min(1,dt*(m.foe?1.7:4.5)))));
@@ -896,7 +926,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
   else if(!enemies.length&&!M.nuke&&M.ground){if(!groundLeft()){state='won';endT=0;cine=true;addScore(2500);say('Harbor cleared.',3)}else say(`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
   else if(!enemies.length&&M.strike&&wave>=M.waves){say('Interceptors down. Watch the strike land.',3)}
   else if(!enemies.length&&M.salvo){say(cruise.filter(c=>c.hp>0).length||salvoLeft?'Escorts down. Keep killing the cruise missiles.':'Sky and salvo cleared.',3)}
-  else if(!enemies.length&&!M.nuke&&!M.strike){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
+  else if(!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
   else {sfxSplash();say(enemies.length?`Splash one. ${enemies.length} to go.`:'Sky is clear. Fly to the fortress and press N inside 5 km.',enemies.length?2.5:6)}}
  comboT-=dt;if(comboT<=0)combo=0;
  ultCd=Math.max(0,ultCd-dt);
@@ -937,6 +967,40 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
    if(fHits>=45){for(let k=0;k<9;k++)secondaries.push({pos:[FORT[0]+rnd(-160,160),rnd(10,80),FORT[2]+rnd(-100,100)],t:.3+k*.35,big:2.2});state='won';endT=0;cine=true;addScore(4000+fHits*60);say(`Fortress leveled. ${fHits} of 80 hit.`,4)}
    else{state='dead';endT=0;say(`Only ${fHits} hit. The fortress survived.`,4)}}
  }
+ if(Mnow.swarm&&(state==='play'||state==='won')){
+  if(droneLeft>0&&state==='play'){droneT-=dt;if(droneT<=0){droneT=8;droneWave=Math.min(4,droneWave+1);wave=droneWave;const n=Math.min(droneLeft,24);
+    for(let k=0;k<n;k++){droneLeft--;const L=DLAUNCH[(droneWave-1+k)%4];const o=[L[0]+rnd(-260,260),L[1],L[2]+rnd(-260,260)];
+     drones.push({pos:o,dir:[0,1,0],spd:30,hp:10,drone:true,launch:true,t:0,id:k+droneWave*31,ph:rnd(0,6),side:rnd(-1,1),alt:rnd(380,1150)});
+     for(let i=0;i<5;i++)part(o,[rnd(-20,20),rnd(20,70),rnd(-20,20)],rnd(1,2.4),3,14,[.55,.5,.48],false,.55);part(o,[0,20,0],.25,6,18,[12,6,2],true)}
+    say('Drone wave '+droneWave+' of 4 launching!',3);boom(.5,600,1.4)}}
+  for(const c of drones){if(c.hp<=0)continue;c.t+=dt;c.spd=Math.min(330+c.alt*.05,c.spd+dt*120);
+   const flat=Math.hypot(DBASE[0]-c.pos[0],DBASE[2]-c.pos[2]);
+   const aim=[DBASE[0]+c.side*Math.min(900,flat*.25),flat>1500?c.alt:60,DBASE[2]];let want=norm(sub(aim,c.pos));
+   if(c.t<2.6)want=norm(add([0,1.8,0],mul(want,c.t*.45)));
+   want=norm(add(want,[Math.sin(c.t*1.7+c.ph)*.12,Math.sin(c.t*2.3+c.ph)*.05,Math.cos(c.t*1.3+c.ph)*.12]));
+   c.dir=norm(add(c.dir,mul(sub(want,c.dir),Math.min(1,dt*2.2))));c.pos=add(c.pos,mul(c.dir,c.spd*dt));c.launch=c.t<2.6;
+   if(c.t>3&&(flat<700||c.pos[1]<30)){c.hp=0;c.leaked=true;droneLeaks++;explode(add(c.pos,[0,10,0]),1.2);shake=Math.max(shake,.5);
+    if(droneLeaks>=DRONE_LEAKS&&state==='play'){state='dead';endT=0;say('The drones broke through. The city is lost.',3.5)}else if(droneLeaks%3===1)say('Drone hit the city! Leaks '+droneLeaks+'/'+DRONE_LEAKS,2)}}
+  for(const c of drones)if(c.hp<=0&&!c.counted){c.counted=true;if(lock===c)lock=null;if(!c.leaked){droneKills++;explode(c.pos,.5);addScore(60);
+    for(const o of drones)if(o!==c&&o.hp>0&&len(sub(o.pos,c.pos))<75)o.hp=0}}
+  drones=drones.filter(c=>c.hp>0);
+  if(!droneDone&&droneLeft<=0&&!drones.length&&state==='play'){droneDone=true;state='won';endT=0;cine=true;addScore(3500);say('Drone swarm destroyed. '+droneKills+' down, '+droneLeaks+' leaked.',4)}
+ }
+ if(state==='play')for(const g of aa){if(g.hp<=0)continue;g.cd-=dt;const d=len(sub(P.pos,g.pos));
+  if(g.cd<=0&&d<4600&&P.pos[1]<3000){g.cd=rnd(2.2,3.8);const n=2+(Math.random()<.5?1:0);
+   for(let k=0;k<n;k++){const tf=d/1250,lead=add(P.pos,mul(dirOf(P.h,P.p),P.spd*tf*.8));const bp=add(lead,[rnd(-170,170),rnd(-110,110),rnd(-170,170)]);
+    flakShots.push({from:add(g.pos,[0,10,0]),pos:add(g.pos,[0,10,0]),bp,t:0,tf:Math.max(.6,len(sub(bp,g.pos))/1250)})}
+   for(let i=0;i<4;i++)part(add(g.pos,[0,11,0]),[rnd(-8,8),rnd(10,30),rnd(-8,8)],rnd(.4,.9),2,7,[.35,.32,.3],false,.5);
+   part(add(g.pos,[0,11,0]),[0,0,0],.1,5,9,[14,9,3],true)}}
+ for(const f of flakShots){f.t+=dt;const k=Math.min(1,f.t/f.tf);f.pos=[mix(f.from[0],f.bp[0],k),mix(f.from[1],f.bp[1],k)+Math.sin(k*Math.PI)*40,mix(f.from[2],f.bp[2],k)];
+  if(k>=1&&!f.burst){f.burst=true;const bp=f.bp;
+   part(bp,[0,0,0],.22,30,60,[16,11,5],true);
+   for(let i=0;i<7;i++){const dd=norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)]);part(bp,mul(dd,rnd(10,45)),rnd(3,5),14,48,[.05,.045,.042],false,.85)}
+   for(let i=0;i<10;i++){const dd=norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)]);part(bp,mul(dd,rnd(60,150)),rnd(.3,.7),1.2,.3,[10,5,1.5],true)}
+   const dp=len(sub(bp,P.pos));boom(clamp(700/(dp+250),.08,1.1),520,1.1,Math.min(dp/340,2));
+   if(dp<190&&state==='play'){hurtP(7);shake=Math.max(shake,.8)}else if(dp<420)shake=Math.max(shake,.35*(1-dp/420))}}
+ flakShots=flakShots.filter(f=>!f.burst);
+ for(const g of aa)if(g.hp<=0&&!g.counted){g.counted=true;explode(add(g.pos,[0,6,0]),1.5);addScore(500);if(lock===g)lock=null;say('Flak site destroyed. '+aa.filter(q=>q.hp>0).length+' left.',2.2)}
  if(state==='play'||state==='won')for(const a of allies){a.t+=dt;let prey=null,pd=1e9;for(const e of enemies){const d=len(sub(e.pos,a.pos));if(d<pd){pd=d;prey=e}}
   const goal=prey?prey.pos:add(P.pos,[-220,40,-180]);const to=sub(goal,a.pos);const want=Math.atan2(to[0],to[2]);let dh=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h));dh=clamp(dh,-.7,.7);a.h+=dh*dt;a.roll=mix(a.roll,-dh*2,dt*3);
   a.p=clamp((goal[1]-a.pos[1])*.0008,-.4,.4);a.pos=add(a.pos,mul(dirOf(a.h,a.p),(prey?340:300)*dt));
@@ -947,7 +1011,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
   if(Math.random()<dt*40)part(bomb.pos,[0,0,0],1.5,1,5,[.8,.6,.5],false,.4);
   if(k>=1){bomb=null;nuke={t:0};
    {let v=[P.pos[0]-FORT[0],0,P.pos[2]-FORT[2]];v=len(v)>1?norm(v):[0,0,-1];P.pos=[FORT[0]+v[0]*4600,2000,FORT[2]+v[2]*4600];P.h=Math.atan2(v[0],v[2]);P.p=0;P.roll=0;P.spd=260;parts=[];missiles=[]}const d=len(sub(FORT,P.pos));boom(1.8,500,9,Math.min(d/1400,4));boom(1.2,160,12,Math.min(d/1400,4));shake=1}}
- if(nuke){const was=nuke.t;nuke.t+=dt;const d=len(sub(FORT,P.pos));if(was*900<d&&nuke.t*900>=d){shake=2.5;say('Shockwave!',2)}if(nuke.t>9&&state==='play'){state='won';endT=0;cine=true;addScore(2500)}}
+ if(nuke){const was=nuke.t;nuke.t+=dt;const d=len(sub(FORT,P.pos));if(was*900<d&&nuke.t*900>=d){shake=2.5;say('Shockwave!',2)}if(nuke.t>9&&state==='play'&&!nukeFree){state='won';endT=0;cine=true;addScore(2500)}}
  for(const p of parts){p.life-=dt;p.pos[0]+=p.vel[0]*dt;p.pos[1]+=p.vel[1]*dt;p.pos[2]+=p.vel[2]*dt;const k=Math.exp(-dt*.9);p.vel=[p.vel[0]*k,p.vel[1]*k,p.vel[2]*k]}
  parts=parts.filter(p=>p.life>0);
  if(state==='dead'||state==='won'){endT+=dt;if(endT>(state==='won'?14:2.5)&&menu.hidden){ended=state;menu.hidden=false;document.getElementById('title').textContent=state==='won'?(mission<MISSIONS.length-1?'Mission complete':'Campaign complete'):'You went down';
@@ -974,8 +1038,8 @@ function camera(dt){const b=basis(P.h,P.p,0);let eye,look,fov=1.05,up=[0,1,0];
    const d=dirOf(Math.PI*.06+gYaw,gPitch);look=add(eye,mul(d,400));fov=1.0;
   }
  }
- else if(nuke&&(cine||camMode===2)){const d=norm([P.pos[0]-FORT[0],0,P.pos[2]-FORT[2]]),r=norm(cross(d,[0,1,0])),k=Math.min(nuke.t/14,1);eye=add(P.pos,add(mul(d,36+k*30),add(mul(r,15-k*24),[0,2+k*8,0])));const l=add(FORT,[0,Math.min(2100,700+nuke.t*200),0]);look=add(eye,mul(norm(sub(l,eye)),100));fov=1.05}
- else if(bomb&&(cine||camMode===2)){eye=add(bomb.pos,[14,6,-22]);look=add(bomb.pos,[0,-1,8])}
+ else if(nuke&&!nukeFree&&(cine||camMode===2)){const d=norm([P.pos[0]-FORT[0],0,P.pos[2]-FORT[2]]),r=norm(cross(d,[0,1,0])),k=Math.min(nuke.t/14,1);eye=add(P.pos,add(mul(d,36+k*30),add(mul(r,15-k*24),[0,2+k*8,0])));const l=add(FORT,[0,Math.min(2100,700+nuke.t*200),0]);look=add(eye,mul(norm(sub(l,eye)),100));fov=1.05}
+ else if(bomb&&!nukeFree&&(cine||camMode===2)){eye=add(bomb.pos,[14,6,-22]);look=add(bomb.pos,[0,-1,8])}
  else if(camMode===2||cine){const k=Math.floor(time/6)%3;eye=add(P.pos,add(mul(b.f,[26,-12,4][k]),add(mul(b.r,[9,17,-23][k]),mul(b.u,[1,-3,5][k]))));look=P.pos;fov=.8}
  else if(camMode===1){const br=basis(P.h,P.p,P.roll);eye=add(P.pos,add(mul(br.f,3.6),mul(br.u,1.15)));look=add(eye,mul(br.f,90));up=br.u;fov=1.12+ab*.08+spdK*.2}
  else if(camMode===3){const br=basis(P.h,P.p,P.roll*.5);eye=add(P.pos,add(mul(br.r,18),add(mul(br.f,-2),mul(br.u,1.5))));look=add(P.pos,mul(br.f,28));up=br.u;fov=.95}
@@ -1012,10 +1076,17 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  drawMesh(city,mat([0,0,0],{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.16,.15,.17],1);
  for(const sh of ships)if(!(sh.hostile&&sh.hp<=0))drawMesh(ship,mat(sh.pos,basis(sh.h,0,0),1.6),sh.hostile?[.26,.16,.14]:[.22,.2,.18],.2);
  for(const g of grounds)if(g.kind==='sam'&&g.hp>0)drawMesh(sam,mat(g.pos,{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.2,.22,.18],.3);
+ for(const c of drones){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));drawMesh(droneMesh,mat(c.pos,basis(h,p,Math.sin(time*3+c.ph)*.35),2.4),[.2,.2,.22],.5)}
+ for(const g of aa)if(g.hp>0)drawMesh(flakMesh,mat(g.pos,{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.2,.21,.17],.3);
  for(const su of supplies)drawMesh(crateMesh,mat(su.pos,basis(time*.6+su.ph,0,0),1.8),[.3,.3,.26],.4);
  for(const bm of bombs){const v=norm(bm.vel);drawMesh(bombMesh,mat(bm.pos,basis(Math.atan2(v[0],v[2]),Math.asin(clamp(v[1],-1,1)),0),1.4),[.24,.26,.2],.1)}
  // particles
- const fx=[];if(state!=='dead'&&P.hp>0&&!MISSIONS[mission].groundCmd){const roll=P.roll+(P.barrel>0?P.bdir*(1-P.barrel/1.1)*6.28318:0),b=basis(P.h,P.p,roll);
+ const fx=[];
+ for(const c of drones){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1)),b=basis(h,p,0);const on=Math.sin(time*9+c.id*1.7)>0;
+  fx.push({pos:add(c.pos,mul(b.f,-5.6)),s:2.6,c:[7,2.6,.6,0]});
+  fx.push({pos:add(c.pos,add(mul(b.r,4.8),mul(b.u,.3))),s:.9,c:on?[9,.3,.2,0]:[.3,.05,.05,0]});
+  fx.push({pos:add(c.pos,add(mul(b.r,-4.8),mul(b.u,.3))),s:.9,c:on?[.05,.3,.05,0]:[.2,8,.4,0]})}
+ for(const f of flakShots){fx.push({pos:f.pos,s:7,c:[14,8,2.5,0]});fx.push({pos:f.pos,s:2.6,c:[20,18,12,0]})}if(state!=='dead'&&P.hp>0&&!MISSIONS[mission].groundCmd){const roll=P.roll+(P.barrel>0?P.bdir*(1-P.barrel/1.1)*6.28318:0),b=basis(P.h,P.p,roll);
   for(const s of[-.85,.85])for(let i=0;i<14;i++){const k=i/14,l=.5+P.thr*P.thr*7;const p=add(P.pos,add(mul(b.r,s),mul(b.f,-7.9-k*l)));const g=(i%4===1?1.8:1)*(1-k)*(.25+P.thr*.75+ab*.9)*rnd(.85,1.1);
    fx.push({pos:p,s:.55*(1-k*.6),c:[mix(3,7,k)*g,mix(3.5,1.8,k)*g,mix(9,1.5,k)*g,0]})}}
  for(const e of enemies)for(const s of[-.85,.85]){const b=basis(e.h,e.p,e.roll);fx.push({pos:add(e.pos,add(mul(b.r,s),mul(b.f,-8.6))),s:1.5,c:[9,3,1,0]})}
@@ -1071,7 +1142,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   {const nose=project(add(P.pos,mul(b.f,12)));const gx=n?n[0]:w/2,gy=n?n[1]:h/2;
    if(nose&&!lookBack){const dx=gx-nose[0],dy=gy-nose[1],L=Math.hypot(dx,dy);if(L>40){g.save();g.setLineDash([5,7]);g.lineWidth=2.2;g.strokeStyle=mouse.l?'rgba(255,176,60,.95)':'rgba(255,226,180,.7)';g.beginPath();g.moveTo(nose[0]+dx/L*26,nose[1]+dy/L*26);g.lineTo(gx-dx/L*48,gy-dy/L*48);g.stroke();g.restore()}}}
   if(lock&&lock.hp>0&&!lookBack){let tv=[0,0,0];
-   if(lock.cruise)tv=mul(lock.dir,lock.spd);
+   if(lock.cruise||lock.drone)tv=mul(lock.dir,lock.spd);
    else if(enemies.includes(lock)){const dd=len(sub(P.pos,lock.pos));const es=lock.boss?(dd>2500?310:270):(dd>2500?280:240);tv=mul(dirOf(lock.h,lock.p),es)}
    const bvel=add(mul(basis(P.h,P.p,P.roll).f,1900),mul(dirOf(P.h,P.p),P.spd));const bs=Math.max(400,len(bvel));
    let tt=len(sub(lock.pos,P.pos))/bs;for(let i=0;i<4;i++){tt=len(sub(add(lock.pos,mul(tv,tt)),P.pos))/bs}
@@ -1079,6 +1150,9 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
    if(lp){g.save();g.strokeStyle=mouse.l?'#ffb03c':'#7dffb0';g.lineWidth=2;g.beginPath();g.arc(lp[0],lp[1],11,0,7);g.stroke();
     g.beginPath();g.moveTo(lp[0]-16,lp[1]);g.lineTo(lp[0]-7,lp[1]);g.moveTo(lp[0]+7,lp[1]);g.lineTo(lp[0]+16,lp[1]);g.moveTo(lp[0],lp[1]-16);g.lineTo(lp[0],lp[1]-7);g.moveTo(lp[0],lp[1]+7);g.lineTo(lp[0],lp[1]+16);g.stroke();g.restore()}}
   if(mouse.used){circle(w/2+mouse.x*Math.min(w,h)*.38,h/2+mouse.y*Math.min(w,h)*.38,3,'rgba(255,233,207,.6)')}
+  for(const e of aa){if(e.hp<=0)continue;const s=project(add(e.pos,[0,16,0]));if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle='#ffb04a';g.strokeRect(s[0]-7,s[1]-7,14,14);text('FLAK '+(len(sub(e.pos,P.pos))/1000).toFixed(1)+' km',s[0],s[1]+24,'#ffb04a')}}
+  if(MISSIONS[mission].swarm){const s=project(add(DBASE,[0,300,0]));if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle='#7dffb0';g.strokeRect(s[0]-12,s[1]-12,24,24);text('DEFEND CITY '+(Math.hypot(DBASE[0]-P.pos[0],DBASE[2]-P.pos[2])/1000).toFixed(1)+' km',s[0],s[1]-20,'#7dffb0')}
+   for(const c of drones){const q=project(c.pos);if(q&&len(sub(c.pos,P.pos))<3500&&q[0]>0&&q[0]<w&&q[1]>0&&q[1]<h){g.strokeStyle='rgba(255,106,80,.8)';g.strokeRect(q[0]-5,q[1]-5,10,10)}}}
   for(const e of grounds){if(e.hp<=0)continue;const s=project(add(e.pos,[0,20,0]));if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle='#ffd27a';g.strokeRect(s[0]-9,s[1]-9,18,18);text((e.kind==='sam'?'SAM ':'SHIP ')+(len(sub(e.pos,P.pos))/1000).toFixed(1)+' km',s[0],s[1]+28,'#ffd27a');
     if(e===lock){const r=40-Math.min(lockT,1)*22;g.save();g.translate(s[0],s[1]);g.rotate(lockT>=1?.785:time*4);g.strokeStyle=lockT>=1?'#ffd27a':ink;g.strokeRect(-r,-r,r*2,r*2);g.restore()}}}
   for(const su of supplies){const s=project(su.pos);if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle='#7dffb0';g.beginPath();g.moveTo(s[0],s[1]-16);g.lineTo(s[0]+16,s[1]);g.lineTo(s[0],s[1]+16);g.lineTo(s[0]-16,s[1]);g.closePath();g.stroke();text('SUPPLY '+(len(sub(su.pos,P.pos))/1000).toFixed(1)+' km',s[0],s[1]+32,'#7dffb0')}
@@ -1087,18 +1161,19 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
    if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){const is=e===lock;g.strokeStyle=red;g.beginPath();g.moveTo(s[0],s[1]-20);g.lineTo(s[0]-6,s[1]-30);g.lineTo(s[0]+6,s[1]-30);g.closePath();g.stroke();text(dist,s[0],s[1]+30,red);
     if(is){const r=44-Math.min(lockT,1)*26;g.save();g.translate(s[0],s[1]);g.rotate(lockT>=1?.785:time*4);g.strokeStyle=lockT>=1?red:ink;g.strokeRect(-r,-r,r*2,r*2);g.restore();if(lockT>=1)text('LOCK',s[0],s[1]+46,red)}}
    else{const v=sub(e.pos,C.eye),x=dot(v,C.r),y=dot(v,C.u),a=Math.atan2(-y,x),rr=Math.min(w,h)*.4;g.save();g.translate(w/2+Math.cos(a)*rr,h/2+Math.sin(a)*rr);g.rotate(a);g.fillStyle=red;g.beginPath();g.moveTo(14,0);g.lineTo(-6,8);g.lineTo(-6,-8);g.fill();g.restore()}}
-  if(!enemies.length&&!nuke){const s=project(add(FORT,[0,160,0])),km=Math.hypot(FORT[0]-P.pos[0],FORT[2]-P.pos[2])/1000;
+  if(!enemies.length&&!nuke&&!MISSIONS[mission].swarm&&!MISSIONS[mission].strike){const s=project(add(FORT,[0,160,0])),km=Math.hypot(FORT[0]-P.pos[0],FORT[2]-P.pos[2])/1000;
    if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle=red;g.strokeRect(s[0]-12,s[1]-12,24,24);text('FORTRESS '+km.toFixed(1)+' km',s[0],s[1]-20,red)}
    else text('Fortress '+km.toFixed(1)+' km, '+(dot(sub(FORT,C.eye),C.r)>0?'turn right →':'← turn left'),w/2,70,red);
    if(km<5.2&&km>2.2)text('PRESS N',w/2,h*.7,red)}
   g.textAlign='left';const y=h-72;text(`SPD ${Math.round(P.spd*3.6)} KM/H`,24,y);text(`ALT ${Math.round(P.pos[1])} M`,24,y+20);text(`THR ${Math.round(P.thr*100)}%${ab>.4?'  AB':''}${tvk>.3?'  TVC':''}`,24,y+40,tvk>.3?'#7dffb0':ink);
-  g.textAlign='left';text(`SCORE ${score}   BEST ${best}`,24,y-22);text(MISSIONS[mission].name+(MISSIONS[mission].waves>1?'   WAVE '+wave+'/'+MISSIONS[mission].waves:''),24,y-42);if(combo>1)text('COMBO x'+combo,24,y-62);g.textAlign='right';text(`MISSILES ${P.ammo}`,w-24,y);text(ultCd>0?`BARRAGE ${Math.ceil(ultCd)}s`:'BARRAGE READY  H',w-24,y-40,ultCd>0?'#c9b6a8':'#7dffb0');if(MISSIONS[mission].strike)text(`STRIKE  HITS ${fHits}/45   LOST ${fLost}   FLYING ${fcruise.length}   READY ${fLeft}`,w-24,y-60,'#9fd7ff');if(MISSIONS[mission].salvo)text(`CRUISE ${salvoLeft+cruise.filter(c=>c.hp>0).length}   LEAKS ${leaks}/14`,w-24,y-60,'#ffd27a');if(MISSIONS[mission].ground)text(`BOMBS ${P.bombs}   TARGETS ${groundLeft()}`,w-24,y-20);text(`FLARES ${P.flares}`,w-24,y+20);text(`HULL ${Math.round(P.hp)}%`,w-24,y+40,P.hp<40?red:ink);g.textAlign='center';
+  g.textAlign='left';text(`SCORE ${score}   BEST ${best}`,24,y-22);text(MISSIONS[mission].name+(MISSIONS[mission].waves>1?'   WAVE '+wave+'/'+MISSIONS[mission].waves:''),24,y-42);if(combo>1)text('COMBO x'+combo,24,y-62);g.textAlign='right';text(`MISSILES ${P.ammo}`,w-24,y);text(ultCd>0?`BARRAGE ${Math.ceil(ultCd)}s`:'BARRAGE READY  H',w-24,y-40,ultCd>0?'#c9b6a8':'#7dffb0');if(MISSIONS[mission].strike)text(`STRIKE  HITS ${fHits}/45   LOST ${fLost}   FLYING ${fcruise.length}   READY ${fLeft}`,w-24,y-60,'#9fd7ff');if(MISSIONS[mission].swarm)text(`DRONES ${droneLeft+drones.length}   DOWN ${droneKills}   LEAKS ${droneLeaks}/${DRONE_LEAKS}`,w-24,y-60,'#ffd27a');if(!MISSIONS[mission].ground&&(aa.length||MISSIONS[mission].swarm))text(`BOMBS ${P.bombs}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);if(MISSIONS[mission].salvo)text(`CRUISE ${salvoLeft+cruise.filter(c=>c.hp>0).length}   LEAKS ${leaks}/14`,w-24,y-60,'#ffd27a');if(MISSIONS[mission].ground)text(`BOMBS ${P.bombs}   TARGETS ${groundLeft()}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);text(`FLARES ${P.flares}`,w-24,y+20);text(`HULL ${Math.round(P.hp)}%`,w-24,y+40,P.hp<40?red:ink);g.textAlign='center';
   if(missiles.some(m=>m.foe&&m.tgt)&&time%.4<.25){g.font='700 20px ui-monospace,Consolas,monospace';text('▲ MISSILE ▲',w/2,h*.24,red);g.font='600 13px ui-monospace,Consolas,monospace'}}
  if(msgT>0)text(msg,w/2,h*.16);
+ if(nukeScene()){g.save();g.font='700 14px ui-monospace,Consolas,monospace';const lab=keyName(binds.rollR)+'  SKIP';const tw=g.measureText(lab).width;g.fillStyle='rgba(7,6,13,.55)';g.fillRect(w-tw-44,h-150,tw+22,26);g.strokeStyle='rgba(255,233,207,.6)';g.strokeRect(w-tw-44,h-150,tw+22,26);text(lab,w-33,h-132);g.restore()}
  if(paused){g.font='200 34px system-ui';text('PAUSED  ·  press P',w/2,h/2)}
  if(state==='play'&&!cine){const cx=w-168,cy=118,R=62;g.save();g.globalAlpha=.85;g.strokeStyle='rgba(255,233,207,.55)';g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.beginPath();g.arc(cx,cy,R*.5,0,7);g.stroke();
   const plot=(pos,col,sz)=>{const dx=(pos[0]-P.pos[0]),dz=(pos[2]-P.pos[2]);const ch=Math.cos(-P.h),sh=Math.sin(-P.h);const x=dx*ch-dz*sh,z=dx*sh+dz*ch;const sc=R/9000;const px=cx+x*sc,py=cy-z*sc;if(Math.hypot(px-cx,py-cy)<R-3){g.fillStyle=col;g.beginPath();g.arc(px,py,sz,0,7);g.fill()}};
-  plot(CITY,'#ffd27a',3);plot(FORT,'#ff6a50',3);plot([-11200,0,-800],'#ffd27a',2.2);plot([1800,0,16800],'#9fd7ff',2.2);plot([12800,0,1400],'#c9b6a8',2.2);plot([-3600,0,-9200],'#ffd27a',2);for(const c of cruise)plot(c.pos,'#ffb04a',1.4);for(const c of gSwarm)plot(c.pos,c.drone?'#7dffb0':'#ffb04a',1.6);for(const c of fcruise)plot(c.pos,'#9fd7ff',1.2);for(const a of allies)plot(a.pos,'#7dffb0',2);for(const e of enemies)plot(e.pos,'#ff6a50',2.4);for(const sh of ships)if(!(sh.hostile&&sh.hp<=0))plot(sh.pos,sh.hostile?'#ffb04a':'#9fd7ff',1.6);for(const g of grounds)if(g.kind==='sam'&&g.hp>0)plot(g.pos,'#ffb04a',2);
+  plot(CITY,'#ffd27a',3);plot(FORT,'#ff6a50',3);plot([-11200,0,-800],'#ffd27a',2.2);plot([1800,0,16800],'#9fd7ff',2.2);plot([12800,0,1400],'#c9b6a8',2.2);plot([-3600,0,-9200],'#ffd27a',2);for(const c of cruise)plot(c.pos,'#ffb04a',1.4);for(const c of drones)plot(c.pos,'#ff6a50',1.2);for(const g of aa)if(g.hp>0)plot(g.pos,'#ffb04a',1.8);for(const c of gSwarm)plot(c.pos,c.drone?'#7dffb0':'#ffb04a',1.6);for(const c of fcruise)plot(c.pos,'#9fd7ff',1.2);for(const a of allies)plot(a.pos,'#7dffb0',2);for(const e of enemies)plot(e.pos,'#ff6a50',2.4);for(const sh of ships)if(!(sh.hostile&&sh.hp<=0))plot(sh.pos,sh.hostile?'#ffb04a':'#9fd7ff',1.6);for(const g of grounds)if(g.kind==='sam'&&g.hp>0)plot(g.pos,'#ffb04a',2);
   g.fillStyle=ink;g.beginPath();g.moveTo(cx,cy-6);g.lineTo(cx-4,cy+5);g.lineTo(cx+4,cy+5);g.fill();g.restore()}
  if(state==='play'&&('ontouchstart' in window)){const btns=[['MIS',w-78,h-210],['GUN',w-78,h-150],['FLR',w-150,h-150],['CAM',w-150,h-210],['AB',w-78,h-270],['ULT',w-150,h-270]];
   g.font='700 12px ui-monospace,Consolas,monospace';g.textAlign='center';
