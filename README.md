@@ -29,3 +29,4 @@ Green supply crates ahead of you add missiles and flares. Fly through one to col
 The green lead reticle shows where to aim the guns ahead of a moving target. Gun rounds now travel, so lead matters.
 
 On the title screen, hold Shift and type CHAOS to open the cheat menu. KEYBINDS on the title screen lets you change keys.
+- **Mission 9 (Ground Salvo)**: Command the north airbase mobile launchers from the ground. Launch 80+ cruise missiles and attack drones (`Space`/`Click` for 10-salvo, `H` for 32-missile full battery barrage, `F` to switch munition mode, `C` to cycle Battery Ground, Swarm Follow, and Fortress Impact cameras).
