@@ -133,6 +133,16 @@ void main(){vec2 nd=v*2.-1.;vec3 d=normalize(F+R*nd.x*tn.x+U*nd.y*tn.y);
      float wn=n3(vec3(p/28.,time*.12));
      wake=max(wake,(vband+core)*ffade*(.6+.6*wn));}}
    sea=mix(sea,vec3(.65,.54,.48)*(1.1+.5*shadMul),clamp(wake*.75,0.,1.)*smoothstep(18000.,1500.,t));
+   // tiny wakes around scattered pleasure boats off the south waterfront
+   if(t<9000.){float bw=0.;
+    for(int i=0;i<26;i++){float fi=float(i);float row=floor(fi/13.);float col=mod(fi,13.);
+     float hx=fract(sin(fi*12.9)*43758.5);
+     vec2 bp=vec2(-4100.+col*300.+hx*60., 900.-row*260.-mod(fi,3.)*70.);
+     vec2 dp=p-bp;float dd=length(dp);if(dd<120.){
+      float ring=exp(-pow((dd-9.)/3.5,2.))*.8;
+      float streak=exp(-dp.x*dp.x/10.)*exp(-dp.y*dp.y/260.)*.5;
+      bw=max(bw,max(ring,streak)*smoothstep(120.,30.,dd));}}
+    sea=mix(sea,vec3(.78,.7,.62)*(1.+.35*shadMul),clamp(bw*.65,0.,1.)*smoothstep(9000.,1200.,t));}
    // broad swell colour bands so open water isn't flat
    sea*=.9+.2*n3(vec3(R2*pw/2600.,.37));
    // fortress glow ring on water
@@ -170,20 +180,70 @@ void main(){vec2 nd=v*2.-1.;vec3 d=normalize(F+R*nd.x*tn.x+U*nd.y*tn.y);
 const copyP=prog(QV,`in vec2 v;out vec4 o;uniform sampler2D t;void main(){o=vec4(texture(t,v).rgb,1);}`);
 const meshP=prog(`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in float m;uniform mat4 VP,M;out vec3 w,nn,l;out float mm;
 void main(){vec4 q=M*vec4(p,1);w=q.xyz;nn=mat3(M)*n;l=p;mm=m;gl_Position=VP*q;}`,
-`in vec3 w,nn,l;in float mm;out vec4 o;uniform vec3 eye,tint;uniform sampler2D bg;uniform vec2 res;uniform float burn,flash,time;uniform sampler3D N;
+`in vec3 w,nn,l;in float mm;out vec4 o;uniform vec3 eye,tint;uniform sampler2D bg;uniform vec2 res;uniform float burn,flash,time,skin;uniform sampler3D N;
 ${SKY}
 void main(){vec3 V=normalize(eye-w),n=normalize(nn);if(dot(n,V)<0.)n=-n;int m=int(mm+.5);
  float wear=texture(N,l*.11).r,line=1.-.35*(step(.97,fract(l.z*.85))+step(.975,fract(l.x*.9)));
  vec3 alb=tint*(.75+wear*.5)*line;float rough=.38,met=.55;
  if(m==1){alb=vec3(.38,.22,.06);rough=.025;met=1.;}
- if(m==3){alb=vec3(.03,.032,.038);rough=.42;met=.8;}
+  if(m==3){alb=vec3(.03,.032,.038);rough=.42;met=.8;}
+  float jetSkin=step(.5,skin)*step(skin,2.5)*(1.-step(.5,abs(mm-0.))*(1.-step(.5,abs(mm-3.))));
+  if(jetSkin>.5){
+   float pfw=fwidth(l.x)+fwidth(l.z)+fwidth(l.y);
+   float pd=1.-smoothstep(.25,.9,pfw);
+   // fuselage frame rings and wing chordwise panel seams
+   float ring=1.-smoothstep(.035,.035+pfw*1.2,abs(fract(l.z*.62+.5)-.5));
+   float seam=1.-smoothstep(.03,.03+pfw*1.2,abs(fract(l.x*.48+.5)-.5));
+   float lon=1.-smoothstep(.03,.03+pfw*1.2,abs(fract(l.y*1.3+.25)-.5));
+   float panelTone=fract(sin(floor(l.z*.62+.5)*12.9+floor(l.x*.48+.5)*78.2+floor(l.y*1.3)*3.7)*43758.5);
+   alb*=1.+(panelTone-.5)*.10*pd;
+   alb*=1.-(.42*ring+.32*seam+.2*lon)*pd;
+   // fine rivet rows along the seams
+   float riv=step(.82,fract(l.z*4.4))*ring;
+   alb*=1.-riv*.10*pd;
+   float top=smoothstep(.25,.7,n.y);
+   if(skin<1.5){
+    // player / wingman: low-visibility grey stealth roundels on the upper wings and fuselage sides
+    for(int k=0;k<2;k++){float sx=k==0?-4.3:4.3;vec2 q=vec2(l.x-sx,l.z+2.3);float rr=length(q);
+     float disc=(1.-smoothstep(.78,.86,rr))*top;float ringm=smoothstep(.5,.56,rr)*(1.-smoothstep(.74,.8,rr))*top;
+     alb=mix(alb,alb*.62,disc*.8*pd);alb=mix(alb,alb*1.35,ringm*.7*pd);}
+    float sideR=length(vec2(l.z-1.2,l.y-.05));float sd=(1.-smoothstep(.42,.48,sideR))*smoothstep(.5,.85,abs(n.x));
+    alb=mix(alb,alb*.6,sd*.8*pd);
+    // tail code band and dark radome
+    float band=step(-6.2,l.z)*step(l.z,-5.7)*step(1.2,abs(l.y)+abs(l.x)*.2);
+    alb=mix(alb,alb*.55,band*.7*pd);
+    alb=mix(alb,vec3(.05,.05,.055),smoothstep(7.6,8.6,l.z)*.8);
+   }else{
+    // enemy aggressor: red wing panels and tail, white/blue recognition bands
+    float wing=step(2.0,abs(l.x))*step(abs(l.y),.5);
+    float redPanel=wing*step(-3.6,l.z)*step(l.z,-2.2);
+    float tip=wing*step(5.9,abs(l.x));
+    alb=mix(alb,vec3(.55,.05,.04),max(redPanel,tip)*.85);
+    float wband=wing*step(-1.6,l.z)*step(l.z,-1.25);
+    alb=mix(alb,vec3(.85,.85,.82),wband*.8*pd);
+    float bband=wing*step(-1.25,l.z)*step(l.z,-.95);
+    alb=mix(alb,vec3(.06,.12,.45),bband*.8*pd);
+    float tailR=step(l.y,3.6)*step(2.4,l.y)*step(l.z,-5.2);
+    alb=mix(alb,vec3(.6,.06,.05),tailR*.8);
+    float spine=step(abs(l.x),.35)*step(.5,l.y)*step(-4.5,l.z)*step(l.z,1.5);
+    alb=mix(alb,vec3(.5,.05,.04),spine*.6);
+    // star-like aggressor roundel on fuselage sides
+    float sr=length(vec2(l.z+1.0,l.y));float sdisc=(1.-smoothstep(.5,.56,sr))*smoothstep(.5,.85,abs(n.x));
+    alb=mix(alb,vec3(.8,.08,.06),sdisc*.85*pd);
+   }
+  }
  float ndl=max(dot(n,S),0.),ndv=max(dot(n,V),0.),fr=pow(1.-ndv,4.);vec3 H=normalize(S+V);
  vec3 amb=mix(vec3(.16,.08,.11),vec3(.12,.19,.4),n.y*.5+.5);
  vec3 F0=mix(vec3(.04),alb,met);
  vec3 c=alb*(1.-met*.58)*(vec3(3.7,1.85,.8)*ndl+amb*2.1);
  c+=sky(reflect(-V,n))*mix(F0,vec3(.92),fr)*(1.-rough*.82)*(m==1?1.35:1.);
  c+=F0*vec3(16.,9.,4.)*pow(max(dot(n,H),0.),mix(980.,45.,rough))*step(0.,dot(n,S));
- c+=vec3(1.9,.72,.26)*fr*(.25+pow(max(dot(-V,S),0.),3.)*.95);
+  c+=vec3(1.9,.72,.26)*fr*(.25+pow(max(dot(-V,S),0.),3.)*.95);
+  {vec3 Sh=normalize(vec3(S.x,.0,S.z));float sideK=max(dot(normalize(vec3(n.x,n.y*.35,n.z)),Sh),0.);
+   float jetAny=step(.5,skin);
+   c+=alb*vec3(2.3,1.05,.36)*pow(sideK,1.6)*(.55*jetAny+.42*(m==4?1.:0.));
+   // warm rim along sun-facing edges of wings and fuselage
+   c+=vec3(2.6,1.25,.42)*fr*sideK*(.5*jetAny+.25*(m==4?1.:0.));}
  if(m==0&&l.z<-4.){float abGlow=smoothstep(-4.,-7.5,l.z)*max(burn-.6,0.);c+=vec3(.35,.55,1.4)*abGlow*.35;}
  if(m==2){vec3 core=mix(vec3(9.,3.2,.8),vec3(4.5,7.5,16.),clamp(burn-.75,0.,1.));c=core*(.2+burn*1.25);}
  if(m==4){float side=1.-step(.5,abs(n.y));
@@ -219,7 +279,11 @@ void main(){vec3 V=normalize(eye-w),n=normalize(nn);if(dot(n,V)<0.)n=-n;int m=in
   glass*=mix(1.,.42*slat,blinds);
   float curtain=step(.8,fract(r2*3.7+r1))*det;
   float curtainSide=step(g.x,.22)+step(.78,g.x);
-  glass=mix(glass,vec3(.16,.12,.09)*(0.6+warm*.5),curtain*curtainSide*.75);
+     glass=mix(glass,vec3(.16,.12,.09)*(0.6+warm*.5),curtain*curtainSide*.75);
+   float sunFace=smoothstep(-.1,.35,dot(vec3(n.x,0.,n.z),normalize(vec3(S.x,0.,S.z))));
+   // sun-facing glass catches the warm sunset sky
+   glass=mix(glass,refl*vec3(1.25,.82,.42)+vec3(.05,.025,.01),sunFace*(.35+.4*pow(1.-ndvG,2.)));
+   glass*=mix(vec3(.7,.8,1.05),vec3(1.),sunFace);
   // ceiling strip inside lit rooms, darker toward the floor
   float roomGrad=mix(.55,1.15,smoothstep(.2,.85,g.y));
   vec3 fc=mix(wall,glass,pane);
@@ -227,7 +291,9 @@ void main(){vec3 V=normalize(eye-w),n=normalize(nn);if(dot(n,V)<0.)n=-n;int m=in
   float litAmt=mix(.35,1.,det);
   float litPattern=step(.5,fract(floor(cell.x)*.5+floor(cell.y)*.37+bid));
   float litUse=mix(litPattern,lit,det);
-  fc+=lamp*pane*litUse*(.25+warm*.7)*litAmt*mix(1.,roomGrad,det)*(1.-blinds*.35);
+     fc+=lamp*pane*litUse*(.25+warm*.7)*litAmt*mix(1.,roomGrad,det)*(1.-blinds*.35)*mix(1.55,.7,sunFace);
+   // cool twilight sheen on shadow-side glass
+   fc+=vec3(.05,.07,.14)*pane*(1.-sunFace)*(.4+.6*pow(1.-ndvG,2.));
   // filtered floor lines and vertical bays, visible after individual windows blur
   float fy=l.y/4.2;
   float fwy=max(fwidth(fy),.001);
@@ -242,7 +308,11 @@ void main(){vec3 V=normalize(eye-w),n=normalize(nn);if(dot(n,V)<0.)n=-n;int m=in
   float bay=1.-smoothstep(.06,.06+fwx*1.3,abs(fract(vx)-.02));
   bay*=1.-smoothstep(.55,1.35,fwx);
   float far=smoothstep(.25,.8,fw);
-  fc*=1.-floorLine*far*.22;
+     fc*=1.-floorLine*far*.22;
+   // crisp horizontal floor bands / spandrels between storeys
+   float slabBand=step(g.y,.14)*det;
+   fc*=1.-slabBand*.16;
+   fc+=wall*vec3(1.6,.95,.5)*slabBand*ndl*.25*sunFace;
   fc*=1.-groupLine*smoothstep(.7,1.5,fw)*.28;
   fc=mix(fc,wall*(.85+ndl*.3),bay*far*.45);
 
@@ -272,7 +342,9 @@ void main(){vec3 V=normalize(eye-w),n=normalize(nn);if(dot(n,V)<0.)n=-n;int m=in
   roof*=vec3(2.2,1.25,.65)*ndl+vec3(.4,.35,.4);
   c=mix(roof,fc,side);}
  if(m==9){float fl=.85+.15*sin(time*7.+l.x);c=tint*vec3(4.5,2.2,3.6)*fl+vec3(.2);}
- if(m==10){c=tint*(vec3(2.6,1.4,.6)*ndl+vec3(.45,.38,.42));}
+  if(m==10){c=tint*(vec3(2.6,1.4,.6)*ndl+vec3(.45,.38,.42));}
+  if(m==14){float dk=step(l.y,1.9);c=mix(vec3(.86,.85,.82),vec3(.08,.12,.2),dk*.0)*(.55+wear*.12);
+   c*=vec3(2.3,1.3,.62)*ndl+vec3(.42,.38,.46);c+=vec3(1.6,.8,.3)*pow(max(dot(n,normalize(S+V)),0.),60.)*.6;}
  if(m==12||m==13){float bl=step(.35,fract(time*1.1));c=(m==12?vec3(9.,.3,.15):vec3(.3,8.,1.2))*(.25+bl*1.4);}
  if(m==5){float sx=abs(fract((l.x+2200.)/190.)-.5)*190.,sz=abs(fract((l.z-3200.)/200.)-.5)*200.;
   float md=min(sx,sz);
@@ -315,12 +387,35 @@ void main(){vec3 V=normalize(eye-w),n=normalize(nn);if(dot(n,V)<0.)n=-n;int m=in
   c+=vec3(.28,.27,.24)*lane*road;
   float sheen=road*pow(max(dot(reflect(-S,n),V),0.),18.);
   c+=vec3(1.4,.7,.28)*sheen*.35;
-  c*=vec3(2.2,1.25,.65)*ndl+vec3(.35,.3,.4);}
- if(m==7){float wet=texture(N,vec3(l.xz*.01,.2)).r;c=mix(vec3(.3,.23,.15),vec3(.2,.15,.1),smoothstep(.45,.6,wet))*(.85+wear*.3)*(vec3(2.2,1.25,.65)*ndl+vec3(.4,.35,.4));}
+    // TikTok pass: street grid stays readable, streets beside towers fall into shadow
+   float canyon=0.;
+   {vec2 gA=vec2((l.x+2200.)/190.,(l.z-3200.)/200.);vec2 fA=abs(fract(gA)-.5);
+    // distance from block centre, normalised: buildings occupy the middle of each block
+    float inBlk=smoothstep(.44,.34,max(fA.x,fA.y));
+    vec2 sunXZ=normalize(S.xz);
+    vec2 toSun=sunXZ;
+    // shadow falls opposite the sun: sample the block toward the sun
+    vec2 gS=vec2((l.x+2200.+toSun.x*70.)/190.,(l.z-3200.+toSun.y*70.)/200.);vec2 fS=abs(fract(gS)-.5);
+    float occ=smoothstep(.27,.36,max(fS.x,fS.y));
+    vec2 gS2=vec2((l.x+2200.+toSun.x*140.)/190.,(l.z-3200.+toSun.y*140.)/200.);vec2 fS2=abs(fract(gS2)-.5);
+    occ=max(occ,smoothstep(.25,.36,max(fS2.x,fS2.y))*.75);
+    float cityMask=1.-smoothstep(2300.,2700.,length(vec2(l.x+2100.,l.z-3200.)));
+    canyon=max(inBlk*.5*road,occ*(.35+.65*road))*cityMask;
+    // west city grid (180 x 190 around -11200,-800)
+    vec2 gW=vec2((l.x+11200.)/180.,(l.z+800.)/190.);vec2 fW=abs(fract(gW)-.5);
+    vec2 gW2=vec2((l.x+11200.+toSun.x*70.)/180.,(l.z+800.+toSun.y*70.)/190.);vec2 fW2=abs(fract(gW2)-.5);
+    float westMask=1.-smoothstep(1700.,2100.,length(vec2(l.x+11200.,l.z+800.)));
+    canyon=max(canyon,max(smoothstep(.44,.34,max(fW.x,fW.y))*.5,smoothstep(.27,.36,max(fW2.x,fW2.y))*.85)*westMask);}
+   c*=1.-canyon*.62;
+   c*=vec3(2.2,1.25,.65)*ndl+vec3(.35,.3,.4);}
+  if(m==7){float wet=texture(N,vec3(l.xz*.01,.2)).r;c=mix(vec3(.3,.23,.15),vec3(.2,.15,.1),smoothstep(.45,.6,wet))*(.85+wear*.3)*(vec3(2.2,1.25,.65)*ndl+vec3(.4,.35,.4));}
  if(m==8){c=vec3(.035,.08,.03)*(.8+wear*.5)*(vec3(2.2,1.25,.65)*ndl+vec3(.4,.35,.4));}
  c+=vec3(8.,5.,2.5)*flash*max(n.y*.3+.4,0.);
  float dist=length(w-eye),cl=texture(bg,gl_FragCoord.xy/res).a;
- vec4 b=texture(bg,gl_FragCoord.xy/res);c=mix(c,b.rgb,max(smoothstep(cl-60.,cl+220.,dist),1.-exp(-dist/30000.)));
+ vec4 b=texture(bg,gl_FragCoord.xy/res);  float hzAll=1.-exp(-max(dist-900.,0.)/9000.);
+  vec3 hazeCol=mix(b.rgb,vec3(.78,.42,.22),.28);
+  c=mix(c,b.rgb,max(smoothstep(cl-60.,cl+220.,dist),1.-exp(-dist/30000.)));
+  c=mix(c,hazeCol,hzAll*.38);
  // Greg detail: warm aerial haze so distant blocks separate from near ones
  if(m==4||m==5||m==7||m==8){float hz=1.-exp(-max(dist-400.,0.)/7000.);c=mix(c,mix(b.rgb,vec3(.55,.32,.24),0.25),hz*.55);}
  o=vec4(c,1);}`);
@@ -638,9 +733,38 @@ const city=build(({slab})=>{const box=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,
    for(let s=0;s<3;s++){const x=sx-500+s*420,z=sz-740;box(x,0,z,140,12,22,3);box(x,12,z,135,3,20,10);box(x+100,15,z,22,26,18,10);box(x+100,41,z,14,8,10,0);box(x+108,49,z,3,10,3,0);for(let k=0;k<4;k++)box(x-90+k*42,15,z,14,7,8,[0,4,10,3][k])}
    {const lx=sx-1500,lz=sz-500;box(lx,0,lz,24,9,24,7);box(lx,9,lz,8,70,8,10);box(lx,79,lz,10,8,10,0);box(lx,87,lz,5,4,5,2);towers.push({x:lx,z:lz,w:20,d:20,top:91})}
    for(let i=0;i<4;i++){const x=sx+700+(i%2)*90,z=sz+100+Math.floor(i/2)*90;box(x,9,z,34,30,34,10);box(x,39,z,30,2,30,0)}}
- }
-});
-const sam=build(({slab})=>{const box=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,z-d],[x+w,y,z+d],[x-w,y,z+d]],[0,h,0],m);
+ }  // TikTok pass: denser waterfront skyline along the south shore and scattered white pleasure boats
+  {
+   const shore=[];
+   for(let i=0;i<16;i++){const x=CITY[0]-1700+i*215+(rand()-.5)*40,z=CITY[2]-1560-(i%2)*70;
+    if(!inside(x,z,CITY[0]+100,CITY[2],2360,1880))continue;
+    const w=26+rand()*18,d=24+rand()*16,h=70+rand()*150+(i%4===0?90:0);
+    box(x,10,z,w,h,d,4);towers.push({x,z,w,d,top:10+h});
+    if(h>150)box(x,10+h,z,w*.55,h*.12,d*.55,4);
+    box(x,10+h+(h>150?h*.12:0),z,.5,8,0.5,3);}
+   // west city east waterfront row facing the channel
+   for(let i=0;i<9;i++){const z=-1900+i*270,x=-9380-(i%2)*60;
+    const w=24+rand()*14,d=26+rand()*14,h=50+rand()*120;
+    box(x,9,z,w,h,d,4);towers.push({x,z,w,d,top:9+h});}
+   // pleasure boats / yachts: hull, cabin, flybridge (material 14 white, 3 dark glass)
+   const yacht=(x,z,a,sc)=>{const c=Math.cos(a),sn=Math.sin(a),P=(u,v)=>[x+u*c+v*sn,0,z-u*sn+v*c];
+    const rb=(u,v,y,w,h,d,m)=>{const q=P(u*sc,v*sc);const cc=Math.cos(a),ss=Math.sin(a);
+     const R=(du,dv)=>[q[0]+du*cc+dv*ss,y,q[2]-du*ss+dv*cc];
+     slab([R(-w*sc,-d*sc),R(w*sc,-d*sc),R(w*sc,d*sc),R(-w*sc,d*sc)],[0,h*sc,0],m)};
+    rb(0,0,.4,2.2,1.5,7.5,14);
+    rb(0,1.2,.4,1.2,1.2,2.2,14);
+    rb(0,-.6,1.9,1.6,1.6,3.2,14);
+    rb(0,-.6,3.5,1.7,.25,3.4,3);
+    rb(0,-.2,3.75,1.2,.9,1.6,3);
+    rb(0,-3.2,3.6,.06,3.2,.06,3);};
+   let bi=0;
+   for(let i=0;i<26;i++){const x=CITY[0]-1900+ (i%13)*300 + ((i*37)%11)/11*60, z=CITY[2]-2300-(Math.floor(i/13))*260-(i%3)*70;
+    yacht(x,z,(i%5)*.5-.9,1.8+(i%4)*.45);bi++}
+   for(let i=0;i<10;i++){const x=-8900+ (i%3)*120, z=-2100+i*330;yacht(x,z,1.57+(i%2)*.3,1.9+(i%3)*.35)}
+   for(let i=0;i<8;i++){yacht(CITY[0]+2500+i*260,CITY[2]+2600+ (i%3)*180,.8,2.0)}
+  }
+ });
+ const sam=build(({slab})=>{const box=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,z-d],[x+w,y,z+d],[x-w,y,z+d]],[0,h,0],m);
  box(0,0,0,9,2.2,7,3);box(0,2.2,-2,3.2,2.4,3.2,0);
  for(const sx of[-1.6,0,1.6])slab([[sx-.45,3.4,-3.2],[sx+.45,3.4,-3.2],[sx+.45,6.6,3.4],[sx-.45,6.6,3.4]],[0,.45,0],4);
  box(6.5,2.2,3,2.4,2.6,2.4,0);box(6.5,4.8,3,.3,2.2,.3,2)});
@@ -830,6 +954,9 @@ function explode(p,big){for(let i=0;i<36*big;i++){const d=norm([rnd(-1,1),rnd(-1
  for(let i=0;i<Math.round(10*big);i++)part(add(p,[rnd(-8,8),rnd(0,10),rnd(-8,8)]),[rnd(-12,12),rnd(25,60),rnd(-12,12)],rnd(1.2,2.2),8*big,22*big,[7,2.6,.5],true,.9);
  for(let i=0;i<Math.round(14*big);i++){const d0=norm([rnd(-1,1),rnd(-.2,1),rnd(-1,1)]);part(p,mul(d0,rnd(60,180)*big),rnd(2.5,4.5),6*big,30*big,[.05,.045,.04],false,.85)}
  for(let i=0;i<Math.round(18*big);i++){const d0=norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)]);part(p,add(mul(d0,rnd(40,140)*big),[0,rnd(0,30),0]),rnd(1,2.4),.9,.5,[3.2,2.6,2],false,1)}
+ for(let i=0;i<Math.round(14*big);i++){const d0=norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)]);part(add(p,mul(d0,rnd(0,10)*big)),mul(d0,rnd(10,45)*big),rnd(.35,.8),10*big,26*big,[16,11,5],true,.95)}
+ for(let i=0;i<Math.round(16*big);i++){const d0=norm([rnd(-1,1),rnd(-.3,1),rnd(-1,1)]);part(add(p,mul(d0,rnd(4,18)*big)),add(mul(d0,rnd(12,38)*big),[0,rnd(8,26),0]),rnd(1.4,2.8),9*big,30*big,[8,3.2,.7],true,.85)}
+ for(let i=0;i<Math.round(12*big);i++)part(add(p,[rnd(-10,10)*big,rnd(0,14)*big,rnd(-10,10)*big]),[rnd(-6,6),rnd(18,42),rnd(-6,6)],rnd(3,5.5),12*big,38*big,[.045,.04,.042],false,.8);
  if(big>=1.4)for(let k=1;k<=2;k++)secondaries.push({pos:add(p,[rnd(-40,40)*big,rnd(0,30),rnd(-40,40)*big]),t:rnd(.15,.55)*k,big:big*.55});
  if(state==='play'){const R=260*big;for(const e of enemies){if(e.hp>0&&len(sub(e.pos,p))<R)e.hp-=70*big}
   for(const g of grounds){if(g.hp>0&&len(sub(g.pos,p))<R*.8)g.hp-=60*big}
@@ -969,7 +1096,11 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
   let want=Math.atan2(to[0],to[2])+Math.sin(e.t*.4+e.id*2)*1.3;if(d<700)want+=Math.PI*.7;if(d>3800)want=Math.atan2(to[0],to[2]);
   let dh=Math.atan2(Math.sin(want-e.h),Math.cos(want-e.h));dh=clamp(dh,-.42,.42);e.h+=dh*dt;e.roll=mix(e.roll,-dh*2.4,dt*3);
   e.p=clamp((P.pos[1]+Math.sin(e.t*.6)*300-e.pos[1])*.0009,-.35,.35);if(e.pos[1]<1650)e.p=.3;e.pos=add(e.pos,mul(dirOf(e.h,e.p),(e.boss?(d>2500?310:270):(d>2500?280:240))*dt));e.vel=mul(sub(e.pos,prev),1/Math.max(dt,1e-4));
-  if(e.pos[1]>2400){const eb=basis(e.h,e.p,e.roll);for(const s of[-.8,.8])part(add(e.pos,add(mul(eb.r,s),mul(eb.f,-9))),[0,0,0],6,.6,6,[.7,.6,.58],false,.18)}
+  if(Math.abs(e.roll)>.3||Math.abs(dh)>.22){const eb=basis(e.h,e.p,e.roll),sp=e.boss?25:7.3,vg=Math.min(1,Math.abs(e.roll)*1.3);
+    for(const s of[-sp,sp]){const wt=add(e.pos,add(mul(eb.r,s),mul(eb.f,e.boss?-14:-4.2)));
+     part(wt,mul(eb.f,-14),1.35,.28*vg+.12,1.7*vg+.5,[.96,.95,1.],false,.34*vg+.12);
+     if(Math.random()<.5)part(add(wt,mul(eb.u,.4)),mul(eb.f,-8),.8,.5,1.4,[.9,.9,.96],false,.2*vg)}}
+   if(e.pos[1]>2400){const eb=basis(e.h,e.p,e.roll);for(const s of[-.8,.8])part(add(e.pos,add(mul(eb.r,s),mul(eb.f,-9))),[0,0,0],6,.6,6,[.7,.6,.58],false,.18)}
   if(e.hp<55&&Math.random()<dt*25)part(e.pos,[0,0,0],1.6,2,9,[.05,.04,.04],false,.6);
   e.cd-=dt;if(state==='play'&&e.cd<0&&d<3200&&d>500&&dot(dirOf(e.h,e.p),norm(to))>.8&&!missiles.some(m=>m.foe&&m.tgt)){e.cd=rnd(8,14);missiles.push({pos:e.pos.slice(),dir:norm(to),spd:300,tgt:P,life:9,foe:true});sfxWarn();say('Missile inbound! Flares (F) or barrel roll (Q/E)!',2.5)}}
  bombCd-=dt;
@@ -1078,6 +1209,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
  if(state==='play'||state==='won')for(const a of allies){a.t+=dt;let prey=null,pd=1e9;for(const e of enemies){const d=len(sub(e.pos,a.pos));if(d<pd){pd=d;prey=e}}
   const goal=prey?prey.pos:add(P.pos,[-220,40,-180]);const to=sub(goal,a.pos);const want=Math.atan2(to[0],to[2]);let dh=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h));dh=clamp(dh,-.7,.7);a.h+=dh*dt;a.roll=mix(a.roll,-dh*2,dt*3);
   a.p=clamp((goal[1]-a.pos[1])*.0008,-.4,.4);a.pos=add(a.pos,mul(dirOf(a.h,a.p),(prey?340:300)*dt));
+   if(Math.abs(a.roll)>.32){const ab2=basis(a.h,a.p,a.roll);for(const s of[-6.9,6.9])part(add(a.pos,add(mul(ab2.r,s),mul(ab2.f,-3.6))),mul(ab2.f,-14),1.2,.3,1.6,[.96,.95,1.],false,.3)}
   a.cd-=dt;if(prey&&a.cd<0&&pd<2800&&state==='play'){a.cd=rnd(2.2,3.6);prey.hp-=prey.boss?18:40;missiles.push({pos:a.pos.slice(),dir:norm(to),spd:420,tgt:prey,life:8,foe:false});}
  }
 
@@ -1129,7 +1261,7 @@ function camera(dt){const b=basis(P.h,P.p,0);let eye,look,fov=1.05,up=[0,1,0];
  if(shake>0&&!paused)eye=add(eye,[rnd(-1,1)*shake,rnd(-1,1)*shake,rnd(-1,1)*shake]);
  eye[1]=Math.max(eye[1],20);cam={eye,look};const f=norm(sub(look,eye)),r=norm(cross(f,up)),u=cross(r,f);return{eye,f,r,u,fov}}
 const mat=(pos,b,s=1)=>[b.r[0]*s,b.r[1]*s,b.r[2]*s,0,b.u[0]*s,b.u[1]*s,b.u[2]*s,0,b.f[0]*s,b.f[1]*s,b.f[2]*s,0,pos[0],pos[1],pos[2],1];
-function drawMesh(m,M,tint,burn){gl.uniformMatrix4fv(meshP.u('M'),false,M);gl.uniform3fv(meshP.u('tint'),tint);gl.uniform1f(meshP.u('burn'),burn);gl.bindVertexArray(m.v);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+function drawMesh(m,M,tint,burn,skin=0){gl.uniformMatrix4fv(meshP.u('M'),false,M);gl.uniform3fv(meshP.u('tint'),tint);gl.uniform1f(meshP.u('burn'),burn);gl.uniform1f(meshP.u('skin'),skin);gl.bindVertexArray(m.v);gl.drawArrays(gl.TRIANGLES,0,m.n)}
 const quad=()=>{gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)};
 function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=mm(persp(C.fov,a,2,40000),view(C.eye,C.r,C.u,C.f));
  const nT=nuke?Math.max(nuke.t,.001):0,fl=nuke?Math.exp(-nuke.t*2.2):0;
@@ -1140,9 +1272,9 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  quad();
  bind(sceneT);gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindTexture(gl.TEXTURE_2D,bgT.t);copyP.use();gl.uniform1i(copyP.u('t'),0);quad();
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);meshP.use();gl.uniformMatrix4fv(meshP.u('VP'),false,VP);gl.uniform3fv(meshP.u('eye'),C.eye);gl.uniform1i(meshP.u('bg'),0);gl.uniform1i(meshP.u('N'),1);gl.uniform2f(meshP.u('res'),W,Hh);gl.uniform1f(meshP.u('flash'),fl);gl.uniform1f(meshP.u('time'),time);
- if(state!=='dead'&&P.hp>0&&camMode!==1&&camMode!==4&&!MISSIONS[mission].groundCmd){const roll=P.roll+(P.barrel>0?P.bdir*(1-P.barrel/1.1)*6.28318:0);drawMesh(jet,mat(P.pos,basis(P.h,P.p,roll)),[.2,.22,.27],P.thr+ab)}
- for(const e of enemies)drawMesh(enemyJet,mat(e.pos,basis(e.h,e.p,e.roll),e.boss?3.4:1),e.boss?[.18,.08,.08]:[.26,.12,.1],.6);
- for(const a of allies)drawMesh(jet,mat(a.pos,basis(a.h,a.p,a.roll)),[.16,.24,.28],.7);
+ if(state!=='dead'&&P.hp>0&&camMode!==1&&camMode!==4&&!MISSIONS[mission].groundCmd){const roll=P.roll+(P.barrel>0?P.bdir*(1-P.barrel/1.1)*6.28318:0);drawMesh(jet,mat(P.pos,basis(P.h,P.p,roll)),[.2,.22,.27],P.thr+ab,1)}
+ for(const e of enemies)drawMesh(enemyJet,mat(e.pos,basis(e.h,e.p,e.roll),e.boss?3.4:1),e.boss?[.18,.08,.08]:[.26,.12,.1],.6,2);
+ for(const a of allies)drawMesh(jet,mat(a.pos,basis(a.h,a.p,a.roll)),[.16,.24,.28],.7,1);
  for(const c of cruise){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));drawMesh(missile,mat(c.pos,basis(h,p,0),1.7),[.45,.42,.32],.4)}
  for(const c of gSwarm){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));if(c.drone)drawMesh(enemyJet,mat(c.pos,basis(h,p,0),.38),[.22,.26,.3],.8);else drawMesh(missile,mat(c.pos,basis(h,p,0),2.2),[.68,.64,.55],1.2)}
  for(const c of fcruise){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));drawMesh(missile,mat(c.pos,basis(h,p,0),2.2),[.78,.8,.84],.9)}
