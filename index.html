@@ -61,10 +61,14 @@ const bind=t=>{gl.bindFramebuffer(gl.FRAMEBUFFER,t?t.f:null);gl.viewport(0,0,t?t
 const SUN=norm([.25,.12,1]);
 const SKY=`const vec3 S=vec3(${SUN.map(x=>x.toFixed(5))});
 vec3 sky(vec3 d){float y=d.y,s=max(dot(d,S),0.);float h=1.-clamp(y,0.,1.);
- vec3 c=mix(vec3(.025,.07,.2),vec3(.16,.2,.42),pow(h,3.));
- vec3 hz=mix(vec3(.42,.2,.36),vec3(1.5,.52,.16),pow(s,2.));c=mix(c,hz,pow(h,7.));
- c+=vec3(1.,.42,.12)*pow(s,8.)*.55+vec3(1.,.7,.35)*pow(s,90.)*1.6+vec3(30.,20.,9.)*smoothstep(.99955,.99975,s);
- if(y<0.)c=mix(c,vec3(.22,.12,.17),clamp(-y*9.,0.,1.));return c;}`;
+ vec3 c=mix(vec3(.018,.048,.16),vec3(.17,.19,.44),pow(h,2.7));
+ vec3 hz=mix(vec3(.48,.19,.35),vec3(1.75,.56,.15),pow(s,1.8));c=mix(c,hz,pow(h,6.2));
+ // warm atmospheric belt right at the horizon
+ c+=vec3(1.1,.4,.14)*exp(-abs(y)*18.)*(.22+.65*pow(s,2.5));
+ c+=vec3(1.,.44,.13)*pow(s,7.)*.65+vec3(1.,.74,.38)*pow(s,80.)*1.85+vec3(34.,22.,10.)*smoothstep(.99955,.99975,s);
+ if(y>0.28){vec2 st=floor(d.xz/(y+.15)*220.);float sh=fract(sin(dot(st,vec2(127.1,311.7)))*43758.5453);
+  if(sh>.994)c+=vec3(.75,.82,1.)*(sh-.994)*70.*smoothstep(.28,.65,y)*(1.-pow(s,2.));}
+ if(y<0.)c=mix(c,vec3(.24,.12,.16),clamp(-y*9.,0.,1.));return c;}`;
 const QV=`out vec2 v;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);v=p;gl_Position=vec4(p*2.-1.,0,1);}`;
 const bgP=prog(QV,`in vec2 v;out vec4 o;uniform vec3 eye,R,U,F,nukeP;uniform vec2 tn;uniform float time,nukeT,steps;uniform sampler3D N;uniform vec4 ships[6];
 ${SKY}
@@ -103,9 +107,28 @@ void main(){vec2 nd=v*2.-1.;vec3 d=normalize(F+R*nd.x*tn.x+U*nd.y*tn.y);
    vec2 slope=vec2(a-ax,a-az)*6.*fade+R2*vec2(b1-b1x,b1-b1z)*4.5*fade+R1*vec2(c1-cx,c1-cz)*2.2*fine;
    vec3 n=normalize(vec3(slope.x,1.,slope.y));
    vec3 r=reflect(d,n);r.y=abs(r.y);float fr=.02+.98*pow(1.-max(dot(n,-d),0.),5.);
-   vec3 sea=mix(vec3(.006,.028,.046),sky(r),fr)+vec3(9.,4.2,1.4)*pow(max(dot(r,S),0.),mix(140.,700.,fade));
-   float crest=smoothstep(.66,.82,b1*.6+a*.4)*smoothstep(.05,.16,length(slope))*fine*smoothstep(3500.,900.,t);
-   sea=mix(sea,vec3(.5,.4,.36)*(vec3(1.5,1.1,.85)),crest*.4);
+   vec3 deepCol=mix(vec3(.005,.024,.044),vec3(.014,.065,.085),pow(max(dot(d,S),0.),3.)*smoothstep(.02,.18,length(slope)));
+   float sunSpec=pow(max(dot(r,S),0.),mix(120.,680.,fade));
+   float sunGlint=pow(max(dot(r,S),0.),mix(24.,90.,fade))*.16;
+   // soft cloud shadows cast on ocean
+   float cShad=cloudD(vec3(p.x,1050.,p.y)+S*(1050./max(S.y,.14)),false);
+   float shadMul=mix(1.,.52,clamp(cShad*1.2,0.,1.));
+   vec3 sea=mix(deepCol,sky(r),fr)*mix(1.,.75,1.-shadMul)+(vec3(11.,4.8,1.5)*sunSpec+vec3(2.2,.95,.35)*sunGlint)*shadMul;
+   float crest=smoothstep(.65,.81,b1*.6+a*.4)*smoothstep(.05,.16,length(slope))*fine*smoothstep(3800.,900.,t);
+   sea=mix(sea,vec3(.58,.46,.4)*vec3(1.5,1.1,.85),crest*.45*shadMul);
+   // foaming V-wakes behind alive ships
+   float wake=0.;
+   for(int i=0;i<6;i++){vec4 sh=ships[i];if(sh.w<.5)continue;
+    vec2 dp=p-sh.xy;float ch=cos(sh.z),shh=sin(sh.z);
+    float along=-(dp.x*shh+dp.y*ch);float across=abs(dp.x*ch-dp.y*shh);
+    if(along>-18.&&along<460.&&across<160.){
+     float edge=10.+max(along,0.)*.22;
+     float vband=exp(-pow((across-edge)/(5.+max(along,0.)*.03),2.));
+     float core=exp(-pow(across/(7.+max(along,0.)*.025),2.))*.65;
+     float ffade=smoothstep(-18.,18.,along)*exp(-max(along,0.)/230.);
+     float wn=n3(vec3(p/28.,time*.12));
+     wake=max(wake,(vband+core)*ffade*(.6+.6*wn));}}
+   sea=mix(sea,vec3(.65,.54,.48)*(1.1+.5*shadMul),clamp(wake*.75,0.,1.)*smoothstep(18000.,1500.,t));
    // broad swell colour bands so open water isn't flat
    sea*=.9+.2*n3(vec3(R2*pw/2600.,.37));
    // fortress glow ring on water
@@ -116,8 +139,11 @@ void main(){vec2 nd=v*2.-1.;vec3 d=normalize(F+R*nd.x*tn.x+U*nd.y*tn.y);
  b=min(b,far);
  if(b>a){float T=1.;vec3 acc=vec3(0);float t=a,sdt=max((b-a)/steps,28.),cdist=1e6;t+=sdt*jit;float mu=max(dot(d,S),0.);
   for(int i=0;i<64;i++){if(i>=int(steps)||t>b||T<.03)break;vec3 p=eye+d*t;float dn=cloudD(p,true);
-   if(dn>0.){float ls=cloudD(p+S*90.,false)+cloudD(p+S*260.,false)*1.5;float lit=exp(-ls*1.5);float hh=(p.y-700.)/800.;
-    vec3 c=mix(vec3(.11,.095,.19),vec3(.42,.3,.42),hh)+vec3(2.6,1.15,.45)*lit*(.45+1.5*pow(mu,6.));
+   if(dn>0.){float ls=cloudD(p+S*85.,false)+cloudD(p+S*240.,false)*1.5+cloudD(p+S*480.,false)*.9;
+    float lit=exp(-ls*1.35);float powder=1.-exp(-dn*2.6);float hh=(p.y-700.)/800.;
+    float silver=.45+1.45*pow(mu,5.)+2.6*pow(mu,22.)*exp(-ls*.7);
+    vec3 ambC=mix(vec3(.09,.075,.18),vec3(.48,.31,.42),hh)+vec3(.32,.14,.18)*(1.-hh)*.45;
+    vec3 c=ambC+vec3(2.85,1.22,.46)*lit*silver*(.65+.35*powder);
     if(nukeT>0.){vec3 nl=p-nukeP-vec3(0,900,0);c+=vec3(9.,4.,1.3)*exp(-dot(nl,nl)/6e6)*exp(-nukeT/6.);}
     c=mix(c,sky(normalize(vec3(d.x,.03,d.z))),1.-exp(-t/17000.));
     float al=1.-exp(-dn*sdt*.0125);acc+=T*al*c;T*=1.-al;if(T<.45&&cdist>9e5)cdist=t;}
@@ -145,16 +171,17 @@ ${SKY}
 void main(){vec3 V=normalize(eye-w),n=normalize(nn);if(dot(n,V)<0.)n=-n;int m=int(mm+.5);
  float wear=texture(N,l*.11).r,line=1.-.35*(step(.97,fract(l.z*.85))+step(.975,fract(l.x*.9)));
  vec3 alb=tint*(.75+wear*.5)*line;float rough=.38,met=.55;
- if(m==1){alb=vec3(.28,.17,.05);rough=.04;met=1.;}
- if(m==3){alb=vec3(.035);rough=.5;}
+ if(m==1){alb=vec3(.38,.22,.06);rough=.025;met=1.;}
+ if(m==3){alb=vec3(.03,.032,.038);rough=.42;met=.8;}
  float ndl=max(dot(n,S),0.),ndv=max(dot(n,V),0.),fr=pow(1.-ndv,4.);vec3 H=normalize(S+V);
- vec3 amb=mix(vec3(.14,.07,.09),vec3(.1,.16,.34),n.y*.5+.5);
+ vec3 amb=mix(vec3(.16,.08,.11),vec3(.12,.19,.4),n.y*.5+.5);
  vec3 F0=mix(vec3(.04),alb,met);
- vec3 c=alb*(1.-met*.6)*(vec3(3.4,1.75,.75)*ndl+amb*2.);
- c+=sky(reflect(-V,n))*mix(F0,vec3(.8),fr)*(1.-rough*.8);
- c+=F0*vec3(14.,8.,3.5)*pow(max(dot(n,H),0.),mix(900.,40.,rough))*step(0.,dot(n,S));
- c+=vec3(1.6,.6,.2)*fr*pow(max(dot(-V,S),0.),3.)*.8;
- if(m==2)c=vec3(9.,3.,.8)*(.15+burn);
+ vec3 c=alb*(1.-met*.58)*(vec3(3.7,1.85,.8)*ndl+amb*2.1);
+ c+=sky(reflect(-V,n))*mix(F0,vec3(.92),fr)*(1.-rough*.82)*(m==1?1.35:1.);
+ c+=F0*vec3(16.,9.,4.)*pow(max(dot(n,H),0.),mix(980.,45.,rough))*step(0.,dot(n,S));
+ c+=vec3(1.9,.72,.26)*fr*(.25+pow(max(dot(-V,S),0.),3.)*.95);
+ if(m==0&&l.z<-4.){float abGlow=smoothstep(-4.,-7.5,l.z)*max(burn-.6,0.);c+=vec3(.35,.55,1.4)*abGlow*.35;}
+ if(m==2){vec3 core=mix(vec3(9.,3.2,.8),vec3(4.5,7.5,16.),clamp(burn-.75,0.,1.));c=core*(.2+burn*1.25);}
  if(m==4){float side=1.-step(.5,abs(n.y));
   float hz=abs(n.x)>abs(n.z)?l.z:l.x;
   float bid=floor(l.x/150.)*.37+floor(l.z/150.)*.71;
@@ -309,21 +336,21 @@ void main(){vec2 c=v-.5;vec2 ab=c*dot(c,c)*.006;
  col+=texture(b,v).rgb*.13;
  vec3 sk=vec3(0);for(int i=-8;i<=8;i++){vec3 x=texture(st,v+vec2(float(i)*.022,0)).rgb;sk+=max(x-1.5,0.)*(1.-abs(float(i))/9.);}
  col+=sk*vec3(.25,.45,1.)*.012;
- if(false){
-  vec2 dd=(sunUV-v)/32.;vec2 uv=v;float wt=1.,sum=0.;vec3 rays=vec3(0);
+ if(sunVis>0.002){
+  vec2 dd=(sunUV-v)/24.;vec2 uv=v;float wt=1.,sum=0.;vec3 rays=vec3(0);
   float jit=fract(sin(dot(v,vec2(12.9898,78.233)))*43758.5);uv+=dd*jit;
-  for(int i=0;i<32;i++){uv+=dd;vec3 smp=texture(b,uv).rgb;rays+=smp*wt;sum+=wt;wt*=.95;}
-  rays/=sum;
+  for(int i=0;i<24;i++){uv+=dd;vec3 smp=texture(b,clamp(uv,0.,1.)).rgb;rays+=smp*wt;sum+=wt;wt*=.93;}
+  rays/=max(sum,1.);
   float sd=length((v-sunUV)*vec2(aspect,1.));
-  col+=rays*vec3(1.25,.85,.55)*.06*sunVis*smoothstep(1.2,.05,sd*.6);
+  col+=rays*vec3(1.35,.82,.42)*.075*sunVis*smoothstep(1.35,.04,sd*.65);
   vec2 g=(v-sunUV)*vec2(aspect,1.);
-  col+=vec3(1.2,.7,.35)*exp(-dot(g,g)*22.)*.08*sunVis;
-  col+=vec3(.9,.55,.3)*exp(-abs(length(g)-.32)*40.)*.035*sunVis;
+  col+=vec3(1.35,.72,.32)*exp(-dot(g,g)*18.)*.09*sunVis;
+  col+=vec3(1.,.58,.28)*exp(-abs(length(g)-.28)*38.)*.025*sunVis;
   vec2 axis=.5-sunUV;
-  for(int i=0;i<5;i++){float k=i==0?-.4:i==1?.35:i==2?.7:i==3?1.25:1.6;vec2 gp=sunUV+axis*k;vec2 q=(v-gp)*vec2(aspect,1.);float rr=i==0?.05:i==1?.025:i==2?.09:i==3?.04:.14;
-   vec3 tint=i==0?vec3(.3,.5,1.):i==1?vec3(1.,.5,.3):i==2?vec3(.4,1.,.6):i==3?vec3(1.,.8,.4):vec3(.5,.4,1.);
-   col+=tint*smoothstep(rr,rr*.2,length(q))*.045*sunVis;}
-  col+=vec3(.35,.55,1.)*exp(-abs(v.y-sunUV.y)*260.)*exp(-abs(v.x-sunUV.x)*5.)*.16*sunVis;
+  for(int i=0;i<4;i++){float k=i==0?-.35:i==1?.45:i==2?.95:1.45;vec2 gp=sunUV+axis*k;vec2 q=(v-gp)*vec2(aspect,1.);float rr=i==0?.045:i==1?.028:i==2?.075:.11;
+   vec3 tint=i==0?vec3(.35,.58,1.):i==1?vec3(1.,.58,.32):i==2?vec3(.45,.95,.75):vec3(1.,.78,.42);
+   col+=tint*smoothstep(rr,rr*.15,length(q))*.028*sunVis;}
+  col+=vec3(.4,.62,1.)*exp(-abs(v.y-sunUV.y)*240.)*exp(-abs(v.x-sunUV.x)*4.5)*.14*sunVis;
  }
  if(spd>0.001){vec2 dir=c;float rr=length(c*vec2(aspect,1.));vec3 blur=vec3(0);
   for(int i=1;i<=6;i++){float k=1.-float(i)*.035*spd;blur+=vec3(texture(s,.5+dir*k-ab).r,texture(s,.5+dir*k).g,texture(s,.5+dir*k+ab).b);}
@@ -1129,8 +1156,18 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
   fx.push({pos:add(c.pos,add(mul(b.r,4.8),mul(b.u,.3))),s:.9,c:on?[9,.3,.2,0]:[.3,.05,.05,0]});
   fx.push({pos:add(c.pos,add(mul(b.r,-4.8),mul(b.u,.3))),s:.9,c:on?[.05,.3,.05,0]:[.2,8,.4,0]})}
  for(const f of flakShots){fx.push({pos:f.pos,s:7,c:[14,8,2.5,0]});fx.push({pos:f.pos,s:2.6,c:[20,18,12,0]})}if(state!=='dead'&&P.hp>0&&!MISSIONS[mission].groundCmd){const roll=P.roll+(P.barrel>0?P.bdir*(1-P.barrel/1.1)*6.28318:0),b=basis(P.h,P.p,roll);
-  for(const s of[-.85,.85])for(let i=0;i<14;i++){const k=i/14,l=.5+P.thr*P.thr*7;const p=add(P.pos,add(mul(b.r,s),mul(b.f,-7.9-k*l)));const g=(i%4===1?1.8:1)*(1-k)*(.25+P.thr*.75+ab*.9)*rnd(.85,1.1);
-   fx.push({pos:p,s:.55*(1-k*.6),c:[mix(3,7,k)*g,mix(3.5,1.8,k)*g,mix(9,1.5,k)*g,0]})}}
+  for(const s of[-.85,.85])for(let i=0;i<16;i++){const k=i/16,l=.6+P.thr*P.thr*8.2+ab*4.5;const p=add(P.pos,add(mul(b.r,s),mul(b.f,-7.9-k*l)));const diamond=(i%3===1?2.1:1);const g=diamond*(1-k)*(.28+P.thr*.8+ab*1.25)*rnd(.88,1.12);
+   fx.push({pos:p,s:(.58+ab*.24)*(1-k*.55),c:[mix(2.6,8.5,k)*g,mix(4.2,2.2,k)*g,mix(12.5,1.6,k)*g,0]})}
+  // supersonic Prandtl-Glauert condensation vapor cone when pushing past Mach 1
+  if(spdK>.32&&camMode!==1&&camMode!==4){const vA=Math.min(1,(spdK-.32)/.45);
+   for(let i=0;i<16;i++){const ang=i/16*6.28318+time*4,rad=3.2+vA*2.2;
+    const vp=add(P.pos,add(mul(b.f,-2.4),add(mul(b.r,Math.cos(ang)*rad),mul(b.u,Math.sin(ang)*rad))));
+    fx.push({pos:vp,s:1.5+vA*1.3,c:[.95*vA,.92*vA,.98*vA,.26*vA]})}}
+  // wingtip condensation trails during high-G turns / rolls / TVC
+  const gLoad=Math.abs(P.roll)+Math.abs(P.p)*1.2+(P.barrel>0?1.2:0)+(keys[binds.tvc]?1:0);
+  if(gLoad>.55&&P.spd>260&&Math.random()<.75){for(const s of[-6.9,6.9]){
+   const wt=add(P.pos,add(mul(b.r,s),mul(b.f,-3.4)));
+   part(wt,mul(b.f,-18),.45,.32,1.5,[.95,.92,.98],false,.22)}}}
  for(const e of enemies)for(const s of[-.85,.85]){const b=basis(e.h,e.p,e.roll);fx.push({pos:add(e.pos,add(mul(b.r,s),mul(b.f,-8.6))),s:1.5,c:[9,3,1,0]})}
  const al=[];for(const p of parts){const k=1-p.life/p.max,s=mix(p.s0,p.s1,Math.sqrt(k)),f=Math.min(1,p.life/p.max*1.6);
   if(p.addv)fx.push({pos:p.pos,s,c:[p.col[0]*f,p.col[1]*f,p.col[2]*f,0]});else al.push({pos:p.pos,s,c:[p.col[0]*p.a*f,p.col[1]*p.a*f,p.col[2]*p.a*f,p.a*f],d:len(sub(p.pos,C.eye))})}
