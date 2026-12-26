@@ -74,8 +74,12 @@ const bgP=prog(QV,`in vec2 v;out vec4 o;uniform vec3 eye,R,U,F,nukeP;uniform vec
 ${SKY}
 float n3(vec3 p){return textureLod(N,p,0.).r;}
 float cloudD(vec3 p,bool fine){float h=(p.y-700.)/800.;if(h<0.||h>1.)return 0.;vec3 w=p+vec3(time*9.,0,time*4.);
- float b=n3(w/9000.)*.65+n3(w/3100.)*.45;float shape=smoothstep(0.,.18,h)*smoothstep(1.,.25,h);
- float d=b*shape-.43;d-= (1.-smoothstep(1500.,3400.,length(p.xz-vec2(-2100.,3200.))))*.34;if(d<-.08)return 0.;if(fine){d-=(1.-n3(w/700.))*.17-.075;d-=(1.-n3(w/240.+vec3(3.1,7.7,1.3)))*.07;}return clamp(d*4.,0.,1.);}
+ mat2 Rc=mat2(.8,-.6,.6,.8);vec2 r1=Rc*w.xz,r2=Rc*r1;
+ float b=n3(vec3(w.x,w.y*1.2,w.z)/10500.)*.58+n3(vec3(r1.x,w.y*1.3,r1.y)/3800.+vec3(2.3,0.,5.1))*.42+n3(vec3(r2.x,w.y,r2.y)/1650.+vec3(7.1,1.9,3.4))*.14;
+ float shape=smoothstep(0.,.16,h)*smoothstep(1.,.22,h);
+ float d=b*shape-.44;d-=(1.-smoothstep(1500.,3400.,length(p.xz-vec2(-2100.,3200.))))*.34;if(d<-.09)return 0.;
+ if(fine){d-=(1.-n3(vec3(r1.x,w.y,r1.y)/720.+vec3(1.7,4.2,2.9)))*.18-.075;d-=(1.-n3(vec3(r2.x,w.y,r2.y)/250.+vec3(3.1,7.7,1.3)))*.075;}
+ return clamp(d*4.1,0.,1.);}
 float ign(vec2 p){return fract(52.98*fract(dot(p,vec2(.06711,.00584))));}
 // mushroom cloud
 float nukeD(vec3 p,out float heat){heat=0.;float t=nukeT;vec3 q=p-nukeP;float g=1.-exp(-t/7.);
@@ -388,7 +392,7 @@ const jet=build(({loft,slab})=>{
   loft([[.2,0,0,-.05],[-.6,.14,.14,-.05],[-3.6,.14,.14,-.05],[-3.9,.05,.05,-.05]],s*7.05,3,8);
   // Greg art pass: underwing pylons with missiles, side intakes, ventral fins
   for(const wx of [3.2,5.2]){
-   slab([[s*wx-.12,-.08,1.2],[s*wx+.12,-.08,1.2],[s*wx+.12,-.08,-2.4],[s*wx-.12,-.08,-2.4]],[0,.32,0],3);
+   slab([[s*wx-.11,-.26,1.2],[s*wx+.11,-.26,1.2],[s*wx+.11,-.26,-2.4],[s*wx-.11,-.26,-2.4]],[0,.18,0],3);
    loft([[1.6,0,0,-.55],[1.1,.13,.13,-.55],[-2.6,.13,.13,-.55],[-3.0,.08,.08,-.55]],s*wx,0,8);
    for(const k of [-1,1]){slab([[s*wx,-.55,-2.0],[s*wx+k*.42,-.55,-2.9],[s*wx,-.55,-2.9]],[0,.012,0],3);
     slab([[s*wx,-.55,-2.0],[s*wx,-.55+k*.42,-2.9],[s*wx,-.55,-2.9]],[.012,0,0],3)}
@@ -1245,7 +1249,17 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
    if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle=red;g.strokeRect(s[0]-12,s[1]-12,24,24);text('FORTRESS '+km.toFixed(1)+' km',s[0],s[1]-20,red)}
    else text('Fortress '+km.toFixed(1)+' km, '+(dot(sub(FORT,C.eye),C.r)>0?'turn right →':'← turn left'),w/2,70,red);
    if(km<5.2&&km>2.2)text('PRESS N',w/2,h*.7,red)}
-  g.textAlign='left';const y=h-72;text(`SPD ${Math.round(P.spd*3.6)} KM/H`,24,y);text(`ALT ${Math.round(P.pos[1])} M`,24,y+20);text(`THR ${Math.round(P.thr*100)}%${ab>.4?'  AB':''}${tvk>.3?'  TVC':''}`,24,y+40,tvk>.3?'#7dffb0':ink);
+  g.save();g.shadowBlur=0;g.fillStyle='rgba(7,6,13,.42)';g.strokeStyle='rgba(255,190,120,.28)';g.lineWidth=1;
+  const y=h-72,lh=combo>1?128:110;
+  g.fillRect(14,y-(combo>1?78:60),212,lh);g.strokeRect(14,y-(combo>1?78:60),212,lh);
+  const rh=(MISSIONS[mission].strike||MISSIONS[mission].swarm||MISSIONS[mission].salvo)?128:110;
+  g.fillRect(w-258,y-(rh>110?78:60),244,rh);g.strokeRect(w-258,y-(rh>110?78:60),244,rh);
+  g.fillStyle='rgba(255,233,207,.16)';g.fillRect(24,y+46,120,4);
+  g.fillStyle=ab>.4?'#6ad4ff':(tvk>.3?'#7dffb0':'#ff9a4d');g.fillRect(24,y+46,120*clamp(P.thr,0,1),4);
+  g.fillStyle='rgba(255,233,207,.16)';g.fillRect(w-144,y+46,120,4);
+  g.fillStyle=P.hp<40?red:'#7dffb0';g.fillRect(w-144,y+46,120*clamp(P.hp/100,0,1),4);
+  g.restore();
+  g.textAlign='left';text(`SPD ${Math.round(P.spd*3.6)} KM/H`,24,y);text(`ALT ${Math.round(P.pos[1])} M`,24,y+20);text(`THR ${Math.round(P.thr*100)}%${ab>.4?'  AB':''}${tvk>.3?'  TVC':''}`,24,y+40,ab>.4?'#6ad4ff':(tvk>.3?'#7dffb0':ink));
   g.textAlign='left';text(`SCORE ${score}   BEST ${best}`,24,y-22);text(MISSIONS[mission].name+(MISSIONS[mission].waves>1?'   WAVE '+wave+'/'+MISSIONS[mission].waves:''),24,y-42);if(combo>1)text('COMBO x'+combo,24,y-62);g.textAlign='right';text(`MISSILES ${P.ammo}`,w-24,y);text(ultCd>0?`BARRAGE ${Math.ceil(ultCd)}s`:'BARRAGE READY  H',w-24,y-40,ultCd>0?'#c9b6a8':'#7dffb0');if(MISSIONS[mission].strike)text(`STRIKE  HITS ${fHits}/45   LOST ${fLost}   FLYING ${fcruise.length}   READY ${fLeft}`,w-24,y-60,'#9fd7ff');if(MISSIONS[mission].swarm)text(`DRONES ${droneLeft+drones.length}   DOWN ${droneKills}   LEAKS ${droneLeaks}/${DRONE_LEAKS}`,w-24,y-60,'#ffd27a');if(!MISSIONS[mission].ground&&(aa.length||MISSIONS[mission].swarm))text(`BOMBS ${P.bombs}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);if(MISSIONS[mission].salvo)text(`CRUISE ${salvoLeft+cruise.filter(c=>c.hp>0).length}   LEAKS ${leaks}/14`,w-24,y-60,'#ffd27a');if(MISSIONS[mission].ground)text(`BOMBS ${P.bombs}   TARGETS ${groundLeft()}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);text(`FLARES ${P.flares}`,w-24,y+20);text(`HULL ${Math.round(P.hp)}%`,w-24,y+40,P.hp<40?red:ink);g.textAlign='center';
   if(missiles.some(m=>m.foe&&m.tgt)&&time%.4<.25){g.font='700 20px ui-monospace,Consolas,monospace';text('▲ MISSILE ▲',w/2,h*.24,red);g.font='600 13px ui-monospace,Consolas,monospace'}}
  if(introT>.6)g.clearRect(0,0,w,h);
