@@ -17,9 +17,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <div id="menu">
 <h1 id="title">Sundown Strike</h1>
 <p id="sub">Four bandits stand between you and the sea fortress. Clear the sky, then end it with the big one.</p>
-<div id="keys"><span><b>Mouse</b> or <b>WASD</b> steer</span><span><b>Shift / Z</b> throttle</span><span><b>Space / right click</b> missile</span><span><b>Left click</b> guns</span><span><b>F</b> flares</span><span><b>Q / E</b> barrel roll</span><span><b>N</b> nuke</span><span><b>G</b> bomb</span><span><b>C</b> cycle cameras</span><span><b>B</b> afterburner</span><span><b>V</b> look back</span><span><b>X</b> airbrake</span><span><b>T</b> hold for thrust vectoring</span><span><b>H</b> missile barrage</span><span><b>Touch</b> drag to steer, buttons to fire</span><span><b>P</b> pause</span><span><b>M</b> mute</span></div>
+<div id="keys" hidden><span><b>Mouse</b> or <b>WASD</b> steer</span><span><b>Shift / Z</b> throttle</span><span><b>Space / right click</b> missile</span><span><b>Left click</b> guns</span><span><b>F</b> flares</span><span><b>Q / E</b> barrel roll</span><span><b>N</b> nuke</span><span><b>G</b> bomb</span><span><b>C</b> cycle cameras</span><span><b>B</b> afterburner</span><span><b>V</b> look back</span><span><b>X</b> airbrake</span><span><b>T</b> hold for thrust vectoring</span><span><b>H</b> missile barrage</span><span><b>Touch</b> drag to steer, buttons to fire</span><span><b>P</b> pause</span><span><b>M</b> mute</span></div>
 <div id="missions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="bindsBtn" type="button">KEYBINDS</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="bindsBtn" type="button">KEYBINDS</button><button type="button" onclick="const k=document.getElementById('keys');k.hidden=!k.hidden">CONTROLS</button></div>
 <div id="bindPanel" hidden style="position:fixed;inset:0;background:rgba(7,6,13,.88);display:flex;align-items:center;justify-content:center;z-index:5"></div>
 <div id="cheatPanel" hidden style="position:fixed;right:24px;top:24px;background:rgba(7,6,13,.9);padding:16px 18px;z-index:6;min-width:220px"></div>
 </div>
@@ -730,6 +730,7 @@ function reset(){P={pos:[0,2100,0],h:0,p:0,roll:0,spd:340,thr:.7,hp:100,ammo:12,
   ships.forEach((sh,i)=>{if(i<4){sh.hp=120;sh.hostile=true;grounds.push(sh)}else sh.hostile=false});
  }else ships.forEach(sh=>{sh.hostile=false;sh.hp=1e9});
  missiles=[];parts=[];nuke=null;bomb=null;lock=null;lockT=0;hurt=0;shake=0;endT=0;cine=false;camMode=0;lookBack=false;camEye=null;ab=0;say(M.blurb,5)}
+let introT=0,slowT=0,bars=0,popT=0;
 reset();
 const keys={},mouse={x:0,y:0,l:false,used:false};
 const BIND_DEF={thrUp:'ShiftLeft',thrDown:'KeyZ',missile:'Space',flare:'KeyF',bomb:'KeyG',cam:'KeyC',look:'KeyV',rollL:'KeyQ',rollR:'KeyE',nuke:'KeyN',ab:'KeyB',tvc:'KeyT',brake:'KeyX',barrage:'KeyH',pause:'KeyP',mute:'KeyM',left:'KeyA',right:'KeyD',pitchDown:'KeyW',pitchUp:'KeyS'};
@@ -785,7 +786,7 @@ addEventListener('mousemove',e=>{const s=Math.min(innerWidth,innerHeight)*.38;mo
 
 hc.addEventListener('mousedown',e=>{if(e.button===0)mouse.l=true;if(e.button===2)fire()});addEventListener('mouseup',e=>{if(e.button===0)mouse.l=false});addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){paused=true;AC&&AC.suspend()}});
-btn.onclick=()=>{initAudio();AC&&AC.resume();if(ended==='won'){mission=mission<MISSIONS.length-1?mission+1:0}ended='';reset();state='play';paused=false;menu.hidden=true;btn.blur();mouse.x=mouse.y=0;paintMissions()};
+btn.onclick=()=>{initAudio();AC&&AC.resume();if(ended==='won'){mission=mission<MISSIONS.length-1?mission+1:0}ended='';reset();state='play';paused=false;introT=MISSIONS[mission].groundCmd?0:3.5;slowT=popT=0;menu.hidden=true;btn.blur();mouse.x=mouse.y=0;paintMissions()};
 function part(pos,vel,life,s0,s1,col,addv,a=1){if(parts.length<2400)parts.push({pos:pos.slice(),vel,life,max:life,s0,s1,col,addv,a})}
 function explode(p,big){for(let i=0;i<36*big;i++){const d=norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)]);part(p,mul(d,rnd(8,70)*big),rnd(.5,1.4),4*big,13*big,[9,3.4,.8],true)}
  for(let i=0;i<26*big;i++){const d=norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)]);part(p,mul(d,rnd(5,40)),rnd(2,4.5),5*big,24*big,[.07,.05,.055],false,.75)}
@@ -959,7 +960,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
  for(const g of grounds)if(g.hp<=0&&!g.counted){g.counted=true;explode(add(g.pos,[0,6,0]),g.kind==='sam'?1.4:2.2);addScore(g.kind==='sam'?700:900);if(lock===g)lock=null;
   const left=groundLeft();say(left?`Target destroyed. ${left} left.`:(enemies.length?'Harbor targets down. Finish the escorts.':'Harbor cleared.'),3);
   if(!left&&!enemies.length&&state==='play'){state='won';endT=0;cine=true;addScore(2500)}}
- for(const e of enemies.slice())if(e.hp<=0){explode(e.pos,1.6);enemies.splice(enemies.indexOf(e),1);if(lock===e)lock=null;addScore(500);
+ for(const e of enemies.slice())if(e.hp<=0){explode(e.pos,1.6);enemies.splice(enemies.indexOf(e),1);if(lock===e)lock=null;addScore(500);slowT=e.boss?1.6:.7;popT=1.6;
   const M=MISSIONS[mission];
   if(!enemies.length&&wave<M.waves){wave++;enemies=spawnWave(M.count,wave);P.ammo+=6;say('Wave '+wave+'. More bandits inbound. +6 missiles resupplied.',3.5)}
   else if(!enemies.length&&!M.nuke&&M.ground){if(!groundLeft()){state='won';endT=0;cine=true;addScore(2500);say('Harbor cleared.',3)}else say(`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
@@ -1089,6 +1090,8 @@ function camera(dt){const b=basis(P.h,P.p,0);let eye,look,fov=1.05,up=[0,1,0];
  if(lookBack&&state!=='menu'&&camMode!==2){const br=basis(P.h,P.p,P.roll);eye=add(P.pos,add(mul(br.f,16),mul(br.u,3)));look=add(P.pos,mul(br.f,-80));up=br.u}
  if(camMode===0&&state!=='menu'&&!lookBack&&!MISSIONS[mission].groundCmd){if(!camEye)camEye=eye.slice();const k=1-Math.exp(-dt*6);camEye=[mix(camEye[0],eye[0],k),mix(camEye[1],eye[1],k),mix(camEye[2],eye[2],k)];eye=camEye}else camEye=null;
  if(state==='dead'){eye=cam.eye;look=P.pos}
+ if(introT>0&&state==='play'&&camMode===0&&!cine){const k=introT/3.5,e2=k*k*(3-2*k),an=e2*2.6,o=sub(eye,P.pos),c=Math.cos(an),sn=Math.sin(an),z=1-e2*.3;
+  eye=add(P.pos,[(o[0]*c+o[2]*sn)*z,o[1]*(1-e2*.7),(o[2]*c-o[0]*sn)*z]);const t=1-e2;look=add(P.pos,mul(sub(look,P.pos),t));fov=mix(fov,.8,e2)}
  if(shake>0&&!paused)eye=add(eye,[rnd(-1,1)*shake,rnd(-1,1)*shake,rnd(-1,1)*shake]);
  eye[1]=Math.max(eye[1],20);cam={eye,look};const f=norm(sub(look,eye)),r=norm(cross(f,up)),u=cross(r,f);return{eye,f,r,u,fov}}
 const mat=(pos,b,s=1)=>[b.r[0]*s,b.r[1]*s,b.r[2]*s,0,b.u[0]*s,b.u[1]*s,b.u[2]*s,0,b.f[0]*s,b.f[1]*s,b.f[2]*s,0,pos[0],pos[1],pos[2],1];
@@ -1189,7 +1192,8 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
    if(lp){g.save();g.strokeStyle=mouse.l?'#ffb03c':'#7dffb0';g.lineWidth=2;g.beginPath();g.arc(lp[0],lp[1],11,0,7);g.stroke();
     g.beginPath();g.moveTo(lp[0]-16,lp[1]);g.lineTo(lp[0]-7,lp[1]);g.moveTo(lp[0]+7,lp[1]);g.lineTo(lp[0]+16,lp[1]);g.moveTo(lp[0],lp[1]-16);g.lineTo(lp[0],lp[1]-7);g.moveTo(lp[0],lp[1]+7);g.lineTo(lp[0],lp[1]+16);g.stroke();g.restore()}}
   if(mouse.used){circle(w/2+mouse.x*Math.min(w,h)*.38,h/2+mouse.y*Math.min(w,h)*.38,3,'rgba(255,233,207,.6)')}
-  for(const e of aa){if(e.hp<=0)continue;const s=project(add(e.pos,[0,16,0]));if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle='#ffb04a';g.strokeRect(s[0]-7,s[1]-7,14,14);text('FLAK '+(len(sub(e.pos,P.pos))/1000).toFixed(1)+' km',s[0],s[1]+24,'#ffb04a')}}
+  {const used=[];for(const e of aa.filter(q=>q.hp>0).sort((p,q)=>len(sub(p.pos,P.pos))-len(sub(q.pos,P.pos)))){const s=project(add(e.pos,[0,16,0]));if(!s||s[0]<=0||s[0]>=w||s[1]<=0||s[1]>=h)continue;g.strokeStyle='#ffb04a';g.strokeRect(s[0]-7,s[1]-7,14,14);
+   if(!used.some(u=>Math.abs(u[0]-s[0])<100&&Math.abs(u[1]-s[1])<22)){used.push(s);text('FLAK '+(len(sub(e.pos,P.pos))/1000).toFixed(1)+' km',s[0],s[1]+24,'#ffb04a')}}}
   if(MISSIONS[mission].swarm){const s=project(add(DBASE,[0,300,0]));if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle='#7dffb0';g.strokeRect(s[0]-12,s[1]-12,24,24);text('DEFEND CITY '+(Math.hypot(DBASE[0]-P.pos[0],DBASE[2]-P.pos[2])/1000).toFixed(1)+' km',s[0],s[1]-20,'#7dffb0')}
    for(const c of drones){const q=project(c.pos);if(q&&len(sub(c.pos,P.pos))<3500&&q[0]>0&&q[0]<w&&q[1]>0&&q[1]<h){g.strokeStyle='rgba(255,106,80,.8)';g.strokeRect(q[0]-5,q[1]-5,10,10)}}}
   for(const e of grounds){if(e.hp<=0)continue;const s=project(add(e.pos,[0,20,0]));if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle='#ffd27a';g.strokeRect(s[0]-9,s[1]-9,18,18);text((e.kind==='sam'?'SAM ':'SHIP ')+(len(sub(e.pos,P.pos))/1000).toFixed(1)+' km',s[0],s[1]+28,'#ffd27a');
@@ -1207,6 +1211,11 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   g.textAlign='left';const y=h-72;text(`SPD ${Math.round(P.spd*3.6)} KM/H`,24,y);text(`ALT ${Math.round(P.pos[1])} M`,24,y+20);text(`THR ${Math.round(P.thr*100)}%${ab>.4?'  AB':''}${tvk>.3?'  TVC':''}`,24,y+40,tvk>.3?'#7dffb0':ink);
   g.textAlign='left';text(`SCORE ${score}   BEST ${best}`,24,y-22);text(MISSIONS[mission].name+(MISSIONS[mission].waves>1?'   WAVE '+wave+'/'+MISSIONS[mission].waves:''),24,y-42);if(combo>1)text('COMBO x'+combo,24,y-62);g.textAlign='right';text(`MISSILES ${P.ammo}`,w-24,y);text(ultCd>0?`BARRAGE ${Math.ceil(ultCd)}s`:'BARRAGE READY  H',w-24,y-40,ultCd>0?'#c9b6a8':'#7dffb0');if(MISSIONS[mission].strike)text(`STRIKE  HITS ${fHits}/45   LOST ${fLost}   FLYING ${fcruise.length}   READY ${fLeft}`,w-24,y-60,'#9fd7ff');if(MISSIONS[mission].swarm)text(`DRONES ${droneLeft+drones.length}   DOWN ${droneKills}   LEAKS ${droneLeaks}/${DRONE_LEAKS}`,w-24,y-60,'#ffd27a');if(!MISSIONS[mission].ground&&(aa.length||MISSIONS[mission].swarm))text(`BOMBS ${P.bombs}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);if(MISSIONS[mission].salvo)text(`CRUISE ${salvoLeft+cruise.filter(c=>c.hp>0).length}   LEAKS ${leaks}/14`,w-24,y-60,'#ffd27a');if(MISSIONS[mission].ground)text(`BOMBS ${P.bombs}   TARGETS ${groundLeft()}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);text(`FLARES ${P.flares}`,w-24,y+20);text(`HULL ${Math.round(P.hp)}%`,w-24,y+40,P.hp<40?red:ink);g.textAlign='center';
   if(missiles.some(m=>m.foe&&m.tgt)&&time%.4<.25){g.font='700 20px ui-monospace,Consolas,monospace';text('▲ MISSILE ▲',w/2,h*.24,red);g.font='600 13px ui-monospace,Consolas,monospace'}}
+ if(introT>.6)g.clearRect(0,0,w,h);
+ bars=mix(bars,state==='play'&&(introT>.6||slowT>0||nukeScene())?1:0,.12);
+ if(bars>.01){const bh=h*.085*bars;g.save();g.shadowBlur=0;g.fillStyle='#000';g.fillRect(0,0,w,bh);g.fillRect(0,h-bh,w,bh);g.restore()}
+ if(introT>0){g.save();g.globalAlpha=Math.min(1,introT,(3.5-introT)*2);g.font=`200 ${Math.min(44,w/16)}px system-ui`;text(MISSIONS[mission].name.replace(/^\d+\s*/,'').toUpperCase(),w/2,h*.74);g.restore()}
+ if(popT>0&&state==='play'){g.save();g.globalAlpha=Math.min(1,popT*2);g.font='800 26px ui-monospace,Consolas,monospace';text('SPLASH  +500',w/2,h*.3-(1.6-popT)*14,'#ffd27a');g.restore()}
  if(msgT>0)text(msg,w/2,h*.16);
  if(nukeScene()){g.save();g.font='700 14px ui-monospace,Consolas,monospace';const lab=keyName(binds.rollR)+'  SKIP';const tw=g.measureText(lab).width;g.fillStyle='rgba(7,6,13,.55)';g.fillRect(w-tw-44,h-150,tw+22,26);g.strokeStyle='rgba(255,233,207,.6)';g.strokeRect(w-tw-44,h-150,tw+22,26);text(lab,w-33,h-132);g.restore()}
  if(paused){g.font='200 34px system-ui';text('PAUSED  ·  press P',w/2,h/2)}
@@ -1221,7 +1230,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
 }
 let last=performance.now();
 function frame(now){const raw=(now-last)/1000;last=now;const dt=Math.min(raw,.05);
- if(!paused)update(dt);render(dt);
+ if(!paused){slowT=Math.max(0,slowT-dt);introT=Math.max(0,introT-dt);popT=Math.max(0,popT-dt);update(dt*(slowT>0?.35:1))}render(dt);
  avg=mix(avg,Math.min(raw,.2),.05);adj+=raw;if(adj>1.5&&state!=='menu_end'){adj=0;if(avg>.024&&scale>.5)scale=Math.max(.5,scale-.12);else if(avg<.0172&&scale<Math.min(devicePixelRatio||1,1.5))scale+=.08}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
