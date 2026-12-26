@@ -762,6 +762,9 @@ function reset(){P={pos:[0,2100,0],h:0,p:0,roll:0,spd:340,thr:.7,hp:100,ammo:12,
  }else ships.forEach(sh=>{sh.hostile=false;sh.hp=1e9});
  missiles=[];parts=[];nuke=null;bomb=null;lock=null;lockT=0;hurt=0;shake=0;endT=0;cine=false;camMode=0;lookBack=false;camEye=null;ab=0;say(M.blurb,5)}
 let introT=0,slowT=0,bars=0,popT=0;
+let rmsg='',rT=0,gee=0,lastH=0,lastP=0,warned=false,lowSaid=false;
+function radio(m){rmsg=m;rT=2.8;tone(1900,1900,.05,.05,'square');hiss(.18,2400,1800,.1,.04)}
+const pick=a=>a[Math.random()*a.length|0];
 reset();
 const keys={},mouse={x:0,y:0,l:false,used:false};
 const BIND_DEF={thrUp:'ShiftLeft',thrDown:'KeyZ',missile:'Space',flare:'KeyF',bomb:'KeyG',cam:'KeyC',look:'KeyV',rollL:'KeyQ',rollR:'KeyE',nuke:'KeyN',ab:'KeyB',tvc:'KeyT',brake:'KeyX',barrage:'KeyH',pause:'KeyP',mute:'KeyM',left:'KeyA',right:'KeyD',pitchDown:'KeyW',pitchUp:'KeyS'};
@@ -817,7 +820,7 @@ addEventListener('mousemove',e=>{const s=Math.min(innerWidth,innerHeight)*.38;mo
 
 hc.addEventListener('mousedown',e=>{if(e.button===0)mouse.l=true;if(e.button===2)fire()});addEventListener('mouseup',e=>{if(e.button===0)mouse.l=false});addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){paused=true;AC&&AC.suspend()}});
-btn.onclick=()=>{initAudio();AC&&AC.resume();if(ended==='won'){mission=mission<MISSIONS.length-1?mission+1:0}ended='';reset();state='play';paused=false;introT=MISSIONS[mission].groundCmd?0:3.5;slowT=popT=0;menu.hidden=true;btn.blur();mouse.x=mouse.y=0;paintMissions()};
+btn.onclick=()=>{initAudio();AC&&AC.resume();if(ended==='won'){mission=mission<MISSIONS.length-1?mission+1:0}ended='';reset();state='play';paused=false;introT=MISSIONS[mission].groundCmd?0:3.5;slowT=popT=0;warned=lowSaid=false;gee=0;lastH=P.h;lastP=P.p;menu.hidden=true;radio('TOWER: Lead, you are cleared hot. Bring it home.');btn.blur();mouse.x=mouse.y=0;paintMissions()};
 function part(pos,vel,life,s0,s1,col,addv,a=1){if(parts.length<2400)parts.push({pos:pos.slice(),vel,life,max:life,s0,s1,col,addv,a})}
 function explode(p,big){for(let i=0;i<36*big;i++){const d=norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)]);part(p,mul(d,rnd(8,70)*big),rnd(.5,1.4),4*big,13*big,[9,3.4,.8],true)}
  for(let i=0;i<26*big;i++){const d=norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)]);part(p,mul(d,rnd(5,40)),rnd(2,4.5),5*big,24*big,[.07,.05,.055],false,.75)}
@@ -991,7 +994,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
  for(const g of grounds)if(g.hp<=0&&!g.counted){g.counted=true;explode(add(g.pos,[0,6,0]),g.kind==='sam'?1.4:2.2);addScore(g.kind==='sam'?700:900);if(lock===g)lock=null;
   const left=groundLeft();say(left?`Target destroyed. ${left} left.`:(enemies.length?'Harbor targets down. Finish the escorts.':'Harbor cleared.'),3);
   if(!left&&!enemies.length&&state==='play'){state='won';endT=0;cine=true;addScore(2500)}}
- for(const e of enemies.slice())if(e.hp<=0){explode(e.pos,1.6);enemies.splice(enemies.indexOf(e),1);if(lock===e)lock=null;addScore(500);slowT=e.boss?1.6:.7;popT=1.6;
+ for(const e of enemies.slice())if(e.hp<=0){explode(e.pos,1.6);enemies.splice(enemies.indexOf(e),1);if(lock===e)lock=null;addScore(500);slowT=e.boss?1.6:.7;popT=1.6;radio(pick(['WINGMAN: Good kill! Good kill!','WINGMAN: Splash! That one is swimming home.','TOWER: Confirmed. Nice shooting, lead.','WINGMAN: Okay, now you are just showing off.']));
   const M=MISSIONS[mission];
   if(!enemies.length&&wave<M.waves){wave++;enemies=spawnWave(M.count,wave);P.ammo+=6;say('Wave '+wave+'. More bandits inbound. +6 missiles resupplied.',3.5)}
   else if(!enemies.length&&!M.nuke&&M.ground){if(!groundLeft()){state='won';endT=0;cine=true;addScore(2500);say('Harbor cleared.',3)}else say(`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
@@ -1263,10 +1266,12 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   g.textAlign='left';text(`SCORE ${score}   BEST ${best}`,24,y-22);text(MISSIONS[mission].name+(MISSIONS[mission].waves>1?'   WAVE '+wave+'/'+MISSIONS[mission].waves:''),24,y-42);if(combo>1)text('COMBO x'+combo,24,y-62);g.textAlign='right';text(`MISSILES ${P.ammo}`,w-24,y);text(ultCd>0?`BARRAGE ${Math.ceil(ultCd)}s`:'BARRAGE READY  H',w-24,y-40,ultCd>0?'#c9b6a8':'#7dffb0');if(MISSIONS[mission].strike)text(`STRIKE  HITS ${fHits}/45   LOST ${fLost}   FLYING ${fcruise.length}   READY ${fLeft}`,w-24,y-60,'#9fd7ff');if(MISSIONS[mission].swarm)text(`DRONES ${droneLeft+drones.length}   DOWN ${droneKills}   LEAKS ${droneLeaks}/${DRONE_LEAKS}`,w-24,y-60,'#ffd27a');if(!MISSIONS[mission].ground&&(aa.length||MISSIONS[mission].swarm))text(`BOMBS ${P.bombs}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);if(MISSIONS[mission].salvo)text(`CRUISE ${salvoLeft+cruise.filter(c=>c.hp>0).length}   LEAKS ${leaks}/14`,w-24,y-60,'#ffd27a');if(MISSIONS[mission].ground)text(`BOMBS ${P.bombs}   TARGETS ${groundLeft()}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);text(`FLARES ${P.flares}`,w-24,y+20);text(`HULL ${Math.round(P.hp)}%`,w-24,y+40,P.hp<40?red:ink);g.textAlign='center';
   if(missiles.some(m=>m.foe&&m.tgt)&&time%.4<.25){g.font='700 20px ui-monospace,Consolas,monospace';text('▲ MISSILE ▲',w/2,h*.24,red);g.font='600 13px ui-monospace,Consolas,monospace'}}
  if(introT>.6)g.clearRect(0,0,w,h);
+ if(gee>.02&&state==='play'){const v=g.createRadialGradient(w/2,h/2,Math.min(w,h)*(.55-gee*.3),w/2,h/2,Math.hypot(w,h)*.55);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,`rgba(0,0,0,${gee*.85})`);g.save();g.shadowBlur=0;g.fillStyle=v;g.fillRect(0,0,w,h);g.restore()}
  bars=mix(bars,state==='play'&&(introT>.6||slowT>0||nukeScene())?1:0,.12);
  if(bars>.01){const bh=h*.085*bars;g.save();g.shadowBlur=0;g.fillStyle='#000';g.fillRect(0,0,w,bh);g.fillRect(0,h-bh,w,bh);g.restore()}
  if(introT>0){g.save();g.globalAlpha=Math.min(1,introT,(3.5-introT)*2);g.font=`200 ${Math.min(44,w/16)}px system-ui`;text(MISSIONS[mission].name.replace(/^\d+\s*/,'').toUpperCase(),w/2,h*.74);g.restore()}
  if(popT>0&&state==='play'){g.save();g.globalAlpha=Math.min(1,popT*2);g.font='800 26px ui-monospace,Consolas,monospace';text('SPLASH  +500',w/2,h*.3-(1.6-popT)*14,'#ffd27a');g.restore()}
+ if(rT>0&&state==='play'){g.save();g.globalAlpha=Math.min(1,rT*2);g.font='700 15px ui-monospace,Consolas,monospace';text(rmsg,w/2,h*.82,'#9fd7ff');g.restore()}
  if(msgT>0)text(msg,w/2,h*.16);
  if(nukeScene()){g.save();g.font='700 14px ui-monospace,Consolas,monospace';const lab=keyName(binds.rollR)+'  SKIP';const tw=g.measureText(lab).width;g.fillStyle='rgba(7,6,13,.55)';g.fillRect(w-tw-44,h-150,tw+22,26);g.strokeStyle='rgba(255,233,207,.6)';g.strokeRect(w-tw-44,h-150,tw+22,26);text(lab,w-33,h-132);g.restore()}
  if(paused){g.font='200 34px system-ui';text('PAUSED  ·  press P',w/2,h/2)}
@@ -1281,7 +1286,11 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
 }
 let last=performance.now();
 function frame(now){const raw=(now-last)/1000;last=now;const dt=Math.min(raw,.05);
- if(!paused){slowT=Math.max(0,slowT-dt);introT=Math.max(0,introT-dt);popT=Math.max(0,popT-dt);update(dt*(slowT>0?.35:1))}render(dt);
+ if(!paused){slowT=Math.max(0,slowT-dt);introT=Math.max(0,introT-dt);popT=Math.max(0,popT-dt);update(dt*(slowT>0?.35:1));rT=Math.max(0,rT-dt);
+  const rate=Math.hypot(Math.atan2(Math.sin(P.h-lastH),Math.cos(P.h-lastH)),P.p-lastP)/Math.max(dt*(slowT>0?.35:1),.001);lastH=P.h;lastP=P.p;
+  gee=mix(gee,state==='play'&&!MISSIONS[mission].groundCmd?clamp((rate-.55)*1.8,0,1):0,1-Math.exp(-dt*(rate>.55?1.2:3)));
+  if(state==='play'){const inc=missiles.some(m=>m.foe&&m.tgt);if(inc&&!warned)radio('WINGMAN: Missile on you! Break, break!');warned=inc;
+   if(P.hp<40&&!lowSaid){lowSaid=true;radio('TOWER: Lead, you are trailing smoke. Stay sharp.')}}}render(dt);
  avg=mix(avg,Math.min(raw,.2),.05);adj+=raw;if(adj>1.5&&state!=='menu_end'){adj=0;if(avg>.024&&scale>.5)scale=Math.max(.5,scale-.12);else if(avg<.0172&&scale<Math.min(devicePixelRatio||1,1.5))scale+=.08}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
