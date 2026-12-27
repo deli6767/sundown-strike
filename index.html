@@ -43,7 +43,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <div id="menu">
 <h1 id="title">Sundown Strike</h1>
 <p id="sub">Four bandits stand between you and the sea fortress. Clear the sky, then end it with the big one.</p>
-<div id="keys" hidden><span><b>Mouse</b> or <b>WASD</b> steer</span><span><b>Shift / Z</b> throttle</span><span><b>Space / right click</b> missile</span><span><b>Left click</b> guns</span><span><b>F</b> flares</span><span><b>Q / E</b> barrel roll</span><span><b>N</b> nuke</span><span><b>G</b> bomb</span><span><b>C</b> cycle cameras</span><span><b>B</b> afterburner</span><span><b>V</b> look back</span><span><b>X</b> airbrake</span><span><b>T</b> hold for thrust vectoring</span><span><b>H</b> missile barrage</span><span><b>R</b> special weapon</span><span><b>O</b> photo mode (freeze, drag to orbit, scroll zoom, <b>H</b> hide HUD, <b>O</b>/<b>Esc</b> exit)</span><span><b>L</b> ILS runway guidance</span><span><b>1-4</b> wingman orders</span><span><b>Touch</b> drag to steer, buttons to fire</span><span><b>P</b> pause</span><span><b>M</b> mute</span></div>
+<div id="keys" hidden><span><b>Mouse</b> or <b>WASD</b> steer</span><span><b>Shift / Z</b> throttle</span><span><b>Space / right click</b> missile</span><span><b>Left click</b> guns</span><span><b>F</b> flares</span><span><b>Q / E</b> barrel roll</span><span><b>N</b> nuke</span><span><b>G</b> bomb</span><span><b>C</b> cycle cameras</span><span><b>B</b> afterburner</span><span><b>V</b> look back</span><span><b>X</b> airbrake</span><span><b>T</b> hold for thrust vectoring</span><span><b>H</b> missile barrage</span><span><b>R</b> special weapon</span><span><b>8</b> FLIR / night-vision optics (NORMAL → NVG GREEN → FLIR WHITE-HOT)</span><span><b>O</b> photo mode (freeze, drag to orbit, scroll zoom, <b>H</b> hide HUD, <b>O</b>/<b>Esc</b> exit)</span><span><b>L</b> ILS runway guidance</span><span><b>1-4</b> wingman orders</span><span><b>Touch</b> drag to steer, buttons to fire</span><span><b>P</b> pause</span><span><b>M</b> mute</span></div>
 <div id="missions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="nextMissionBtn" type="button" hidden>NEXT MISSION →</button><button id="bindsBtn" type="button">KEYBINDS</button><button type="button" onclick="const k=document.getElementById('keys');k.hidden=!k.hidden">CONTROLS</button><button id="upgBtn" type="button">UPGRADES</button><button id="rwyStartBtn" type="button">RUNWAY START: OFF</button><button id="skyBtn" type="button">SKY: SUNDOWN</button><button id="liveryBtn" type="button">LIVERY: STOCK</button><button id="freeFlightBtn" type="button">FREE FLIGHT</button><button id="skirmishBtn" type="button">SKIRMISH</button></div>
 <div id="pilotLine" style="color:var(--dim);letter-spacing:.08em"></div>
@@ -84,7 +84,7 @@ let freeFlight=false,wasMach=false,machT=0,ffWaveN=0,gateIdx=0,gateT=0,gateRun=f
 const CANYON_GATES=[[8400,480,5200],[9400,410,5250],[10400,350,5180],[11200,310,5200],[11800,330,5200],[12600,380,5220],[13500,460,5150],[14500,560,5200]];
 const nextMissionBtn=document.getElementById('nextMissionBtn');
 if(nextMissionBtn)nextMissionBtn.onclick=ev=>{ev.stopPropagation();if(mission+1<MISSIONS.length){freeFlight=false;btn.click()}};
-function actFor(m){return m<4?'ACT I · SUNDOWN BAY':m<8?'ACT II · SEA FORTRESS':m<12?'ACT III · ALPINE FRONT':m<16?'ACT IV · SPECIAL OPS':m<25?'ACT V · FINAL SORTIE':'ACT VI · ENDGAME'}
+function actFor(m){return m<4?'ACT I · SUNDOWN BAY':m<8?'ACT II · SEA FORTRESS':m<12?'ACT III · ALPINE FRONT':m<16?'ACT IV · SPECIAL OPS':m<25?'ACT V · FINAL SORTIE':m<28?'ACT VI · ENDGAME':'ACT VII · NIGHT OPS FINALE'}
 const freeFlightBtn=document.getElementById('freeFlightBtn');
 if(freeFlightBtn)freeFlightBtn.onclick=ev=>{ev.stopPropagation();freeFlight=true;mission=0;btn.click()};
 let skirmishActive=false;
@@ -1425,6 +1425,8 @@ const MISSIONS=[
  {name:'26  Stratosphere', blurb:'HIGH-ALTITUDE ICBM INTERCEPT: Climb to the edge of space at 3,200 m+. Five ballistic ICBM / MIRV boosters are climbing toward orbit, escorted by high-altitude interceptors. Destroy every booster before it escapes the atmosphere!', count:0, waves:1, nuke:false, ammo:30, stratosphere:true},
  {name:'27  Iron Armada', blurb:'COMBINED-ARMS FLEET CLASH: An enemy carrier, cruiser and destroyer battle group, a surfaced Typhoon-Class SSBN and the carrier air wing are massing in Sundown Strait. Sink the battle group and the SSBN, and clear the air wing! LASM, FAEB, TLS and the A-10C shine here.', count:0, waves:1, nuke:false, ammo:32, ground:true, ironArmada:true},
  {name:'28  Ace of Aces', blurb:'ELITE RIVAL SQUADRON SHOWDOWN: All six Named Rival Aces (CRIMSON-1, VULTURE, MIRAGE, JACKAL, PHANTOM-X, VALKYRIE) fly together over Sundown Bay with flares, evasive maneuvers and squad radio taunts. Shoot down the entire squadron to claim the crown!', count:0, waves:1, nuke:false, ammo:32, aceSquad:true},
+ {name:'29  Night Watch', blurb:'NIGHT-OPS BLACKOUT DEFENSE: Under forced darkness, defend North Airbase and a friendly ground convoy from waves of low-flying enemy strike bombers, cruise missiles and night interceptors. Press 8 for NVG / FLIR optics.', count:0, waves:1, nuke:false, ammo:30, nightWatch:true},
+ {name:'30  Sundown Zero', blurb:'GRAND 30TH MISSION: Low-altitude canyon dam & underground reactor raid. Stay below the 380 m SAM radar ceiling through Sundown Canyon, destroy the Bunker Exhaust Vent, then escape-climb and defeat 4 elite 5th-gen interceptors.', count:0, waves:1, nuke:false, ammo:30, ground:true, sundownZero:true},
 ];
 let grounds=[],bombs=[],bombCd=0,stealthDet=0,stealthAlert=false,stealthMasked=false;
 let tunnelPhase=0,collapseT=0,reactorObj=null,buzzCd=0,miracleT=0,miraclePhase=0,ventObj=null,miracleSamCd=0;
@@ -1558,7 +1560,8 @@ const MEDALS=[
  {id:'campaign_hero',name:'Campaign Hero',desc:'Complete Mission 25: Sundown Protocol',xp:400},
  {id:'star_interceptor',name:'Stratosphere',desc:'Intercepted all climbing ICBMs in Mission 26'},
  {id:'fleet_breaker',name:'Fleet Breaker',desc:'Sunk the Iron Armada battle group in Mission 27'},
- {id:'ace_of_aces',name:'Ace of Aces',desc:'Defeated the full 6-jet Rival Squadron in Mission 28'}];
+ {id:'ace_of_aces',name:'Ace of Aces',desc:'Defeated the full 6-jet Rival Squadron in Mission 28'},
+ {id:'sundown_zero',name:'Sundown Zero',desc:'Completed the 30-Mission Campaign',xp:500}];
 const DIFFS=[
  {id:'rookie',name:'ROOKIE',dmg:.65,cd:1.3,xp:.85,turn:1,spd:1,flare:1,col:'#7dffb0',desc:'0.65x damage taken · slower enemy fire · 0.85x XP'},
  {id:'pilot',name:'PILOT',dmg:1,cd:1,xp:1,turn:1,spd:1,flare:1,col:'#ffd27a',desc:'Standard balanced combat · 1.0x XP'},
@@ -1626,6 +1629,7 @@ function renderHangar(){const box=document.getElementById('hangar');if(!box)retu
  h+='<h2 style="margin:0 0 6px;letter-spacing:.18em;font-weight:400">HANGAR</h2>';
  h+='<p>Level '+pilot.level+' &middot; '+rankFor(pilot.level)+' &middot; XP '+pr.into+(pr.need?' / '+pr.need:' (MAX)')+' &middot; Upgrade points: <b>'+pilot.sp+'</b></p>';
  h+='<p>Kills '+pilot.kills+' &middot; Missions cleared '+pilot.missions+' &middot; Jet '+curJet().name+' &middot; SPW '+curSpw().name+'</p>';
+ h+=completionHtml();
  h+='<div id="hangarTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">';
  for(const [id,label] of [['upgrades','UPGRADES'],['aircraft','AIRCRAFT'],['spw','SPECIAL WEAPON'],['medals','MEDALS']])
   h+='<button type="button" class="hangarTab'+(hangarTab===id?' active':'')+'" data-tab="'+id+'" style="padding:8px 12px;letter-spacing:.1em;opacity:'+(hangarTab===id?'1':'.55')+'">'+label+'</button>';
@@ -1659,7 +1663,7 @@ function renderHangar(){const box=document.getElementById('hangar');if(!box)retu
    h+='<div class="medalRow'+(ok?' earned':'')+'" data-medal="'+m.id+'" style="margin:6px 0;border-top:1px solid rgba(255,190,120,.18);padding-top:6px;opacity:'+(ok?'1':'.55')+'"><b>'+(ok?'★ ':'☆ ')+m.name+'</b> <span style="color:var(--dim)">'+m.desc+'</span></div>'}
   h+='</div>';
  }
- h+='<div style="display:flex;gap:8px;margin-top:16px"><button type="button" id="upgClose" style="padding:10px 16px;letter-spacing:.1em">CLOSE</button></div></div>';
+ h+='<div style="display:flex;gap:8px;margin-top:16px"><button type="button" id="upgClose" style="padding:10px 16px;letter-spacing:.1em">CLOSE</button><button type="button" id="exportSaveBtn" style="padding:10px 16px;letter-spacing:.1em">EXPORT SAVE</button><button type="button" id="importSaveBtn" style="padding:10px 16px;letter-spacing:.1em">IMPORT SAVE</button></div></div>';
  box.innerHTML=h;
  box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{hangarTab=b.getAttribute('data-tab');renderHangar()});
  box.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.getAttribute('data-buy');if(pilot.sp>0&&upg(id)<5){pilot.up[id]=upg(id)+1;pilot.sp--;savePilot();paintPilot();renderHangar()}});
@@ -1667,7 +1671,8 @@ function renderHangar(){const box=document.getElementById('hangar');if(!box)retu
  box.querySelectorAll('[data-pick-ac]').forEach(b=>b.onclick=()=>{const a=AIRCRAFT.find(x=>x.id===b.getAttribute('data-pick-ac'));if(a&&acUnlocked(a)){pilot.aircraft=a.id;savePilot();paintPilot();renderHangar()}});
  box.querySelectorAll('[data-pick-spw]').forEach(b=>b.onclick=()=>{const w=SPW_LIST.find(x=>x.id===b.getAttribute('data-pick-spw'));if(w&&spwUnlocked(w)){pilot.spw=w.id;savePilot();paintPilot();renderHangar()}});
  box.querySelector('#upgClose').onclick=()=>{box.hidden=true};
-  const hlv=box.querySelector('#hangarLiveryBtn');if(hlv)hlv.onclick=()=>{if(liveryBtn)liveryBtn.click();renderHangar()}}
+  const hlv=box.querySelector('#hangarLiveryBtn');if(hlv)hlv.onclick=()=>{if(liveryBtn)liveryBtn.click();renderHangar()};
+  bindCareerTools()}
 function openHangar(){renderHangar();const hg=document.getElementById('hangar');hg.classList.add('hangarShowcase');hg.hidden=false;menu.classList.add('hangarShowcaseOpen');hangarCam.was=false;hangarCam.eye=null}
 document.getElementById('upgBtn').onclick=ev=>{ev.stopPropagation();openHangar()};
 document.getElementById('hangar').addEventListener('click',ev=>{if(ev.target.id==='hangar')ev.currentTarget.hidden=true});
@@ -1689,13 +1694,13 @@ const RIVALS=[
  {call:'PHANTOM-X',taunt:'No radar will warn you about me.'},
  {call:'VALKYRIE',taunt:'Show me why they call you the Sundown ace.'}];
 const GRADE_RANK={S:4,A:3,B:2,C:1};
-const GRADE_PAR=[150,170,180,210,170,200,190,260,150,230,190,210,220,420,210,300,220,230,240,340,300,280,520,130,420,240,330,260];
+const GRADE_PAR=[150,170,180,210,170,200,190,260,150,230,190,210,220,420,210,300,220,230,240,340,300,280,520,130,420,240,330,260,280,300];
 let debrief=null,rivalSeq=0;
 function fmtTime(t){t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)}
 function gunAcc(hit,fired){return fired>0?Math.round(hit/fired*100):0}
 function tickSortie(dt){if(state!=='play'||!P)return;sortie.sortieTime+=dt;const mach=P.spd/340;if(mach>sortie.maxMach)sortie.maxMach=mach;if(combo>sortie.bestStreak)sortie.bestStreak=combo;
  maybeSpawnRival()}
-function rivalAllowed(){const M=MISSIONS[mission];return !freeFlight&&!M.stealth&&!M.groundCmd&&!M.protocol&&!M.stratosphere&&!M.aceSquad}
+function rivalAllowed(){const M=MISSIONS[mission];return !freeFlight&&!M.stealth&&!M.groundCmd&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.nightWatch&&!M.sundownZero}
 function maybeSpawnRival(){if(sortie.rivalSpawned||combo<4||state!=='play'||!rivalAllowed())return;
  if(!enemies.some(e=>e.hp>0&&!e.rival))return;
  sortie.rivalSpawned=true;const R=RIVALS[(rivalSeq++)%RIVALS.length],b=basis(P.h,P.p,0);
@@ -2263,6 +2268,7 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.stratosphere?null:M
  if(M.finale)setupFinale();
  if(M.protocol)setupProtocol();
  setupEndgame();
+ setupNightOps();
  missiles=[];parts=[];nuke=null;bomb=null;lock=null;lockT=0;hurt=0;shake=0;endT=0;cine=false;camMode=0;lookBack=false;camEye=null;ab=0;say(M.blurb,5);
  wasMach=false;machT=0;gateIdx=0;gateT=0;gateRun=false;ffWaveN=0;
  if(freeFlight){enemies=[];grounds=[];aa=[];cruise=[];drones=[];P.ammo=99;P.bombs=24;if(!onRunway){P.pos=[6400,560,5200];P.h=1.57;P.p=0;P.spd=290}say('FREE FLIGHT · Press K to spawn bandits · Fly through Canyon Gates!',4)}
@@ -2355,7 +2361,7 @@ addEventListener('keydown',e=>{if(state==='menu'||state==='menu_end')return;if(b
  if((e.code===binds.rollL||e.code===binds.rollR)&&P.barrel<=0){P.barrel=1.1;P.bdir=e.code===binds.rollL?-1:1}});
 addEventListener('keyup',e=>keys[e.code]=false);
 const touch={on:false,id:null,ox:0,oy:0};let tvcTouch=null,gunTouch=null;
-function touchBtn(x,y,id){const w=innerWidth,h=innerHeight;const btns=[['MIS',w-78,h-210,fire],['GUN',w-78,h-150,()=>{gunTouch=id;mouse.l=true}],['FLR',w-150,h-150,flare],['CAM',w-150,h-210,()=>{if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.4)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.2)}}],['AB',w-78,h-270,()=>{keys.KeyB=!keys.KeyB}],['ULT',w-150,h-270,barrage],['NUKE',w-222,h-210,()=>{if(nukeScene())skipNuke();else dropNuke()}],['TVC',w-222,h-270,()=>{tvcTouch=id;keys[binds.tvc]=true}],['SPW',w-222,h-150,fireSpw],['WING',w-294,h-210,cycleWingOrder],...(curJet().vtol?[['VTOL',w-294,h-150,()=>{vtolOn=!vtolOn;beep(vtolOn?920:620,.12);say(vtolOn?'VTOL HOVER ENGAGED':'VTOL HOVER OFF',1.6)}]]:[])];
+function touchBtn(x,y,id){const w=innerWidth,h=innerHeight;const btns=[['MIS',w-78,h-210,fire],['GUN',w-78,h-150,()=>{gunTouch=id;mouse.l=true}],['FLR',w-150,h-150,flare],['CAM',w-150,h-210,()=>{if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.4)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.2)}}],['AB',w-78,h-270,()=>{keys.KeyB=!keys.KeyB}],['ULT',w-150,h-270,barrage],['NUKE',w-222,h-210,()=>{if(nukeScene())skipNuke();else dropNuke()}],['TVC',w-222,h-270,()=>{tvcTouch=id;keys[binds.tvc]=true}],['SPW',w-222,h-150,fireSpw],['WING',w-294,h-210,cycleWingOrder],['OPTIC',w-294,h-270,cycleOptics],...(curJet().vtol?[['VTOL',w-294,h-150,()=>{vtolOn=!vtolOn;beep(vtolOn?920:620,.12);say(vtolOn?'VTOL HOVER ENGAGED':'VTOL HOVER OFF',1.6)}]]:[])];
  for(const b of btns){if(Math.hypot(x-b[1],y-b[2])<28){b[3]();return true}}return false}
 hc.addEventListener('touchstart',e=>{e.preventDefault();if(state!=='play')return;if(photoMode){const t=e.changedTouches[0];if(t){photoDrag=true;photoLX=t.clientX;photoLY=t.clientY}return}for(const t of e.changedTouches){if(touchBtn(t.clientX,t.clientY,t.identifier))continue;if(t.clientX<innerWidth*.55&&touch.id===null){touch.id=t.identifier;touch.ox=t.clientX;touch.oy=t.clientY;touch.on=true;mouse.used=true}}}, {passive:false});
 hc.addEventListener('touchmove',e=>{e.preventDefault();if(photoMode){const t=e.changedTouches[0];if(t&&photoDrag){photoOrbit(t.clientX-photoLX,t.clientY-photoLY);photoLX=t.clientX;photoLY=t.clientY}return}for(const t of e.changedTouches){if(t.identifier===touch.id){mouse.x=clamp((t.clientX-touch.ox)/90,-1,1);mouse.y=clamp((t.clientY-touch.oy)/90,-1,1);mouse.used=true}}}, {passive:false});
@@ -3059,7 +3065,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
  missiles=missiles.filter(m=>m.life>0&&(m.foe||!m.tgt||m.tgt.hp>0));
  for(const g of grounds)if(g.hp<=0&&!g.counted){g.counted=true;const isSub=g.kind==='sub';explode(add(g.pos,[0,isSub?18:6,0]),isSub?3.2:(g.kind==='sam'?1.4:2.2));addScore(isSub?1500:(g.kind==='sam'?700:900));if(isSub){if(typeof grantXp==='function')grantXp(350,'TYPHOON SSBN SUNK');say('TYPHOON-CLASS SSBN SUNK! (+1500)',3.8);radio('AWACS: Direct hit! The Typhoon ballistic sub is going down — sea lanes are clear!')}else killXp(g,'ground');if(lock===g)lock=null;
   const left=groundLeft();say(left?`Target destroyed. ${left} left.`:(enemies.length?'Harbor targets down. Finish the escorts.':'Harbor cleared.'),3);
-  if(!left&&!enemies.length&&state==='play'&&!MISSIONS[mission].finale&&!MISSIONS[mission].ironArmada){state='won';endT=0;cine=true;addScore(2500)}}
+  if(!left&&!enemies.length&&state==='play'&&!MISSIONS[mission].finale&&!MISSIONS[mission].ironArmada&&!MISSIONS[mission].sundownZero&&!MISSIONS[mission].nightWatch){state='won';endT=0;cine=true;addScore(2500)}}
  for(const e of enemies.slice())if(e.hp<=0){explode(e.pos,1.6);enemies.splice(enemies.indexOf(e),1);if(lock===e)lock=null;addScore(500);killXp(e,'jet');slowT=e.boss?1.6:.7;popT=1.6;radio(pick(['WINGMAN: Good kill! Good kill!','WINGMAN: Splash! That one is swimming home.','TOWER: Confirmed. Nice shooting, lead.','WINGMAN: Okay, now you are just showing off.']));
   const M=MISSIONS[mission];
   if(!enemies.length&&M.endless){
@@ -3071,10 +3077,10 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    radio(wave%3===0?'AWACS: Wave '+wave+' inbound — ACE BOSS on scope!':'AWACS: Wave '+wave+' inbound. Resupplied +6 missiles, +20 hull.');
    say('WAVE '+wave+(wave%3===0?' — ACE BOSS INBOUND!':'')+' · BEST: '+bestWave,4);
   }else if(!enemies.length&&wave<M.waves){wave++;enemies=spawnWave(M.count,wave);P.ammo+=6;say('Wave '+wave+'. More bandits inbound. +6 missiles resupplied.',3.5)}
-  else if(!enemies.length&&!M.nuke&&M.ground&&!M.finale&&!M.ironArmada&&!M.tunnelStrike&&!M.canyonMiracle){if(!groundLeft()){state='won';endT=0;cine=true;if(M.stealth&&!stealthAlert){addScore(4000);if(typeof grantXp==='function')grantXp(300,'GHOST BONUS');awardMedal('ghost_pilot');say('GHOST STRIKE! All radars down — ZERO alarms! (+1500)',4);radio('AWACS: Flawless stealth run, Lead! They never even saw you.')}else{addScore(2500);say(M.stealth?'Radar network destroyed.':'Harbor cleared.',3)}}else say(M.stealth?`${groundLeft()} radar domes left. Stay low!`:`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
+  else if(!enemies.length&&!M.nuke&&M.ground&&!M.finale&&!M.ironArmada&&!M.tunnelStrike&&!M.canyonMiracle&&!M.sundownZero&&!M.nightWatch){if(!groundLeft()){state='won';endT=0;cine=true;if(M.stealth&&!stealthAlert){addScore(4000);if(typeof grantXp==='function')grantXp(300,'GHOST BONUS');awardMedal('ghost_pilot');say('GHOST STRIKE! All radars down — ZERO alarms! (+1500)',4);radio('AWACS: Flawless stealth run, Lead! They never even saw you.')}else{addScore(2500);say(M.stealth?'Radar network destroyed.':'Harbor cleared.',3)}}else say(M.stealth?`${groundLeft()} radar domes left. Stay low!`:`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
   else if(!enemies.length&&M.strike&&wave>=M.waves){say('Interceptors down. Watch the strike land.',3)}
   else if(!enemies.length&&M.salvo){say(cruise.filter(c=>c.hp>0).length||salvoLeft?'Escorts down. Keep killing the cruise missiles.':'Sky and salvo cleared.',3)}
-  else if(!freeFlight&&!M.finale&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.ironArmada&&!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
+  else if(!freeFlight&&!M.finale&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.ironArmada&&!M.nightWatch&&!M.sundownZero&&!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
   else if(!(MISSIONS[mission].stratosphere&&endgame.escaped)){sfxSplash();say(enemies.length?`Splash one. ${enemies.length} to go.`:M.finale?(finalePhase===3?'Twin aces down.':'Sky clear for now. Watch for the next phase.'):'Sky is clear. Fly to the fortress and press N inside 5 km.',enemies.length?2.5:6)}}
  tickSortie(dt);
  comboT-=dt;if(comboT<=0)combo=0;
@@ -3150,7 +3156,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    if(dp<190&&state==='play'){hurtP(7);shake=Math.max(shake,.8)}else if(dp<420)shake=Math.max(shake,.35*(1-dp/420))}}
  flakShots=flakShots.filter(f=>!f.burst);
  for(const g of aa)if(g.hp<=0&&!g.counted){g.counted=true;explode(add(g.pos,[0,6,0]),1.5);addScore(500);killXp(g,'ground');if(lock===g)lock=null;say('Flak site destroyed. '+aa.filter(q=>q.hp>0).length+' left.',2.2)}
- updateWingmen(dt);updateFinale(dt);updateProtocol(dt);updateEndgame(dt);
+ updateWingmen(dt);updateFinale(dt);updateProtocol(dt);updateEndgame(dt);updateNightOps(dt);
 
  if(bomb){bomb.t+=dt;const k=Math.min(bomb.t/6,1);bomb.pos=[mix(bomb.from[0],FORT[0],k),mix(bomb.from[1],30,k*k),mix(bomb.from[2],FORT[2],k)];
   if(Math.random()<dt*40)part(bomb.pos,[0,0,0],1.5,1,5,[.8,.6,.5],false,.4);
@@ -3240,6 +3246,7 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  for(const af of airTraffic)drawMesh(tankerMesh,mat(af.pos,basis(af.h,0,0),.72),[.86,.88,.92],.35,0);
  for(const e of enemies){if(e.icbm)drawMesh(missile,mat(e.pos,basis(e.h,e.p,0),e.mirv?7.5:6.2),[.82,.84,.86],.9);else if(e.bomber)drawMesh(tankerMesh,mat(e.pos,basis(e.h,e.p,e.roll*.4),1.15),[.18,.20,.24],.55,0);else if(!e.levPart&&!e.levCore)drawMesh(enemyJet,mat(e.pos,basis(e.h,e.p,e.roll),e.boss?3.4:1),e.rival?[.42,.06,.1]:e.boss?[.18,.08,.08]:[.26,.12,.1],.6,2);}
  for(const a of allies)drawMesh(jet,mat(a.pos,basis(a.h,a.p,a.roll)),[.16,.24,.28],.7,1);
+ drawNightOpsWorld();
  for(const c of cruise){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));drawMesh(missile,mat(c.pos,basis(h,p,0),1.7),[.45,.42,.32],.4)}
  for(const c of gSwarm){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));if(c.drone)drawMesh(enemyJet,mat(c.pos,basis(h,p,0),.38),[.22,.26,.3],.8);else drawMesh(missile,mat(c.pos,basis(h,p,0),2.2),[.68,.64,.55],1.2)}
  for(const c of fcruise){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));drawMesh(missile,mat(c.pos,basis(h,p,0),2.2),[.78,.8,.84],.9)}
@@ -3605,7 +3612,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
  bars=mix(bars,state==='play'&&(introT>.6||slowT>0||nukeScene())?1:0,.12);
  if(bars>.01){const bh=h*.085*bars;g.save();g.shadowBlur=0;g.fillStyle='#000';g.fillRect(0,0,w,bh);g.fillRect(0,h-bh,w,bh);g.restore()}
  if(introT>0){g.save();g.globalAlpha=Math.min(1,introT,(3.5-introT)*2);if(!freeFlight){g.font='600 13px ui-monospace,Consolas,monospace';text(actFor(mission),w/2,h*.67,'#ffd27a')}g.font=`200 ${Math.min(44,w/16)}px system-ui`;text(freeFlight?'FREE FLIGHT SANDBOX':MISSIONS[mission].name.replace(/^\d+\s*/,'').toUpperCase(),w/2,h*.74);g.restore()}
- drawPilotHud(g,w,h);drawSpwHud(g,w,h);drawWingHud(g,w,h);drawFinaleHud(g,w,h);drawProtocolHud(g,w,h);drawEndgameHud(g,w,h);drawRivalHud(g,w,h);
+ drawPilotHud(g,w,h);drawSpwHud(g,w,h);drawWingHud(g,w,h);drawFinaleHud(g,w,h);drawProtocolHud(g,w,h);drawEndgameHud(g,w,h);drawNightOpsHud(g,w,h);drawRivalHud(g,w,h);drawOpticsHud(g,w,h);
  if(popT>0&&state==='play'){g.save();g.globalAlpha=Math.min(1,popT*2);g.font='800 26px ui-monospace,Consolas,monospace';text('SPLASH  +500',w/2,h*.3-(1.6-popT)*14,'#ffd27a');g.restore()}
  if(rT>0&&state==='play'){g.save();const ra=Math.min(1,rT*2.5,(2.8-rT)*8);g.globalAlpha=Math.max(0,ra);g.font='700 14px ui-monospace,Consolas,monospace';const ci=rmsg.indexOf(':'),sp=ci>0?rmsg.slice(0,ci):'COMMS',body=ci>0?rmsg.slice(ci+1).trim():rmsg,acc=sp==='TOWER'?'#ffd27a':'#6ad4ff';const sw=g.measureText(sp).width,bw=g.measureText(body).width,pw=Math.min(w-32,sw+bw+76),px=(w-pw)/2,py=h*.82-22;g.shadowBlur=0;g.fillStyle='rgba(7,9,18,.72)';g.fillRect(px,py,pw,34);g.strokeStyle='rgba(159,215,255,.32)';g.lineWidth=1;g.strokeRect(px,py,pw,34);g.fillStyle=acc;g.fillRect(px,py,4,34);for(let k=0;k<5;k++){const bh=4+Math.abs(Math.sin(time*18+k*1.7))*14*(rT>.35?1:.2);g.fillRect(px+13+k*5,py+17-bh/2,3,bh)}g.textAlign='left';g.fillStyle=acc;g.fillText(sp,px+46,py+22);g.fillStyle='#eef6ff';g.fillText(body,px+56+sw,py+22);g.restore()}
  if(msgT>0)text(msg,w/2,h*.16);
@@ -3658,7 +3665,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
     g.save();g.beginPath();g.arc(cx,cy,R-2,0,7);g.clip();g.strokeStyle='rgba(255,90,69,.5)';g.lineWidth=1.3;g.beginPath();g.arc(cx+rx2,cy+ry2,rRad,0,7);g.stroke();g.restore();
    }}
   g.fillStyle=ink;g.beginPath();g.moveTo(cx,cy-6);g.lineTo(cx-4,cy+5);g.lineTo(cx+4,cy+5);g.fill();g.restore()}
- if(state==='play'&&('ontouchstart' in window)){const btns=[['MIS',w-78,h-210],['GUN',w-78,h-150],['FLR',w-150,h-150],['CAM',w-150,h-210],['AB',w-78,h-270],['ULT',w-150,h-270],['NUKE',w-222,h-210],['TVC',w-222,h-270],['SPW',w-222,h-150],['WING',w-294,h-210],...(curJet().vtol?[['VTOL',w-294,h-150]]:[])];
+ if(state==='play'&&('ontouchstart' in window)){const btns=[['MIS',w-78,h-210],['GUN',w-78,h-150],['FLR',w-150,h-150],['CAM',w-150,h-210],['AB',w-78,h-270],['ULT',w-150,h-270],['NUKE',w-222,h-210],['TVC',w-222,h-270],['SPW',w-222,h-150],['WING',w-294,h-210],['OPTIC',w-294,h-270],...(curJet().vtol?[['VTOL',w-294,h-150]]:[])];
   g.font='700 12px ui-monospace,Consolas,monospace';g.textAlign='center';
   for(const b of btns){g.strokeStyle='rgba(255,233,207,.7)';g.beginPath();g.arc(b[1],b[2],26,0,7);g.stroke();text(b[0],b[1],b[2]+4)}
   if(touch.on){g.strokeStyle='rgba(255,233,207,.35)';g.beginPath();g.arc(touch.ox,touch.oy,70,0,7);g.stroke();g.beginPath();g.arc(touch.ox+mouse.x*70,touch.oy+mouse.y*70,16,0,7);g.stroke()}}
@@ -3755,7 +3762,9 @@ const BRIEFINGS=[
  {t:['This is the final sortie of the Sundown Protocol. Launch off CVN-77 with VIPER-2 and VIPER-3, break the six-bandit vanguard and four cruise missiles aimed at the strike group, then climb to intercept the Sky Leviathan and its escorts. It ends with Commander SOL-PRIME and CRIMSON-ZERO.'],th:[[4800,-2400],[-3000,5000],[0,4400],[1500,6500]],rt:[[4800,-2400],[0,3000],[0,4800]]},
   {t:['OVERLORD to {CS}: five ballistic ICBM boosters are rising out of the northern ranges toward orbit, and high-altitude interceptors are flying cover. Get above 3,200 m, punch through the escorts and kill every booster before its apogee countdown hits zero. If even one escapes the atmosphere, the intercept has failed. Watch the sky go dark and starry above 2,800 m.'],th:[[-2600,9000],[-800,10200],[1200,9400],[3000,10400],[-4200,10600]],rt:[[0,-2000],[0,4000],[0,9500]]},
   {t:['OVERLORD: An enemy carrier battle group is massing in Sundown Strait: a carrier, a cruiser and two destroyers, with a surfaced Typhoon-Class SSBN launching ballistic cruise missiles and the carrier air wing overhead. Sink every hull, put the Typhoon on the bottom and clear the air wing. LASM and FAEB are ideal against the ships, and the A-10C and TLS will chew through the escorts.'],th:[[-1800,6400],[-3200,5200],[-600,7600],[600,5600],[-4200,7200]],rt:[[2400,-1800],[600,2400],[-1800,6000]]},
-  {t:['OVERLORD: Every Named Rival Ace is flying together for the first time. CRIMSON-1, VULTURE, MIRAGE, JACKAL, PHANTOM-X and VALKYRIE are over Sundown Bay as one coordinated squadron. They will pop flares, break hard and talk trash on the radio. Shoot down all six to claim the title of Ace of Aces.'],th:[[-2200,-2600],[0,-3400],[2200,-2600],[-1400,-4600],[1400,-4600],[0,-5600]],rt:[[0,2400],[0,-600],[0,-3600]]}];
+  {t:['OVERLORD: Every Named Rival Ace is flying together for the first time. CRIMSON-1, VULTURE, MIRAGE, JACKAL, PHANTOM-X and VALKYRIE are over Sundown Bay as one coordinated squadron. They will pop flares, break hard and talk trash on the radio. Shoot down all six to claim the title of Ace of Aces.'],th:[[-2200,-2600],[0,-3400],[2200,-2600],[-1400,-4600],[1400,-4600],[0,-5600]],rt:[[0,2400],[0,-600],[0,-3600]]},
+ {t:['OVERLORD to {CS}: the grid is down and North Airbase is blacked out. A friendly ground convoy is rolling north toward the base, and three waves of low-flying strike bombers, cruise missiles and night interceptors are coming for both. Keep the base and the convoy alive through every wave. Recommended: press 8 to switch on NVG GREEN or FLIR WHITE-HOT optics so every heat signature stands out in the dark.'],th:[[5200,9800],[-4200,11200],[6000,10600],[-5600,9400]],rt:[[1800,12600],[1800,14400],[1800,16200]]},
+ {t:['OVERLORD: This is Sundown Zero, the final sortie of the campaign. Fly the length of Sundown Canyon below the 380 m SAM radar ceiling; climb above it and the ridge batteries will launch salvo after salvo. At the hydroelectric dam, destroy the mountain bunker exhaust vent with bombs, FAEB, EML, TLS or precision missiles. The moment the underground reactor detonates, pull a steep escape climb: four elite 5th-gen interceptors will scramble. Shoot them down to complete the 30-mission campaign.'],th:[[12550,5450],[11200,5560],[11600,4840],[12250,5620],[12300,4780]],rt:[[7400,5200],[9600,5200],[11200,5200],[12400,5300]]}];
 const BRIEF_X=15000,BRIEF_Z0=-16000,BRIEF_Z1=24000;
 function drawBriefMap(mi){const c=document.getElementById('briefMap');if(!c)return;const g=c.getContext('2d'),w=c.width,h=c.height;
  const toM=(x,z)=>[(x+BRIEF_X)/(2*BRIEF_X)*w,(BRIEF_Z1-z)/(BRIEF_Z1-BRIEF_Z0)*h];
@@ -3907,6 +3916,244 @@ function bgmSchedule(){if(!AC||!bgmGain)return;if(AC.state!=='running')return;
  while(bgmNext<AC.currentTime+.16&&guard++<8){const spb=60/BGM_BPM[bgmMode]/4;try{bgmTick(bgmMode,bgmStep,bgmNext,spb)}catch(e){}bgmNext+=spb;bgmStep++}
  if(bgmLive.length>160)bgmLive.splice(0,bgmLive.length-160)}
 window.__bgmDebug=()=>({mode:bgmMode,want:bgmWantedMode(),on:musicOn(),gain:bgmGain?bgmGain.gain.value:null,live:bgmLive.length,ctx:AC?AC.state:null,step:bgmStep});
+
+// ---------- Hoppy: Phase 2 Night-Ops — FLIR / Night-Vision Optics (8), Missions 29 Night Watch & 30 Sundown Zero, Campaign Tracker & Save Codes ----------
+const OPTICS_KEY='Digit8';
+const OPTICS_NAMES=['NORMAL','NVG GREEN','FLIR WHITE-HOT'];
+var opticsMode=0;
+(function(){const fx=document.createElement('div');fx.id='opticsFx';fx.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:1;display:none';document.body.insertBefore(fx,hc);
+ const st=document.createElement('style');st.textContent='#gl.opticsNvg{filter:grayscale(1) sepia(1) hue-rotate(72deg) saturate(4.2) brightness(1.18) contrast(1.12)}#gl.opticsFlir{filter:grayscale(1) contrast(1.75) brightness(1.12)}'
+  +'#opticsFx.nvg{display:block;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,20,0,.16) 2px 3px),radial-gradient(ellipse at center,rgba(0,0,0,0) 52%,rgba(0,18,4,.62) 100%)}'
+  +'#opticsFx.flir{display:block;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.58) 100%)}'
+  +'#saveToast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:30;background:rgba(13,11,20,.92);border:1px solid rgba(255,190,120,.45);color:#ffe9cf;padding:10px 18px;letter-spacing:.1em;font:600 12px ui-monospace,Consolas,monospace;border-radius:10px;pointer-events:none;transition:opacity .3s}'
+  +'#saveCodeBox{margin-top:8px;width:100%;box-sizing:border-box;background:#07060d;color:#ffe9cf;border:1px solid rgba(255,190,120,.35);padding:8px;font:11px ui-monospace,Consolas,monospace}';
+ document.head.appendChild(st)})();
+function opticsKeyFree(){return !Object.values(binds).includes(OPTICS_KEY)}
+function applyOptics(){cv.classList.toggle('opticsNvg',opticsMode===1);cv.classList.toggle('opticsFlir',opticsMode===2);
+ const fx=document.getElementById('opticsFx');if(fx)fx.className=opticsMode===1?'nvg':opticsMode===2?'flir':''}
+function setOptics(m){opticsMode=((m%3)+3)%3;applyOptics()}
+function cycleOptics(){if(state!=='play')return;setOptics(opticsMode+1);
+ try{beep(opticsMode?1180:760,.08)}catch(e){}
+ say('OPTICS: '+OPTICS_NAMES[opticsMode]+(opticsMode?'':' · normal view'),1.6)}
+addEventListener('keydown',e=>{if(e.code!==OPTICS_KEY||e.repeat||bindWait)return;if(state!=='play'||paused)return;if(!opticsKeyFree())return;cycleOptics()});
+function opticsTargets(){const out=[];
+ for(const e of enemies)if(e.hp>0)out.push([e.pos,e.icbm?'ICBM':'HOSTILE',false]);
+ for(const g of grounds)if(g.hp>0)out.push([g.pos,g.kind==='ship'?'SHIP':g.kind==='sam'?'SAM':g.kind==='reactor'?'VENT':'TARGET',false]);
+ for(const a of aa)if(a.hp>0)out.push([a.pos,'FLAK',false]);
+ for(const c of cruise)if(c.hp>0)out.push([c.pos,'CRUISE',false]);
+ for(const m of missiles)if(m.foe)out.push([m.pos,'MSL',false]);
+ for(const d of drones)if(d.hp>0)out.push([d.pos,'DRONE',false]);
+ if(typeof ships!=='undefined')for(const s of ships)if(s.hostile&&s.hp>0&&!grounds.includes(s))out.push([s.pos,'SHIP',false]);
+ if(typhoonSub&&typhoonSub.active&&!typhoonSub.surfaced)out.push([typhoonSub.pos,'SUB',false]);
+ if(nightOps.convoy)for(const t of nightOps.convoy)if(t.hp>0)out.push([t.pos,'CONVOY',true]);
+ if(nightOps.base)out.push([nightOps.base.pos,'NORTH AFB',true]);
+ return out}
+function drawOpticsHud(g,w,h){
+ if((state==='menu'||state==='menu_end')&&opticsMode)setOptics(0);
+ if(state!=='play'&&state!=='won'&&state!=='dead')return;
+ if(opticsMode){
+  const nvg=opticsMode===1,col=nvg?'#5dff7a':'#ffffff';
+  g.save();g.shadowBlur=nvg?14:10;g.shadowColor=col;g.lineWidth=nvg?1.8:2.2;g.font='700 10px ui-monospace,Consolas,monospace';g.textAlign='center';
+  for(const [p,lab,friendly] of opticsTargets()){const s=project(p);if(!s||s[0]<0||s[0]>w||s[1]<0||s[1]>h)continue;
+   const c=friendly?(nvg?'#b6ffd0':'#cfe8ff'):col,d=len(sub(p,P.pos));
+   g.strokeStyle=c;g.fillStyle=c;
+   if(nvg){g.beginPath();g.arc(s[0],s[1],9,0,7);g.stroke();g.beginPath();g.arc(s[0],s[1],2.6,0,7);g.fill()}
+   else{const r=13;g.beginPath();for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){g.moveTo(s[0]+sx*r,s[1]+sy*(r-6));g.lineTo(s[0]+sx*r,s[1]+sy*r);g.lineTo(s[0]+sx*(r-6),s[1]+sy*r)}g.stroke();
+    g.beginPath();g.moveTo(s[0],s[1]-4);g.lineTo(s[0]+4,s[1]);g.lineTo(s[0],s[1]+4);g.lineTo(s[0]-4,s[1]);g.closePath();g.fill()}
+   if(d<9000)g.fillText(lab+' '+(d/1000).toFixed(1),s[0],s[1]+(nvg?22:26))}
+  g.restore()}
+ if(cine)return;
+ // subtle HUD pill (top-right, under the score area)
+ const label=keyName(OPTICS_KEY)+' · OPTICS: '+OPTICS_NAMES[opticsMode];
+ g.save();g.shadowBlur=0;g.font='600 10px ui-monospace,Consolas,monospace';g.textAlign='right';
+ const tw=g.measureText(label).width,pw=tw+18,px=w-14-pw,py=Math.round(h*.105);
+ g.fillStyle='rgba(7,9,18,.5)';g.beginPath();if(g.roundRect)g.roundRect(px,py,pw,18,9);else g.rect(px,py,pw,18);g.fill();
+ g.strokeStyle=opticsMode===1?'rgba(93,255,122,.7)':opticsMode===2?'rgba(255,255,255,.75)':'rgba(255,233,207,.35)';g.lineWidth=1;g.stroke();
+ g.fillStyle=opticsMode===1?'#7dff9a':opticsMode===2?'#ffffff':'rgba(255,233,207,.8)';g.fillText(label,px+pw-9,py+13);g.restore()}
+
+// ----- Missions 29 & 30 state -----
+var nightOps={convoy:null,base:null,wave:0,waveT:0,spawned:0,paid:false,radioT:0};
+var zeroOps={phase:0,vent:null,samCd:0,paid:false,above:false,damPos:null};
+const ZERO_CEILING=380;
+const damMesh=build(({slab})=>{
+ const bx=(x,y,z,w,hh,d,m)=>slab([[x-w,y,z-d],[x+w,y,z-d],[x+w,y,z+d],[x-w,y,z+d]],[0,hh/2,0],m);
+ // curved-ish concrete dam wall spanning the canyon (north-south), crest road, spillway gates
+ bx(0,0,0,26,150,330,10);bx(-30,0,0,10,110,300,10);bx(0,146,0,30,6,336,3);
+ for(let k=-2;k<=2;k++)bx(-27,40,k*60,3,70,16,14);
+ // mountain bunker built into the east wall + exhaust vent stack
+ bx(70,60,250,70,60,60,3);bx(70,120,250,50,14,44,10);bx(70,134,250,9,26,9,12);
+ // powerhouse at the foot of the dam
+ bx(-70,0,-120,34,26,60,10);
+});
+const convoyTruckMesh=build(({slab})=>{
+ const bx=(x,y,z,w,hh,d,m)=>slab([[x-w,y,z-d],[x+w,y,z-d],[x+w,y,z+d],[x-w,y,z+d]],[0,hh/2,0],m);
+ bx(0,1.2,-1.5,2.2,3.2,5.5,3);bx(0,1.2,5.6,2.1,2.8,2.2,10);bx(0,4.4,-1.5,2.0,.25,5.2,14);
+});
+function nightJet(x,y,z,hp,extra){return Object.assign({pos:[x,y,z],h:Math.atan2(1800-x,16400-z),p:0,roll:0,spd:290,hp,maxHp:hp,cd:rnd(3,7),t:rnd(0,9),id:1200+Math.floor(Math.random()*900)},extra||{})}
+function spawnNightWave(n){const nw=nightOps;nw.wave=n;nw.waveT=0;
+ const side=n%2?1:-1;
+ if(n===1){
+  for(let i=0;i<3;i++)enemies.push(nightJet(side*(5200+i*500),230+i*30,9800-i*300,220,{bomber:true,strikeBomber:true,spd:185,tgtPos:[1800,40,16400]}));
+  for(let i=0;i<2;i++)enemies.push(nightJet(-side*(4200+i*600),520+i*80,11200,100));
+ }else if(n===2){
+  for(let i=0;i<4;i++){const o=[side*(6000+i*300)-i*200,90+i*12,10600-i*260];const tg=i<2?nw.convoy[Math.min(i,nw.convoy.length-1)].pos:nw.base.pos;
+   cruise.push({pos:o,dir:norm(sub(tg,o)),spd:200+rnd(0,25),hp:28,cruise:true,nightCruise:true,tgtRef:i<2?'convoy':'base',tgtIdx:i,tgtPos:tg.slice(),phase:0,t:0})}
+  for(let i=0;i<3;i++)enemies.push(nightJet(-side*(3600+i*700),420+i*90,10400+i*300,105,{ace:i===0}));
+ }else{
+  for(let i=0;i<2;i++)enemies.push(nightJet(-side*(5600+i*600),210+i*30,9400-i*300,240,{bomber:true,strikeBomber:true,spd:190,tgtPos:i?nw.base.pos.slice():[1800,30,15000]}));
+  for(let i=0;i<3;i++){const o=[side*(6400-i*400),100,9000-i*300];const tg=i===0?nw.convoy[1].pos:nw.base.pos;
+   cruise.push({pos:o,dir:norm(sub(tg,o)),spd:215+rnd(0,25),hp:28,cruise:true,nightCruise:true,tgtRef:i===0?'convoy':'base',tgtIdx:1,tgtPos:tg.slice(),phase:0,t:0})}
+  for(let i=0;i<3;i++)enemies.push(nightJet(side*(3000+i*800),560+i*70,10000,115,{ace:i<2}));
+ }
+ nw.spawned++;
+ say('NIGHT WATCH · WAVE '+n+' / 3 INBOUND',3);
+ radio(n===1?'OVERLORD: Wave one — low-flying strike bombers inbound on North Airbase. NVG or FLIR will pick out their heat signatures.':n===2?'OVERLORD: Wave two — cruise missiles tracking the convoy and the base, with night interceptors.':'OVERLORD: Final wave — bombers, cruise missiles and ace interceptors. Hold the line, '+pilotCallsign()+'!');
+}
+function setupNightOps(){const M=MISSIONS[mission];
+ nightOps={convoy:null,base:null,wave:0,waveT:0,spawned:0,paid:false,radioT:0};
+ zeroOps={phase:0,vent:null,samCd:0,paid:false,above:false,damPos:null};
+ if(freeFlight)return;
+ if(M.nightWatch){
+  skyMode=2;if(skyBtn)skyBtn.textContent='SKY: NIGHT OPS';
+  onRunway=null;P.pos=[1800,760,12600];P.h=0;P.p=0;P.roll=0;P.spd=320;P.thr=.72;
+  enemies=[];grounds=[];aa=[];cruise=[];
+  const gy=(x,z)=>Math.max(12,terrainHeight(x,z)+2);
+  nightOps.convoy=[0,1,2,3].map(i=>({pos:[1800+Math.sin(i)*0,gy(1800,14400-i*70),14400-i*70],hp:100,maxHp:100,h:0}));
+  nightOps.base={pos:[1800,14,16800],hp:400,maxHp:400};
+  spawnNightWave(1);
+ }else if(M.sundownZero){
+  if(!onRunway){P.pos=[7400,Math.max(250,terrainHeight(7400,5200)+170),5200];P.h=Math.PI/2;P.p=0;P.roll=0;P.spd=320;P.thr=.72}
+  P.bombs=Math.max(P.bombs,12);
+  enemies=[];aa=[];cruise=[];
+  const dx=12550,dz=5200,base=terrainHeight(dx,dz);
+  zeroOps.damPos=[dx,base-60,dz];
+  zeroOps.vent={pos:[dx+70,base-60+160,dz+250],hp:120,maxHp:120,kind:'reactor',fire:999,bunkerVent:true};
+  const sy=(x,z)=>Math.max(terrainHeight(x,z)+6,40);
+  grounds=[zeroOps.vent,{pos:[11200,sy(11200,5560),5560],hp:65,kind:'sam',fire:3.2},{pos:[11600,sy(11600,4840),4840],hp:65,kind:'sam',fire:3.6},{pos:[12250,sy(12250,5620),5620],hp:70,kind:'sam',fire:3.0},{pos:[12300,sy(12300,4780),4780],hp:70,kind:'sam',fire:3.4}];
+  zeroOps.phase=1;
+  radio('OVERLORD: '+pilotCallsign()+', stay below '+ZERO_CEILING+' m through Sundown Canyon. The ridge SAMs own everything above the ceiling. Hit the bunker exhaust vent at the dam.');
+ }
+}
+function nightOpsFail(why){if(state!=='play')return;say(why,4);hurtP(9999)}
+function updateNightOps(dt){const M=MISSIONS[mission];if(freeFlight)return;
+ if(M.nightWatch&&nightOps.convoy){const nw=nightOps;
+  // convoy drives north toward North Airbase
+  for(const t of nw.convoy){if(t.hp<=0)continue;if(t.pos[2]<16250){t.pos[2]+=22*dt;t.pos[1]=Math.max(12,terrainHeight(t.pos[0],t.pos[2])+2)}}
+  if(state==='play'){
+   for(const e of enemies){if(!e.strikeBomber||e.hp<=0)continue;
+    const goal=e.tgtPos||nw.base.pos,to=sub(goal,e.pos),want=Math.atan2(to[0],to[2]);let dh=Math.atan2(Math.sin(want-e.h),Math.cos(want-e.h));
+    e.h+=clamp(dh,-.5,.5)*dt*1.2;const fl=Math.max(terrainHeight(e.pos[0],e.pos[2]),0)+190;e.pos[1]=mix(e.pos[1],fl,Math.min(1,dt*.5));
+    e.p=mix(e.p,0,dt*2);e.pos=add(e.pos,mul(dirOf(e.h,0),e.spd*.8*dt));
+    const live=nw.convoy.filter(t=>t.hp>0);
+    const nearConvoy=live.find(t=>Math.hypot(t.pos[0]-e.pos[0],t.pos[2]-e.pos[2])<420);
+    if(nearConvoy&&Math.random()<dt*.5){nearConvoy.hp-=18;explode(add(nearConvoy.pos,[0,4,0]),.6)}
+    if(Math.hypot(nw.base.pos[0]-e.pos[0],nw.base.pos[2]-e.pos[2])<700){nw.base.hp-=70;e.hp=0;e.leaked=true;explode(nw.base.pos,2);say('STRIKE BOMBER HIT NORTH AIRBASE! Base integrity '+Math.max(0,Math.round(nw.base.hp/nw.base.maxHp*100))+'%',2.6)}
+   }
+   for(const c of cruise){if(!c.nightCruise||c.hp<=0)continue;c.t+=dt;
+    const tg=c.tgtRef==='convoy'?(nw.convoy[c.tgtIdx]&&nw.convoy[c.tgtIdx].hp>0?nw.convoy[c.tgtIdx].pos:nw.base.pos):nw.base.pos;
+    c.tgtPos=[tg[0],tg[1]+6,tg[2]];const v=sub(c.tgtPos,c.pos);c.dir=norm(add(c.dir,mul(sub(norm(v),c.dir),Math.min(1,dt*1.3))));
+    if(c.t<2)c.dir=norm(add(c.dir,[0,dt*.6,0]));
+    c.pos=add(c.pos,mul(c.dir,c.spd*dt));
+    if(Math.random()<dt*18)part(c.pos,[0,0,0],1.1,.5,3,[.55,.4,.36],false,.35);
+    if(len(sub(c.pos,c.tgtPos))<160){c.hp=0;c.leaked=true;explode(c.pos,1.4);
+     if(c.tgtRef==='convoy'&&nw.convoy[c.tgtIdx]&&nw.convoy[c.tgtIdx].hp>0)nw.convoy[c.tgtIdx].hp-=45;else nw.base.hp-=45;
+     say('CRUISE MISSILE IMPACT ON '+(c.tgtRef==='convoy'?'THE CONVOY':'NORTH AIRBASE')+'!',2.4)}
+   }
+   for(const c of cruise)if(c.nightCruise&&c.hp<=0&&!c.counted){c.counted=true;if(!c.leaked){explode(c.pos,1.1);addScore(180);killXp(c,'cruise')}if(lock===c)lock=null}
+   cruise=cruise.filter(c=>c.hp>0);
+   const convAlive=nw.convoy.filter(t=>t.hp>0).length;
+   if(nw.base.hp<=0)nightOpsFail('NORTH AIRBASE DESTROYED — NIGHT WATCH FAILED');
+   else if(!convAlive)nightOpsFail('CONVOY LOST — NIGHT WATCH FAILED');
+   else if(!enemies.some(e=>e.hp>0)&&!cruise.some(c=>c.nightCruise&&c.hp>0)){
+    if(nw.wave<3){nw.waveT+=dt;if(nw.waveT>3)spawnNightWave(nw.wave+1)}
+    else if(!nw.paid){nw.paid=true;state='won';endT=0;cine=true;addScore(3000);grantXp(700,'NIGHT WATCH');
+     say('NIGHT WATCH COMPLETE! North Airbase and the convoy are safe (+700 XP)',4.5);radio('OVERLORD: All waves destroyed. North Airbase and the convoy are safe. Outstanding night work, '+pilotCallsign()+'.')}
+   }else nw.waveT=0;
+  }
+ }
+ if(M.sundownZero&&zeroOps.phase){const zo=zeroOps;
+  if(state!=='play')return;
+  zo.samCd=Math.max(0,zo.samCd-dt);
+  if(zo.phase===1){
+   const inCanyon=P.pos[0]>8200&&P.pos[0]<13200;
+   zo.above=inCanyon&&P.pos[1]>ZERO_CEILING;
+   if(zo.above&&zo.samCd<=0){zo.samCd=1.5;say('▲ ALT CEILING '+ZERO_CEILING+' m — SAM RADAR LOCK · DIVE LOW! ▲',1.5);
+    for(const s of[-1,1]){const sp=[P.pos[0]+rnd(-300,300),Math.max(terrainHeight(P.pos[0],P.pos[2]+s*520)+20,300),P.pos[2]+s*520];
+     missiles.push({pos:sp,dir:norm(sub(P.pos,sp)),tgt:P,foe:true,life:7,spd:450})}}
+   if(zo.vent&&zo.vent.hp<=0){zo.phase=2;shake=2;explode(zo.vent.pos,3.2);explode(add(zo.vent.pos,[0,30,0]),2.2);addScore(2000);
+    for(let i=0;i<4;i++)enemies.push({pos:[12800+(i-1.5)*260,zo.vent.pos[1]+520+i*50,6400+(i%2)*300],h:Math.PI,p:-.1,roll:0,spd:330,hp:140,maxHp:140,cd:rnd(2,4),t:rnd(0,9),id:1300+i,ace:true,elite:true,aceName:'ELITE-'+(i+1)});
+    say('REACTOR DETONATION! PULL UP — ESCAPE CLIMB! 4 ELITE 5TH-GEN INTERCEPTORS SCRAMBLING',4.2);
+    radio('OVERLORD: Direct hit on the exhaust vent! The underground reactor is going up — pull a steep climb out of the canyon, four elite interceptors are scrambling!');
+   }
+  }else if(zo.phase===2&&!enemies.some(e=>e.hp>0)){zo.phase=3;
+   if(!zo.paid){zo.paid=true;state='won';endT=0;cine=true;addScore(2500);grantXp(1500,'SUNDOWN ZERO');awardMedal('sundown_zero');
+    say('SUNDOWN ZERO! 30-MISSION CAMPAIGN COMPLETE (+2,500 · +1,500 XP)',5);radio('OVERLORD: The reactor is gone and the elite interceptors are down. That completes the Sundown campaign, '+pilotCallsign()+'. Welcome home, legend.')}
+  }
+ }
+}
+function drawNightOpsWorld(){const M=MISSIONS[mission];if(freeFlight)return;
+ if(M.sundownZero&&zeroOps.damPos){drawMesh(damMesh,mat(zeroOps.damPos,{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.42,.43,.45],1)}
+ if(M.nightWatch&&nightOps.convoy)for(const t of nightOps.convoy)if(t.hp>0)drawMesh(convoyTruckMesh,mat(t.pos,basis(t.h,0,0),1.6),[.22,.3,.2],.4)}
+function drawNightOpsHud(g,w,h){const M=MISSIONS[mission];if(freeFlight||state!=='play'||cine)return;
+ let lbl=null,col='#ffd27a';
+ if(M.nightWatch&&nightOps.convoy){const nw=nightOps,ca=nw.convoy.filter(t=>t.hp>0),chp=Math.round(nw.convoy.reduce((s,t)=>s+Math.max(0,t.hp),0)/nw.convoy.length);
+  lbl='NIGHT WATCH  ·  WAVE '+Math.min(nw.wave,3)+' / 3  ·  HOSTILES '+(enemies.filter(e=>e.hp>0).length+cruise.filter(c=>c.hp>0).length)+'  ·  BASE '+Math.max(0,Math.round(nw.base.hp/nw.base.maxHp*100))+'%  ·  CONVOY '+ca.length+'/4 ('+chp+'%)';
+  for(const t of nw.convoy){if(t.hp<=0)continue;const s=project(add(t.pos,[0,14,0]));if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle='#7dffb0';g.strokeRect(s[0]-7,s[1]-7,14,14)}}
+  const b=project(add(nw.base.pos,[0,60,0]));if(b&&b[0]>0&&b[0]<w&&b[1]>0&&b[1]<h){g.save();g.strokeStyle='#7dffb0';g.strokeRect(b[0]-12,b[1]-12,24,24);g.font='700 11px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#7dffb0';g.fillText('NORTH AFB',b[0],b[1]-18);g.restore()}
+ }else if(M.sundownZero&&zeroOps.phase){const zo=zeroOps;
+  if(zo.phase===1){lbl='SUNDOWN ZERO  ·  PHASE 1  ·  ALT '+Math.round(P.pos[1])+' m / CEILING '+ZERO_CEILING+' m  ·  BUNKER VENT '+Math.max(0,Math.ceil((zo.vent?zo.vent.hp:0)/120*100))+'%';if(zo.above)col='#ff4c5e';
+   if(zo.vent&&zo.vent.hp>0){const s=project(zo.vent.pos);if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.save();g.strokeStyle='#ff9a4d';g.strokeRect(s[0]-12,s[1]-12,24,24);g.font='700 11px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#ff9a4d';g.fillText('EXHAUST VENT',s[0],s[1]-18);g.restore()}}}
+  else lbl='SUNDOWN ZERO  ·  PHASE 2  ·  ESCAPE CLIMB  ·  ELITE INTERCEPTORS '+enemies.filter(e=>e.hp>0).length+' / 4';
+ }
+ if(!lbl)return;g.save();g.textAlign='center';g.font='700 13px ui-monospace,Consolas,monospace';g.fillStyle=col;g.fillText(lbl,w/2,h*.20);g.restore()}
+
+// ----- Campaign completion tracker & save codes -----
+function campaignStats(){
+ const total=MISSIONS.length,cleared=MISSIONS.filter((m,i)=>pilot.grades&&pilot.grades[i]).length;
+ const sRanks=MISSIONS.filter((m,i)=>pilot.grades&&pilot.grades[i]==='S').length;
+ const medals=MEDALS.filter(m=>pilot.medals&&pilot.medals[m.id]).length;
+ const jets=AIRCRAFT.filter(a=>acUnlocked(a)).length;
+ const pct=Math.round(((cleared/Math.max(1,total))*.5+(sRanks/Math.max(1,total))*.2+(medals/Math.max(1,MEDALS.length))*.2+(jets/Math.max(1,AIRCRAFT.length))*.1)*100);
+ return {total,cleared,sRanks,medals,medalTotal:MEDALS.length,jets,jetTotal:AIRCRAFT.length,pct}}
+function completionHtml(){const s=campaignStats();
+ return '<div id="campaignCompletion" style="margin:8px 0 4px;padding:8px 10px;border:1px solid rgba(255,190,120,.25);border-radius:8px;background:rgba(255,190,120,.05)">'
+  +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;letter-spacing:.12em"><b>COMPLETION '+s.pct+'%</b><span style="color:var(--dim);font-size:12px">MISSIONS '+s.cleared+'/'+s.total+' · S-RANKS '+s.sRanks+'/'+s.total+' · MEDALS '+s.medals+'/'+s.medalTotal+' · JETS '+s.jets+'/'+s.jetTotal+'</span></div>'
+  +'<div style="height:5px;margin-top:6px;background:rgba(255,233,207,.12);border-radius:3px;overflow:hidden"><div style="height:100%;width:'+s.pct+'%;background:linear-gradient(90deg,#ffc27a,#ff7a3d)"></div></div></div>'}
+function saveToast(txt){let t=document.getElementById('saveToast');if(!t){t=document.createElement('div');t.id='saveToast';document.body.appendChild(t)}
+ t.textContent=txt;t.style.opacity='1';clearTimeout(saveToast.t);saveToast.t=setTimeout(()=>{t.style.opacity='0'},2600)}
+function b64encodeU(str){return btoa(unescape(encodeURIComponent(str)))}
+function b64decodeU(b){return decodeURIComponent(escape(atob(b)))}
+function exportSaveCode(){const code='SDS1-'+b64encodeU(JSON.stringify(pilot));
+ const fallback=()=>{try{window.prompt('Your Sundown Strike save code (copy it):',code)}catch(e){}
+  const card=document.getElementById('hangarCard');if(card&&!document.getElementById('saveCodeBox')){const ta=document.createElement('textarea');ta.id='saveCodeBox';ta.readOnly=true;ta.rows=3;ta.value=code;card.appendChild(ta);ta.select()}};
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code).then(()=>saveToast('SAVE CODE COPIED · SDS1-…'),fallback)}else fallback();
+ saveToast('SAVE CODE EXPORTED');return code}
+function applySaveCode(code){try{
+  code=String(code||'').trim().replace(/\s+/g,'');
+  if(!code.startsWith('SDS1-')){saveToast('INVALID SAVE CODE');return false}
+  const obj=JSON.parse(b64decodeU(code.slice(5)));
+  if(!obj||typeof obj!=='object'||Array.isArray(obj)){saveToast('INVALID SAVE CODE');return false}
+  const d=pilotDefault(),p=Object.assign(pilotDefault(),obj);
+  p.up=Object.assign(d.up,(obj.up&&typeof obj.up==='object')?obj.up:{});
+  for(const t of UPG_TRACKS)p.up[t.id]=clamp(p.up[t.id]|0,0,5);
+  p.xp=Math.max(0,+p.xp||0);p.level=pilotProgress.call?pilotProgress().level:1;
+  p.sp=Math.max(0,p.sp|0);p.kills=Math.max(0,p.kills|0);p.missions=Math.max(0,p.missions|0);
+  if(typeof p.aircraft!=='string')p.aircraft='f22';if(typeof p.spw!=='string')p.spw='4aam';
+  p.medals=(obj.medals&&typeof obj.medals==='object'&&!Array.isArray(obj.medals))?obj.medals:{};
+  p.grades=(obj.grades&&typeof obj.grades==='object'&&!Array.isArray(obj.grades))?obj.grades:{};
+  p.cheatAll=!!p.cheatAll;
+  p.career=Object.assign(d.career,(obj.career&&typeof obj.career==='object')?obj.career:{});for(const k in p.career)p.career[k]=Math.max(0,+p.career[k]||0);
+  pilot=p;pilot.level=pilotProgress().level;savePilot();paintPilot();paintMissions();
+  if(typeof liveryIdx!=='undefined'){}
+  renderHangar();saveToast('SAVE IMPORTED · PILOT LV '+pilot.level);return true;
+ }catch(e){saveToast('INVALID SAVE CODE');return false}}
+function importSaveCode(code){if(code===undefined){try{code=window.prompt('Paste your Sundown Strike save code (SDS1-…):','')}catch(e){code=null}}
+ if(code===null||code===undefined||!String(code).trim())return false;return applySaveCode(code)}
+function bindCareerTools(){const box=document.getElementById('hangar');if(!box)return;
+ const ex=box.querySelector('#exportSaveBtn'),im=box.querySelector('#importSaveBtn');
+ if(ex)ex.onclick=ev=>{ev.stopPropagation();exportSaveCode()};
+ if(im)im.onclick=ev=>{ev.stopPropagation();importSaveCode()}}
+
 </script>
 
 </body></html>
