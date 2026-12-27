@@ -34,6 +34,7 @@ Pull `main` before pushing (or open a branch/PR) and append a short line under *
 - **Menu & Hangar pass (Claude):** For Claude job 1 done: pilot card, hangar glass panel, track icons + 5-pip meters, buy button states (branch `claude/cinematic`).
 
 - **Phase 2 Infinite Replayability (Hoppy):** Custom Skirmish Builder (`#customSkirmishBtn` + `#skirmishModal`), 3 rotating Live Ace Contracts (Hangar `CONTRACTS` tab, `sundown_pilot_v1.contracts`), and this consolidated `## For Claude` section.
+- **Phase 2 LSO Hotfix, Flight School & QA (Hoppy):** fixed the CVN-77 LSO wire grading (`curRwy.pos` → `curRwy.x`/`curRwy.z`), added Glacier Slalom + Caldera Skim to Assault Records (22 dossiers), added the 4-stage Ace Flight School (`#flightSchoolBtn`, medal #22 `top_gun_grad`), and ran a zero-error sweep of all 30 missions and 20 jets.
 - **Phase 2 Carrier Approach & Records (Hoppy):** automatic ILS glideslope gates + CVN-77 Fresnel Meatball, Hangar `RECORDS` Assault Records dossier (20 entries, `sundown_pilot_v1.records`), and a mobile touch-button layout for portrait/landscape phones.
 
 ## Pilot Progression, XP, Ranks & Hangar Upgrades (Hoppy)
@@ -207,7 +208,7 @@ Single consolidated design brief (the earlier duplicate `## For Claude` blocks w
 | `#hangarUpgrades`, `.upgRow`, `.ico`, `.pips`, `[data-buy]` | Upgrade rows with 5-pip meters. |
 | `#hangarAircraft`, `.acRow`, `#hangarLiveryRow`, `#hangarLiveryBtn` | Jet list + livery button. |
 | `#hangarSpw`, `.spwRow` | Special weapons (6). |
-| `#hangarMedals`, `.medalRow`, `#careerLog` | 21 medals + career log. |
+| `#hangarMedals`, `.medalRow`, `#careerLog` | 22 medals (incl. #22 Top Gun Graduate) + career log. |
 | `#hangarContracts`, `.contractRow[data-contract]`, `.contractProg`, `.contractBar` (new, `contractsHtml()` 4333) | **New.** 3 active Ace Contracts with `p/goal` progress and `+XP`. Style like medal rows with slim progress bars; animate bar fill on progress. |
 | Footer `#upgClose`, `#exportSaveBtn`, `#importSaveBtn`, `#upgReset` | Footer buttons. |
 
@@ -227,8 +228,17 @@ Single consolidated design brief (the earlier duplicate `## For Claude` blocks w
 |---|---|---|
 | ILS glideslope gates + Meatball | `updateIlsGuide()` 4566, `drawIlsGuide()` 4597, state `ilsGuide`; drawn from a wrapper around `hud()` | Canvas HUD. Keep the Meatball readable: datum lights, ball colors (amber on slope, yellow high, red low), `HIGH / ON GLIDESLOPE · CALL THE BALL / LOW`, centerline cue. Smaller Meatball on mobile (118×132 at x=10). |
 | `#recordToast` | created on demand by `recordToast()` 4680 | `RECORD UNLOCKED: … +100 XP` toast, fixed top-center at 28% height, green border. Match `#contractToast`. |
-| Hangar `RECORDS` tab | `.hangarTab[data-tab=records]`, `#hangarRecords`, `#recordsCount`, `.recordCat[data-cat=ace\|boss\|stunt]`, `.recordRow.locked\|.unlocked[data-record]`, `.recordSil` (`recordsHtml()` 4691) | 20 dossier rows in 3 categories with a `RECORDS X/20` counter. Locked rows are dimmed silhouettes with the classified label and a hint; unlocked ace rows show `Times defeated: N`. The tab button is appended by a `renderHangar()` wrapper, like `CONTRACTS`. |
+| Hangar `RECORDS` tab | `.hangarTab[data-tab=records]`, `#hangarRecords`, `#recordsCount`, `.recordCat[data-cat=ace\|boss\|stunt]`, `.recordRow.locked\|.unlocked[data-record]`, `.recordSil` (`recordsHtml()` 4691) | 22 dossier rows in 3 categories with a `RECORDS X/22` counter. Locked rows are dimmed silhouettes with the classified label and a hint; unlocked ace rows show `Times defeated: N`. The tab button is appended by a `renderHangar()` wrapper, like `CONTRACTS`. |
 | Mobile touch layout | `touchLayout()` 4743, `touchLayoutActive()`; used by `touchBtn()` 2501 and the touch draw block 3908 | Buttons are canvas circles. Portrait: 4×3 grid, r=24. Landscape: 6×2 grid, r=21. Keep them clear of the bottom panels, Target Intel card, radio bar, caution strip and Meatball. |
 
-- **Records data:** `ASSAULT_RECORDS` 4653 (20 entries). `pilot.records = {recordId: count}`; `cleanRecords()` sanitizes it on load and after `applySaveCode()`. `unlockRecord(id, countIt)` awards +100 XP only on the first unlock. Unlock hooks: a `killXp` wrapper (ace `call`/`aceName`, `levCore`, `icbm`, `balloon`, `bunkerVent`), a `say()` wrapper (stunt messages BRIDGE RUN / TUNNEL RUN / ARCH RUN / WIND SLALOM / LAUNCH ESCORT / EYE OF THE STORM / BAY RING RALLY COMPLETE / STRATOSPHERE INTERCEPT, plus TYPHOON-CLASS SSBN SUNK), and a `tickPilot` wrapper (sunk SSBN object, destroyed bunker vent).
-- **Note:** the CVN-77 LSO wire grading reads `curRwy.pos`, which `AIRPORTS` entries do not define (`x`/`z` instead). A carrier trap can therefore throw. Left unchanged in this pass; worth a look.
+- **Records data:** `ASSAULT_RECORDS` 4653 (22 entries; Glacier Slalom `stunt_glacier` and Caldera Skim `stunt_caldera` unlock from the `GLACIER SLALOM!` / `CALDERA SKIM!` messages). `pilot.records = {recordId: count}`; `cleanRecords()` sanitizes it on load and after `applySaveCode()`. `unlockRecord(id, countIt)` awards +100 XP only on the first unlock. Unlock hooks: a `killXp` wrapper (ace `call`/`aceName`, `levCore`, `icbm`, `balloon`, `bunkerVent`), a `say()` wrapper (stunt messages BRIDGE RUN / TUNNEL RUN / ARCH RUN / WIND SLALOM / LAUNCH ESCORT / EYE OF THE STORM / BAY RING RALLY COMPLETE / STRATOSPHERE INTERCEPT / GLACIER SLALOM / CALDERA SKIM, plus TYPHOON-CLASS SSBN SUNK), and a `tickPilot` wrapper (sunk SSBN object, destroyed bunker vent).
+- **CVN-77 LSO hotfix:** wire grading now uses `curRwy.z` / `curRwy.x` (3131, 3133). The old `curRwy.pos` read threw on every carrier trap.
+
+### Phase 2 LSO Hotfix, Ace Flight School & QA Sweep (Hoppy)
+| Element | Where | Polish goal |
+|---|---|---|
+| `#flightSchoolBtn` (`FLIGHT SCHOOL`) | inserted right after `#customSkirmishBtn` (4871) | Match the other secondary menu pills. |
+| `#fsBanner` > `#fsBannerStage`, `#fsBannerHint` | created on demand by `fsBanner()` (4783) | Top-center stage banner at 9% height, minimal inline glass. Show the stage title and the control hint; it hides on graduation or exit. |
+| `#fsGradBanner` | created on demand by `fsGradBanner()` (4788) | Gold graduation banner at 18% height on the menu after graduating; auto-hides after 6.5 s. |
+
+- **Flight School flow:** `launchFlightSchool()` (4866) appends a temporary `flightSchool:true` mission at `fsSlot`, snapshots `pilot.grades` / `pilot.missions`, and starts it with the briefing skipped. `fsSetup()` (4803) places the player and the 3 target drones. `updateFlightSchool(dt)` (4829) runs from a `tickPilot` wrapper and advances stages 1→4. Graduation calls `grantXp(500)` and `awardMedal('top_gun_grad')`, then `finishFlightSchool(true)` (4853) returns to the menu and restores the snapshot. A death or other end calls `finishFlightSchool(false)`. Target drones use the `trainDrone` branch in the enemy loop (3196): slow, unarmed. Stage-3 practice missiles carry `practice:true` and deal no damage. Win checks (3272, 3284, 3287) and `rivalAllowed()` skip `M.flightSchool`.
