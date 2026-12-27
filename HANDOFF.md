@@ -33,6 +33,8 @@ Pull `main` before pushing (or open a branch/PR) and append a short line under *
 - **UI pass (Claude):** Glass menu buttons, highlighted selected mission, gradient TAKE OFF, soft title glow (CSS only; on branch `claude/cinematic`).
 - **Menu & Hangar pass (Claude):** For Claude job 1 done: pilot card, hangar glass panel, track icons + 5-pip meters, buy button states (branch `claude/cinematic`).
 
+- **Phase 2 Infinite Replayability (Hoppy):** Custom Skirmish Builder (`#customSkirmishBtn` + `#skirmishModal`), 3 rotating Live Ace Contracts (Hangar `CONTRACTS` tab, `sundown_pilot_v1.contracts`), and this consolidated `## For Claude` section.
+
 ## Pilot Progression, XP, Ranks & Hangar Upgrades (Hoppy)
 Storage key: `localStorage['sundown_pilot_v1']`
 ```json
@@ -77,32 +79,6 @@ Applied in `reset()` (`P.maxHp`, starting missiles, flares) and inline in the co
 - When an enemy missile is decoyed, Greg's +150 score stays and `grantXp(80,'SUN SPOOF')` is awarded. This replaces a call to `addXP`, which did not exist.
 - Player missiles use sun cone `.978 + upg('avi')*.003`, so each Avionics & Radar tier makes the seeker harder to blind. The id was `av`, which no upgrade used.
 
-## For Claude
-Design pass targets for the Pilot Leveling / Hangar Upgrades UI. Gameplay hooks are done; the markup uses minimal inline styles on purpose, so restyle with CSS and avoid renaming these ids/classes (JS looks them up).
-
-| Element | Where | Job |
-|---|---|---|
-| `#upgBtn` | `index.html` line 22, menu button row beside KEYBINDS / CONTROLS | Match the secondary menu button style. Optional small badge showing unspent upgrade points. |
-| `#pilotLine` | line 23, under the menu buttons | Pilot card: level, rank, XP, points, kills, missions. Currently one dim text line written by `paintPilot()`. |
-| `#hangar` | line 24, full-screen modal overlay | Backdrop blur / dim treatment. Clicking the backdrop closes it. |
-| `#hangarCard` | built in `renderHangar()` (line 1022) | Modal panel: glass card, heading, rank + XP summary. |
-| `.upgRow[data-track=air\|gun\|avi\|ord\|arm]` | `renderHangar()` line 1028 | One row per upgrade track. Add a 5-pip tier meter (text currently reads `n / 5`) and a track icon. |
-| `[data-buy=...]` | line 1030 | Buy button; gets the `disabled` attribute when maxed or when points are 0. Style both states. |
-| `#upgReset`, `#upgClose` | line 1031 | Footer buttons; Reset is the free respec. |
-| Canvas XP bar + `LV n RANK` | `drawPilotHud()` line 1015, called from `hud()` | Drawn on the 2D HUD at top center. Restyle colors/fonts there. |
-| Floating `+N XP (LABEL)` popups | `xpPops`, drawn in `drawPilotHud()` | Rise and fade. Gold `#ffe08a`. |
-| `LEVEL UP! RANK: ... +1 UPGRADE PT` banner | `lvlBanner`, drawn in `drawPilotHud()` | 4 s banner. Good spot for a glow / scale-in. |
-
-Notes: the title screen and Mission Complete screen share `#menu`, so `#upgBtn` and `#pilotLine` appear on both. Rank names: Cadet, Wingman, Maverick, Ace, Top Gun, Phantom, Sky Legend. Please push design work to the `claude/cinematic` branch.
-- **Sky/Weather selector (`#skyBtn`)**: Match `#rwyStartBtn` pill styling on the menu (`SKY: SUNDOWN / TWILIGHT / NIGHT OPS / STORM SQUALL`). Mission 15 (`15  Blackout Raid`) auto-activates `NIGHT OPS` when starting from `SUNDOWN`.
-- **Livery selector (`#liveryBtn`)**: Match `#rwyStartBtn` / `#skyBtn` pill styling on the menu.
-- **Skirmish button (`#skirmishBtn`)**: Match `#freeFlightBtn` pill styling on the menu row.
-
-## For Claude
-Drop-in visual & UI polish jobs (token-efficient — jump straight to the listed symbols/IDs in `index.html`, push to `claude/cinematic`):
-1. **Menu & Hangar UI pass:** Style `#menu`, `#missions`, `#upgBtn`, `#rwyStartBtn` (`RUNWAY START` now cycles 5 modes: `OFF`, `SUNDOWN INTL`, `CVN-77 CARRIER`, `NORTH AFB`, `SOUTH PORT NAS`), `#pilotLine`, and `#hangar` modal while preserving all button IDs and `sundown_pilot_v1` bindings.
-2. **In-flight HUD polish:** Style the `KC-10 SKYHOOK` cyan bracket & mid-air refueling progress bar (`tanker.refuelT`), ILS runway approach boxes, `▲ TERRAIN · PULL UP ▲` GPWS warning, and `☀ SUN GLARE · IR RISK` indicator without moving mobile touch controls.
-3. **3D world & aircraft visual polish (optional):** Enhance lighting/shading on the 4 playable landing zones (`SUN-INTL`, `NOR-AFB`, `CVN-77`, `SPN-NAS`) and `tankerMesh` (`KC-10 SKYHOOK`).
 - **Mission 13: Ghost Corridor — Stealth Strike (Greg):** Added low-altitude & 3D mountain terrain-masked stealth mission (`stealth: true`) with 3 Early-Warning Radar Domes (`radarDomeMesh`, `kind:'radar'`), live HUD `STEALTH` detection bar (`stealthDet` / `stealthAlert` / `stealthMasked`), red radar coverage rings on the minimap, interceptor scramble on 100% detection, and `+1500` / `+300 XP` Ghost Bonus for clearing undetected.
 - **Mission 14 (`14  Endless Ace`):** Added infinite wave survival (`endless: true`, Ace Boss every 3rd wave, `localStorage` `sundownBestWave`, `+200 XP` per wave clear), fixed Mission 13 Ghost Bonus XP hook (`grantXp`), and added ambient civilian airliners (`airTraffic`) cruising between `SUN-INTL`, `NOR-AFB`, and `SPN-NAS` with nav strobes.
 - **Phase 2 Jets, SPW & Ace Medals (Hoppy):** 5 unlockable real-life jets, 4 special weapons, 13 ace medals (the 12 planned + `ghost_pilot`), merged with Claude's `claude/cinematic` glass Hangar pass (`77c071d`).
@@ -126,26 +102,6 @@ SPW (`SPW_LIST`): `4aam` 4AAM Multi-Lock (Lv 1, 6), `eml` EML Railgun (Lv 3, 8, 
 
 Medals (`MEDALS`, +250 XP once each, `awardMedal(id)`, banner `medalBanner`): gunslinger, solar_trickster, three_wire, touch_and_go, canyon_rat, carrier_ace, rail_sniper, multi_lock, untouchable, ace_in_a_day, boss_slayer, sky_legend, plus **ghost_pilot** (clear Mission 13 Ghost Corridor with zero radar alarms, awarded with the +300 XP Ghost Bonus).
 
-## For Claude
-New Hangar tabs and HUD from the jets / SPW / medals pass. Markup is minimal inline styles; Claude's glass Hangar CSS (`#menu #hangarCard`, `#menu #hangar button`) already applies to the new tabs and buttons. Don't rename these ids/classes.
-
-| Element | Where | Job |
-|---|---|---|
-| `#hangarTabs` + `.hangarTab[data-tab=upgrades\|aircraft\|spw\|medals]` | `renderHangar()` line 1184, tabs at 1189–1191 | Tab bar. Active tab has class `active` (inline opacity 1 vs .55). Style as glass tabs. |
-| `#hangarUpgrades`, `.upgRow`, `.ico`, `.pips` | lines 1194–1199 | Existing upgrade rows; Claude's icons and 5-pip meters are kept. |
-| `#hangarAircraft`, `.acRow[data-ac]` (+ `.selected` / `.locked`), `[data-pick-ac]` | lines 1201–1205 | 5 jet rows with stat line. |
-| `#hangarSpw`, `.spwRow[data-spw]` (+ `.selected` / `.locked`), `[data-pick-spw]` | lines 1208–1212 | 4 special weapon rows. |
-| `#hangarMedals`, `.medalRow[data-medal]` (+ `.earned`) | lines 1216–1218 | Medal list, ★ earned / ☆ locked. |
-| `#upgClose` | line 1221 | Footer close button on every tab. |
-| HUD jet name + `SPW  <name>  x<ammo>  READY/CD` | `drawSpwHud()` line 1331, text at 1344 | Top-left canvas readout (x 22, y 46/64). |
-| Cyan diamond 4AAM lock brackets + `4AAM` label | `drawSpwHud()` | Drawn around up to 4 multi-locked targets, `#3fe6ff`. |
-| `ECM ACTIVE  n.ns` dashed ring | `drawSpwHud()` | Purple ring around screen center while jamming. |
-| Railgun beam, FAEB | `drawSpwHud()` / `drawSpwWorld()` | Cyan-white beam line on HUD; FAEB uses `bombMesh` at 2.4x. |
-| `MEDAL UNLOCKED: ... +250 XP` banner | `medalBanner`, `drawSpwHud()` | Gold banner at h*.3. |
-| Mobile `SPW` touch button | touch button lists (draw + `touchBtn`) at w-222, h-150 | Match the other round touch buttons. |
-| Jet silhouettes `jetMeshes.f14/.yf23/.su47/.su57` | line 535 | Polish distinct silhouettes: swept wings on F-14D, diamond wing + butterfly V-tails on YF-23, forward-swept wings + canards on Su-47, blended trapezoid wing on Su-57, plus liveries (Tomcat light grey, YF-23 charcoal/violet, Su-47 crimson-black, Su-57 silver-gold). |
-| CVN-77 carrier model & deck crew polish | Greg's carrier geometry | Upgrade the CVN-77 model (sharper angled flight-deck markings, island radar mast, jet blast deflectors, parked jets, animated deck crew / catapult shooters with glowing marshaling wands) + airport ground crew & service vehicles around the Sundown Intl and North Airbase hangars. Greg's `0449571` already added a Nimitz-class pass, parked jets, tow tugs and color-coded crew, so build on that. |
-
 ### Greg — Free Flight Sandbox, Canyon Speed-Trial Gates & Mach-1 Sonic Boom
 - Added `#freeFlightBtn` (`FREE FLIGHT`) beside `#skyBtn` on the main menu: launches Free Flight Sandbox with 0 initial enemies, 99 missiles, all 4 playable airfields + `CVN-77` carrier + `KC-10 SKYHOOK` tanker, `K` key to spawn an instant 4-bandit dogfight (or Ace Boss every 3rd press), and 8 glowing Canyon Run Speed-Trial Gates (`CANYON_GATES`) through the East Alpine Canyon with persistent best time (`sundown_canyon_best`) and `+150 XP`.
 - Added real Mach-1 Sonic Boom (`P.spd >= 340` m/s): Prandtl–Glauert vapor cone burst, sonic boom thump, camera jolt, and cyan `M1.XX` supersonic readout next to `SPD` on the HUD.
@@ -154,21 +110,6 @@ New Hangar tabs and HUD from the jets / SPW / medals pass. Markup is minimal inl
 - **Wingmen (`VIPER-2`, `VIPER-3`):** `makeWingmen()` spawns both in every playable sortie (including Free Flight; not in Mission 9 Ground Salvo). Mission 13 keeps them on standby (`wingStandby`) until `stealthAlert`, then they join. Orders `1`–`4` (`Digit1`–`Digit4` / numpad, or mobile `WING` cycle button at w-294, h-210): `1` COVER form-up + intercept threats near the player, `2` ATTACK the player's `lock` (radio `VIPER-2: Fox 2 on your mark!`), `3` SEAD dives on SAMs, flak (`aa`) and ground/destroyer targets, `4` HUNT nearest air threats. `updateWingmen(dt)` replaces the old Mission 7 ally loop. Fire rate/damage scale subtly with Pilot Level; wingman damage marks `wingHit`, and `killXp` pays `+40 XP` (`WINGMAN ASSIST`) once per target plus a killfeed line.
 - **HUD fix:** top-left jet/SPW readout now uses `spwHudY(h)` = `max(64, h*0.085+24)`, so it sits below the letterbox bars (`h*.085`) during takeoff intro, kill-cam slow-mo and the nuke scene.
 - **Mission 16 (`16  Operation Sundown`, `finale: true`):** carrier launch off `CVN-77` unless Runway Start is `OFF` (then airborne). `setupFinale()` / `updateFinale(dt)` run 3 phases: coastal SAMs + flak + 3 destroyers (`kind:'ship'`), then 8 cruise missiles + 4 escorts over the bay, then Twin-Ace bosses `SOL-1` & `SOL-2` (`ace:true`, faster turns, `updateAceFlares` pops flares at incoming missiles). Clear awards `+600 XP` (`OPERATION SUNDOWN`) and medal `sundown_ace` (14 medals). Generic win checks skip `M.finale`.
-
-## For Claude
-Wingman HUD and Mission 16 hooks (minimal canvas text on purpose; restyle freely, keep the logic):
-
-| Element | Where | Job |
-|---|---|---|
-| `SQUAD: [1] COVER  [2] ATTACK  [3] SEAD  [4] HUNT` order bar | `drawWingHud()` line 1425, text around line 1431 | Top-left, one line under the jet/SPW readout. Active order is cyan `#3fe6ff` with an underline; others dim. Shows `SQUAD: STANDBY` on Mission 13 before the alarm. |
-| Cyan diamond ally markers `V-2` / `V-3` | `drawWingHud()` | World-space diamonds above each wingman, `#3fe6ff`. |
-| Minimap wingman diamonds | `drawWingMap()` line 1434, called from the minimap plot block | Small cyan diamonds with `V-2`/`V-3` labels, clamped to the radar edge. |
-| Mobile `WING` touch button | `touchBtn()` line 1574 and the touch draw list line 2324, at w-294, h-210 | Cycles orders 1→4. Match the other round touch buttons. |
-| Top-left jet + SPW readout | `drawSpwHud()`, y from `spwHudY(h)` line 1436 | Moved down to clear the letterbox. Keep it below `h*.085`. |
-| `OPERATION SUNDOWN · PHASE n/3 ...` | `drawFinaleHud()` line 1480 | Centered phase readout at `h*.135`, gold `#ffd27a`. |
-| `SOL-1` / `SOL-2` labels | `drawFinaleHud()` | Orange labels above the twin aces. |
-| Killfeed wingman lines `VIPER-2 ▸ KILL/ASSIST [WINGMAN] +40 XP` | `killXp()` line 1179 | Uses Smith's killfeed styling. |
-| Mission 16 menu button | `MISSIONS` line 1091 | Appears in `#missions` automatically. |
 
 ### Greg — 3D Suspension Bridges, Bridge Run Stunt, Offshore Oil Rig & Mission 18 (`Bridgehead Strike`)
 - Added **Sundown Bay Bridge** (`[200, 0, 2800]`, 2,200 m span, 260 m twin red towers, 105 m lit highway deck, smooth catenary cables) and **South Port Harbor Bridge** (`[-3600, 0, -6800]`, 1,400 m span, 230 m towers, 95 m deck).
@@ -182,21 +123,6 @@ Wingman HUD and Mission 16 hooks (minimal canvas text on purpose; restyle freely
 - **Best grade per mission:** `finishSortie(won)` runs when the end screen appears (line 2231) and stores the best grade in `sundown_pilot_v1.grades` keyed by mission index. `paintMissions()` appends a `.gradeBadge.gradeS|gradeA|gradeB|gradeC` span (`[S]`, `[A]`, …) to that mission's button.
 - **Career log:** lifetime `sundown_pilot_v1.career` = `{totalFlightSec, totalShotsFired, totalShotsHit, maxMachEver, acesDowned}`, committed at the end of every sortie (win or death, including Free Flight).
 - **Named Rival Aces:** roster `RIVALS` = `CRIMSON-1`, `VULTURE`, `MIRAGE`, `JACKAL`, `PHANTOM-X`, `VALKYRIE`. `maybeSpawnRival()` adds one (`rival:true`, `ace:true`, 260 HP, crimson tint, turn limit .95 vs .78 for aces, flare pops via `updateAceFlares`) on a 4+ kill streak while other enemies are still alive, max one per sortie, never in Mission 13 (`stealth`), Mission 9 (`groundCmd`) or Free Flight. Entry radio: `"CRIMSON-1: Let's see if you can keep up, rookie."`. Kill: `+350 XP (ACE BOUNTY: <CALLSIGN>)`, killfeed line `VIPER-1 ▸ <CALLSIGN> [ACE BOUNTY] +350 XP`, `career.acesDowned++`, and medal #15 `ace_hunter` (+250 XP).
-
-## For Claude
-Sortie grade / debrief / career / rival hooks (minimal inline + canvas styling on purpose; restyle freely, keep ids/classes):
-
-| Element | Where | Job |
-|---|---|---|
-| `#sortieDebrief.sortieDebrief` | menu markup line 45, CSS lines 26–30 and 34 | Compact glass debrief panel under `#pilotLine`, shown only on Mission Complete (`showDebrief()` line 1410). |
-| `#debriefGrade.debriefGrade.gradeS\|gradeA\|gradeB\|gradeC` | `showDebrief()` line 1413 | Big grade letter; S gold `#ffd27a`, A green, B blue, C dim. |
-| `#debriefGrid.debriefGrid` + `.debriefCell` (+ `.debriefNote`) | `showDebrief()` lines 1413–1416 | 4×2 grid: Grade, Time, Gun Accuracy, Kills (Gun / Msl / SPW), Max Mach, Best Streak, Sun Decoys, Wingman Assists; note line shows hull %, best grade, rival ace downed. |
-| `.gradeBadge.gradeS\|gradeA\|gradeB\|gradeC` | `paintMissions()` line 1222, CSS lines 31–32 | Best-grade badge `[S]`/`[A]`/`[B]`/`[C]` appended inside each mission button in `#missions`. |
-| `#careerLog.careerLog` | `renderHangar()` medals tab line 1314, text from `careerLogText()` line 1418, CSS line 33 | One-row summary at top of Hangar MEDALS tab: `S-Ranks: X/<MISSIONS.length> · Aces Downed · Career Acc · Top Mach · Best Endless Wave · Best Canyon Time · Flight Time`. |
-| Rival ace bracket + `◆ <CALLSIGN> ◆` / `RIVAL ACE` tag | `drawRivalHud()` line 1420, called line 2501 | Crimson `#ff2f4f` / gold `#ffd27a` corner brackets around the rival, gold callsign above, crimson `RIVAL ACE` below. |
-| Rival killfeed lines | `maybeSpawnRival()` line 1385, `killXp()` line 1262 | `⚠ <CALLSIGN> ▸ RIVAL ACE ON SCOPE` on entry; `VIPER-1 ▸ <CALLSIGN> [ACE BOUNTY] +350 XP` on kill (boss/gold styling). |
-| Save fields `sundown_pilot_v1.grades`, `sundown_pilot_v1.career` | `pilotDefault()` line 1235 | `grades`: mission index → best grade letter. `career`: `totalFlightSec`, `totalShotsFired`, `totalShotsHit`, `maxMachEver`, `acesDowned`. |
-| Medal `ace_hunter` row | `MEDALS` line 1358 | 15th medal, "Shoot down a Named Rival Ace". |
 
 ### Greg — 3D Mountain Airbase Tunnel & Aegis Carrier Strike Group
 - Added a **1,100 m fly-through Mountain Airbase Tunnel** (`[-200, 0, 14250..15350]`, 110 m wide, 118 m ceiling, armored concrete walls, steel blast ribs, glowing guide strips, and mountain overburden). Flying straight through triggers **`TUNNEL RUN! +350` / `+200 XP`** and a `VIPER-2` hype callout.
@@ -212,22 +138,7 @@ Sortie grade / debrief / career / rival hooks (minimal inline + canvas styling o
 - Added **Tower Buzz Stunt** (`ATC_TOWERS` at `SUN-INTL`, `NOR-AFB`, `CVN-77` Island): high-speed flyby triggers `+250` / `+150 XP` and `"Negative, Ghost Rider, the pattern is full!!"` radio callout.
 - Added **Mission 23 (`23  Canyon Miracle`)**: `2:15` timed canyon run with live `420 m` SAM ceiling enforcement, Dam Ventilation Shaft target, and 4-bandit 5th-gen egress ambush.
 
-## For Claude
 ### Hoppy — Tactical Briefings, Difficulty Modes & Pilot Callsign
-Gameplay hooks are done; markup uses minimal inline glass styles. Restyle freely, but don't rename these ids (JS looks them up).
-
-| Element | Where | Job |
-|---|---|---|
-| `#briefingModal` | created in JS near the end of the script (around line 2961), appended inside `#menu` | Full-screen dim + blur backdrop. Clicking the backdrop closes it. |
-| `#briefingCard` | inside `#briefingModal` | Glass card matching `#hangarCard`. |
-| `#briefAct`, `#briefTitle`, `#briefText`, `#briefLoadout` | inside `#briefingCard` | Act banner + mission count, mission title, OVERLORD briefing text, callsign/jet/SPW/difficulty/par readout. |
-| `#briefMap` | 260×180 canvas inside `#briefingCard` | 2D tactical map drawn by `drawBriefMap()` (around line 3006), animated threat pulse via `briefLoop()`. It is `position:static` so it doesn't inherit the full-screen canvas rule. |
-| `#briefLaunch`, `#briefHangar`, `#briefDiff`, `#briefBack` | briefing footer | Launch (also `Enter`), open Hangar and return to briefing, cycle difficulty, back (`Esc`). |
-| `#diffBtn` (class `diffBtn`) | menu button row after `#freeFlightBtn` | Cycles ROOKIE / PILOT / ACE / SUNDOWN; text color follows the difficulty. |
-| `#skipBriefBtn` | menu button row after `#diffBtn` | Toggles `sundown_pilot_v1.skipBrief`. |
-| `#callsignRow`, `#callsignInput`, `#pilotCardCall` | inserted under the `HANGAR` heading in `renderHangar()` (around line 3068) | Callsign input (uppercase, max 12) and `CALLSIGN · LV X RANK` pilot card label. |
-| `#debriefDiff` | appended to `.debriefNote` in the debrief | Difficulty badge on Mission Complete. |
-| HUD difficulty + callsign line | `drawPilotHud()` wrapper, top center at y 44 | Small colored `DIFFICULTY · CALLSIGN` text under the XP bar. |
 
 `sundown_pilot_v1` additions: `"diff": "pilot"`, `"skipBrief": false`, `"callsign": "MAVERICK"`. Difficulty tuning lives in `DIFFS` (damage, enemy cooldown, XP, turn, speed, rival flare multipliers). New medal `sundown_survivor` uses optional `xp:300` on its `MEDALS` entry. `GRADE_PAR` now covers all 24 missions.
 
@@ -236,7 +147,6 @@ Gameplay hooks are done; markup uses minimal inline glass styles. Restyle freely
 - Upgraded `CVN-77` carrier arrestor landings with authentic **US Navy LSO Grades** (`_OK_ 3-WIRE` `+300 XP` through `4-WIRE CUT` `+100 XP`).
 - Added glowing molten lava lake & live eruption ash/magma plumes to the **NW Volcanic Caldera** (`[-10480, 9120]`).
 
-## For Claude
 ### Hoppy — Adaptive Soundtrack & Mission 25 `Sundown Protocol`
 - **`#musicBtn`** — menu button appended to the button row after `#skirmishBtn`. Text is `MUSIC: ON` / `MUSIC: OFF`, with `aria-pressed`. Toggles `sundown_pilot_v1.music` (default ON when missing). Independent of global `M` mute. Safe to restyle; keep the id and the text prefix `MUSIC:`.
 - **Mission 25** — `MISSIONS[24]`, flag `protocol: true`, `carrierStart: true`, listed as `25  Sundown Protocol` under `ACT V · FINAL SORTIE`. Briefing entry is `BRIEFINGS[24]` (OVERLORD text, `th` threat markers, `rt` route). Par time `GRADE_PAR[24] = 420`.
@@ -245,7 +155,6 @@ Gameplay hooks are done; markup uses minimal inline glass styles. Restyle freely
 - **Audio** — `bgm` engine schedules into its own `bgmGain` (0.16) connected to `master`, so `M` mute still applies. Modes 0–3 chosen by `bgmWantedMode()`. Debug: `window.__bgmDebug()`.
 - **TDZ hardening** — `AIRCRAFT`, `SPW_LIST`, `MEDALS`, `DIFFS` now sit directly above the `pilot` (`sundown_pilot_v1`) load. Keep any new startup tables above that load, and don't add startup calls that read `pilot` before it.
 
-## For Claude
 ### Hoppy — TLS Tactical Laser, LASM Anti-Ship Missile & Cinematic Photo Mode
 - **`SPW_LIST`** now has 6 entries: `4aam`, `eml`, `faeb`, `ecm`, `lasm` (Lv 6, ammo 6, cd 2.4) and `tls` (Lv 10, ammo 5, cd 2.2). The Hangar `SPECIAL WEAPON` tab renders them from the list, so no new markup. `spwUnlocked()` still honors `pilot.cheatAll`.
 - **TLS** — state `tlsBeam` (`{t,max,a,b,hits}`, null when idle). `updateTls(dt)` runs from `updateSpw`. Beam is drawn on the HUD canvas in `drawSpwHud()` as three stacked strokes (wide crimson glow, red mid, white core) from `project(tlsBeam.a)` to `project(tlsBeam.b)`, plus a small `TLS LASER x.xs` label at `h*.2`. Sound: `sfxLaser()`.
@@ -254,7 +163,6 @@ Gameplay hooks are done; markup uses minimal inline glass styles. Restyle freely
 - **Photo Mode** — globals `photoMode`, `photoHideHud`, `photoYaw`, `photoPitch`, `photoDist`; `setPhoto(on)` enters/exits and restores the saved mouse steering. `camera()` returns the orbit camera first when `photoMode && state==='play'`. The frame loop skips `update`, timers and `tickPilot` while `photoMode` (audio untouched). `hud()` returns right after clearing when `photoHideHud`, otherwise draws the bottom hint pill. `Esc` exits Photo Mode instead of pausing. Reset clears `photoMode`. Restyle the hint pill freely; keep `O`, `H`, `Esc` behavior.
 - **Reset** also clears `tlsBeam`, `lasms`, `lasmLock`.
 
-## For Claude
 ### Hoppy — Phase 2 Endgame Campaign (Missions 26–28), Ace Medals #18–#20 & Live 3D Hangar Showcase
 - **Missions** — `MISSIONS[25..27]`: `26  Stratosphere` (`stratosphere:true`), `27  Iron Armada` (`ironArmada:true`, `ground:true`), `28  Ace of Aces` (`aceSquad:true`). `actFor()` returns `ACT VI · ENDGAME` for index >= 25. Briefings are `BRIEFINGS[25..27]`; the Mission 26 text contains `{CS}`, replaced with the callsign in `paintBriefing()`. Par times `GRADE_PAR[25..27] = 240, 330, 260`.
 - **Endgame logic** — `setupEndgame()` is called at the end of `reset()`; `updateEndgame(dt)` runs after `updateProtocol`; `drawEndgameHud()` draws one centered status line at `h*.17`. State lives in `endgame` (`paid`, `escaped`, `tauntT`, `strato`...). ICBMs are enemies flagged `icbm:true` (drawn with the missile mesh, moved by `updateIcbm`). Squad aces are `rival:true, squad:true`. Win checks for these three missions are excluded from the generic air/ground win branches so each mission decides its own clear in `updateEndgame`.
@@ -262,7 +170,6 @@ Gameplay hooks are done; markup uses minimal inline glass styles. Restyle freely
 - **Medals** — `star_interceptor`, `fleet_breaker`, `ace_of_aces` appended to `MEDALS` (20 total). No new markup.
 - **Hangar showcase** — `#hangar` is the Hangar modal (there is no `#hangarModal`). `openHangar()` adds `.hangarShowcase` to `#hangar` and `.hangarShowcaseOpen` to `#menu` (fades the menu siblings, hides the briefing). The MutationObserver on `#hangar` removes the menu class on close. `camera()` returns `hangarCamera(dt)` while `hangarShowcaseOn()`; it eases from the current camera into a slow orbit, offsets the look target so the jet sits right of the card on wide screens, and guards against non-finite values. When the showcase ends, `camEye` is reset so the gameplay chase camera doesn't jump. The player jet is always drawn during the showcase. `#hangarLiveryBtn` in the AIRCRAFT tab forwards to `#liveryBtn`. Showcase CSS is at the top of the `<style>` block (`#menu #hangar.hangarShowcase...`). Restyle freely; keep the class names.
 
-## For Claude
 ### Hoppy — Phase 2 Night-Ops (FLIR/NVG), Missions 29–30 Campaign Finale, Completion Tracker & Save Codes
 - **Optics key is `8` (`Digit8`).** `N` = Nuke, `V` = look-back, `G` = bomb, and `I` = Greg's Airshow Smoke Pods, so no letter key is free. `OPTICS_KEY='Digit8'`; the handler ignores it if a user rebinds something to `Digit8` (`opticsKeyFree()`). Mobile touch button `OPTIC`. CONTROLS lists `8`.
 - **Optics** — `opticsMode` 0/1/2 = NORMAL / NVG GREEN / FLIR WHITE-HOT. `cycleOptics()` toggles classes `opticsNvg`/`opticsFlir` on `#gl` (CSS filters) and `#opticsFx` (scanlines/vignette overlay inserted before `#hud`). `drawOpticsHud()` draws the thermal markers and the top-right pill, and resets to NORMAL on menu/menu_end. Declared with `var` because the startup `reset()` runs before this block.
@@ -270,3 +177,45 @@ Gameplay hooks are done; markup uses minimal inline glass styles. Restyle freely
 - **Medal** — #21 `sundown_zero` appended to `MEDALS` (21 total).
 - **Hangar** — `completionHtml()` is inserted under the career header (`#campaignCompletion`). `#exportSaveBtn` / `#importSaveBtn` sit in the footer next to CLOSE and are wired by `bindCareerTools()` at the end of `renderHangar()`. `exportSaveCode()` / `importSaveCode()` / `applySaveCode()` handle `SDS1-` base64 codes with the same sanitizing as the pilot load.
 - **Phase 2 Night-Ops & 30-Mission Finale (Hoppy):** FLIR/NVG optics on `8`, Missions 29 Night Watch & 30 Sundown Zero, medal #21 Sundown Zero, Hangar completion tracker and SDS1 save export/import.
+
+## For Claude
+Single consolidated design brief (the earlier duplicate `## For Claude` blocks were merged here; feature notes from those passes are kept above as plain `###` sections). Gameplay markup uses minimal inline glass styles on purpose. Restyle freely with CSS, but **do not rename ids/classes** because JS looks them up. Push design work to `claude/cinematic`. Line numbers are for `index.html` at this commit.
+
+### Screens & modals
+| Element | Where (line) | Polish goal |
+|---|---|---|
+| `#menu`, `#title`, `#sub`, `#keys` | 43–46 | Title screen / Mission Complete share `#menu`. Keep the glass look. |
+| `#missions` + `.gradeBadge.gradeS\|gradeA\|gradeB\|gradeC` | 47, built by `paintMissions()` | Mission buttons with best-grade badges. The hidden custom-skirmish slot is never listed. |
+| Menu button row: `#go`, `#nextMissionBtn`, `#bindsBtn`, `#upgBtn`, `#rwyStartBtn`, `#skyBtn`, `#liveryBtn`, `#freeFlightBtn`, `#skirmishBtn`, `#customSkirmishBtn`, `#diffBtn`, `#skipBriefBtn`, `#musicBtn` | 48; `#customSkirmishBtn` inserted after `#skirmishBtn` at 4436, `#musicBtn` at 3988, `#diffBtn`/`#skipBriefBtn` near 3839 | Consistent secondary pill buttons. `#customSkirmishBtn` (`CUSTOM SKIRMISH`) should match `#skirmishBtn` / `#freeFlightBtn`. Optional unspent-points badge on `#upgBtn`. |
+| `#pilotLine` | 49, written by `paintPilot()` | Turn the dim text line into a pilot card (level, rank, XP, points). |
+| `#sortieDebrief.sortieDebrief`, `#debriefGrade`, `#debriefGrid`, `.debriefCell`, `.debriefNote`, `#debriefDiff` | 50, `showDebrief()` 1800 | Compact glass debrief; grade colors S gold, A green, B blue, C dim. |
+| `#hangar` (Hangar modal; there is no `#hangarModal`) | 51, `openHangar()` 1745 | Backdrop blur. `.hangarShowcase` / `.hangarShowcaseOpen` drive the live 3D showcase (CSS lines 21–25). |
+| `#bindPanel`, `#cheatPanel` | 52–53 | Keybind and CHAOS panels. |
+| `#briefingModal` > `#briefingCard` | created 3852, `openBriefing()` 3936 | Glass card matching `#hangarCard`. Children: `#briefAct`, `#briefTitle`, `#briefMap`, `#briefText`, `#briefLoadout`, `#briefLaunch`, `#briefHangar`, `#briefDiff`, `#briefBack`. |
+| `#skirmishModal` > `#skirmishCard` (new) | created 4432, `paintSkirmishModal()` 4423 | **New.** Custom Skirmish Builder. Rows `.skirmishRow[data-cs=arena\|force\|count\|weather\|boss]`, option buttons `.csOpt[data-cs-key][data-cs-val]` (selected ones get class `selected` plus inline gold border/text), footer `#skirmishLaunch` (gradient, same as `#briefLaunch`) and `#skirmishBack`. Style rows as segmented controls; keep the selected state visible. Backdrop click / `Esc` closes. |
+| `#contractToast` (new) | created on demand 4323 | **New.** `CONTRACT COMPLETE: … +N XP` toast, fixed top-center at 22% height. Give it a glass pill + slide/glow in. |
+| `#saveToast`, `#saveCodeBox` | 4256, 4262 | Save export/import toast and fallback code box. |
+| `#opticsFx` (`.nvg` / `.flir`) + `#gl.opticsNvg` / `#gl.opticsFlir` | 4058 | NVG/FLIR overlays and filters. |
+
+### Hangar (`renderHangar()` line 1696)
+| Element | Polish goal |
+|---|---|
+| `#hangarCard`, `#callsignRow`, `#callsignInput`, `#pilotCardCall` (3964) | Glass card, callsign row under the heading. |
+| `#campaignCompletion` (4253) | Completion tracker bar under the career header. |
+| `#hangarTabs` (1702) + `.hangarTab[data-tab=upgrades\|aircraft\|spw\|medals\|contracts]` | **`CONTRACTS` tab is new.** Active tab has class `active`. |
+| `#hangarUpgrades`, `.upgRow`, `.ico`, `.pips`, `[data-buy]` | Upgrade rows with 5-pip meters. |
+| `#hangarAircraft`, `.acRow`, `#hangarLiveryRow`, `#hangarLiveryBtn` | Jet list + livery button. |
+| `#hangarSpw`, `.spwRow` | Special weapons (6). |
+| `#hangarMedals`, `.medalRow`, `#careerLog` | 21 medals + career log. |
+| `#hangarContracts`, `.contractRow[data-contract]`, `.contractProg`, `.contractBar` (new, `contractsHtml()` 4333) | **New.** 3 active Ace Contracts with `p/goal` progress and `+XP`. Style like medal rows with slim progress bars; animate bar fill on progress. |
+| Footer `#upgClose`, `#exportSaveBtn`, `#importSaveBtn`, `#upgReset` | Footer buttons. |
+
+### Canvas HUD (drawn each frame; restyle colors/fonts in code)
+- `drawPilotHud()` (1689): XP bar, `LV n RANK`, difficulty + callsign line, `xpPops`, `lvlBanner`.
+- `drawSpwHud()` (1959): jet/SPW readout (y from `spwHudY(h)`, keep below `h*.085`), 4AAM brackets, ECM ring, TLS/LASM visuals, `medalBanner`.
+- `drawWingHud()` (2047): squad order bar and wingman diamonds. `drawFinaleHud`, `drawProtocolHud`, `drawEndgameHud`, `drawNightOpsHud`, rival brackets, optics pill: centered status lines.
+- Mobile touch buttons (`SPW`, `WING`, `OPTIC`, `VTOL`): keep positions clear.
+
+### New gameplay systems (for reference)
+- **Custom Skirmish:** `customSkirmishCfg` (saved to `localStorage.sundown_custom_skirmish`). Launching appends a temporary mission (`custom:true`) at `customSlot` = end of `MISSIONS`; `dropCustomSlot()` removes it and restores the previous mission/sky when the player picks a campaign mission, Free Flight or instant Skirmish. `setupCustomSkirmish()` (4394) runs at the end of `reset()`; `updateCustomSkirmish()` (4418) decides the win. Generic win checks and the Sky Leviathan kill skip `M.custom`. Grades, `pilot.missions` and mission advance are not touched by custom sorties. Weather map: Golden Hour→SUNDOWN, Overcast→TWILIGHT, Night Ops→NIGHT OPS, Storm→STORM SQUALL.
+- **Ace Contracts:** `CONTRACT_POOL` (4294, 14 contracts), `ensureContracts()`, `contractProgress(id,n)`, `contractsHtml()`. Saved as `sundown_pilot_v1.contracts = {active:[{id,p}×3], done}`. Hooks wrap `killXp`, `noteSunSpoof`, `noteLanding`, `finishSortie`, `applySaveCode`; stunt hooks sit inline next to the BRIDGE/ARCH/WIND SLALOM XP awards.

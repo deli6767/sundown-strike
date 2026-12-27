@@ -2245,7 +2245,7 @@ function hangarCamera(dt){const hc=hangarCam;hc.t+=dt;hc.ang+=dt*.22;
  const k=1-Math.exp(-dt*3.2);hc.eye=hc.eye.map((v,i)=>mix(v,tgtEye[i],k));hc.look=hc.look.map((v,i)=>mix(v,tgtLook[i],k));
  if(!hc.eye.every(Number.isFinite)||!hc.look.every(Number.isFinite)){hc.eye=tgtEye.slice();hc.look=tgtLook.slice()}
  const eye=hc.eye,look=hc.look,f=norm(sub(look,eye)),r=norm(cross(f,[0,1,0])),u=cross(r,f);cam={eye,look};return{eye,f,r,u,fov:.82}}
-function reset(){const M0=MISSIONS[mission];const spawnAp=M0.stratosphere?null:M0.finale?(rwyMode===0?null:AIRPORTS[2]):M0.carrierStart?AIRPORTS[2]:(rwyMode===2?AIRPORTS[2]:(rwyMode===1||rwyStart?AIRPORTS[0]:null));
+function reset(){const M0=MISSIONS[mission];const spawnAp=(M0.stratosphere||M0.custom)?null:M0.finale?(rwyMode===0?null:AIRPORTS[2]):M0.carrierStart?AIRPORTS[2]:(rwyMode===2?AIRPORTS[2]:(rwyMode===1||rwyStart?AIRPORTS[0]:null));
  if(spawnAp&&!M0.groundCmd){const zOff=spawnAp.carrier?-145:-1050;P={pos:[spawnAp.x,spawnAp.y+3.2,spawnAp.z+zOff],h:spawnAp.h,p:0,roll:0,spd:0,thr:.12,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=spawnAp;}
  else if(M0.canyon){P={pos:[6200,660,4800],h:1.45,p:-.04,roll:0,spd:320,thr:.72,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
  else if(M0.finale){P={pos:[4800,760,-900],h:0.62,p:0,roll:0,spd:320,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
@@ -2619,7 +2619,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   // Offshore Wind Farm Slalom Stunt (WIND SLALOM!)
   if(state==='play'&&!onRunway&&windCd<=0&&P.spd>=220){
    if(P.pos[0]>1620&&P.pos[0]<1980&&P.pos[2]>-4350&&P.pos[2]<-1650&&P.pos[1]>46&&P.pos[1]<185){
-    windCd=10;shake=Math.max(shake,.4);addScore(300);if(typeof grantXp==='function')grantXp(180,'WIND SLALOM');
+    windCd=10;shake=Math.max(shake,.4);addScore(300);if(typeof grantXp==='function')grantXp(180,'WIND SLALOM');contractProgress('stunt1',1);
     beep(1420,.14);say('WIND SLALOM! Threaded the Offshore Wind Farm (+300)',2.8);
     radio('VIPER-2: Crazy flying through those spinning rotors, '+pilotCallsign()+'! You clipped the wake!');
    }
@@ -2627,7 +2627,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   // Devil's Arch Sea-Arch Fly-Through Stunt (ARCH RUN!)
   if(state==='play'&&!onRunway&&archCd<=0){
    if(Math.abs(P.pos[0]-DEVILS_ARCH.x)<DEVILS_ARCH.halfSpan&&Math.abs(P.pos[2]-DEVILS_ARCH.z)<58&&P.pos[1]>46&&P.pos[1]<DEVILS_ARCH.topY){
-    archCd=8;shake=Math.max(shake,.35);addScore(250);if(typeof grantXp==='function')grantXp(150,'ARCH RUN');
+    archCd=8;shake=Math.max(shake,.35);addScore(250);if(typeof grantXp==='function')grantXp(150,'ARCH RUN');contractProgress('stunt1',1);
     beep(1320,.14);say("ARCH RUN! Threaded Devil's Arch (+250)",2.8);
     radio("VIPER-2: Clean thread through Devil's Arch, Lead! Barely cleared the basalt!");
    }
@@ -2791,7 +2791,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   if(state==='play'&&!onRunway&&bridgeCd<=0){
    for(const br of BRIDGES){
     if(Math.abs(P.pos[0]-br.x)<br.halfSpan&&Math.abs(P.pos[2]-br.z)<26&&P.pos[1]>5&&P.pos[1]<br.deckY-4){
-     bridgeCd=6;addScore(200);if(typeof grantXp==='function')grantXp(120,'BRIDGE RUN');
+     bridgeCd=6;addScore(200);if(typeof grantXp==='function')grantXp(120,'BRIDGE RUN');contractProgress('stunt1',1);
      beep(1320,.14);say('BRIDGE RUN! Threaded '+br.name+' (+200)',2.8);
      radio('VIPER-2: Whoa — Lead just threaded right under '+br.name+'!');
     }
@@ -2911,9 +2911,10 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   }
   if(!enemies.some(e=>e.levCore&&e.hp>0)){
    for(let k=0;k<24;k++)part(add(lev.pos,[rnd(-55,55),rnd(-12,12),rnd(-28,28)]),[rnd(-40,40),rnd(10,55),rnd(-40,40)],14,2.2,45,[1,.55,.15],true,.95);
-   boom(1.8,70,1.6);shake=2.4;lev=null;enemies=[];
+   boom(1.8,70,1.6);shake=2.4;lev=null;if(MISSIONS[mission].custom)enemies=enemies.filter(q=>!q.levPart&&!q.levCore);else enemies=[];
    grantXp(750,'SKY LEVIATHAN SLAIN');addScore(6000);
    if(MISSIONS[mission].protocol){protocolPhase3();}
+   else if(MISSIONS[mission].custom){say('SKY LEVIATHAN DESTROYED! (+6000)',3.5);radio('AWACS: Splash one Sky Leviathan!')}
    else{state='won';endT=0;cine=true;say('SKY LEVIATHAN DESTROYED! (+6000)',4);
    radio('AWACS: Splash one Sky Leviathan! The entire sky belongs to Viper-1!');}
   }
@@ -3175,7 +3176,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
  missiles=missiles.filter(m=>m.life>0&&(m.foe||!m.tgt||m.tgt.hp>0));
  for(const g of grounds)if(g.hp<=0&&!g.counted){g.counted=true;const isSub=g.kind==='sub';explode(add(g.pos,[0,isSub?18:6,0]),isSub?3.2:(g.kind==='sam'?1.4:2.2));addScore(isSub?1500:(g.kind==='sam'?700:900));if(isSub){if(typeof grantXp==='function')grantXp(350,'TYPHOON SSBN SUNK');say('TYPHOON-CLASS SSBN SUNK! (+1500)',3.8);radio('AWACS: Direct hit! The Typhoon ballistic sub is going down — sea lanes are clear!')}else killXp(g,'ground');if(lock===g)lock=null;
   const left=groundLeft();say(left?`Target destroyed. ${left} left.`:(enemies.length?'Harbor targets down. Finish the escorts.':'Harbor cleared.'),3);
-  if(!left&&!enemies.length&&state==='play'&&!MISSIONS[mission].finale&&!MISSIONS[mission].ironArmada&&!MISSIONS[mission].sundownZero&&!MISSIONS[mission].nightWatch){state='won';endT=0;cine=true;addScore(2500)}}
+  if(!left&&!enemies.length&&state==='play'&&!MISSIONS[mission].custom&&!MISSIONS[mission].finale&&!MISSIONS[mission].ironArmada&&!MISSIONS[mission].sundownZero&&!MISSIONS[mission].nightWatch){state='won';endT=0;cine=true;addScore(2500)}}
  for(const e of enemies.slice())if(e.hp<=0){explode(e.pos,1.6);enemies.splice(enemies.indexOf(e),1);if(lock===e)lock=null;addScore(500);killXp(e,'jet');slowT=e.boss?1.6:.7;popT=1.6;radio(pick(['WINGMAN: Good kill! Good kill!','WINGMAN: Splash! That one is swimming home.','TOWER: Confirmed. Nice shooting, lead.','WINGMAN: Okay, now you are just showing off.']));
   const M=MISSIONS[mission];
   if(!enemies.length&&M.endless){
@@ -3187,10 +3188,10 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    radio(wave%3===0?'AWACS: Wave '+wave+' inbound — ACE BOSS on scope!':'AWACS: Wave '+wave+' inbound. Resupplied +6 missiles, +20 hull.');
    say('WAVE '+wave+(wave%3===0?' — ACE BOSS INBOUND!':'')+' · BEST: '+bestWave,4);
   }else if(!enemies.length&&wave<M.waves){wave++;enemies=spawnWave(M.count,wave);P.ammo+=6;say('Wave '+wave+'. More bandits inbound. +6 missiles resupplied.',3.5)}
-  else if(!enemies.length&&!M.nuke&&M.ground&&!M.finale&&!M.ironArmada&&!M.tunnelStrike&&!M.canyonMiracle&&!M.sundownZero&&!M.nightWatch){if(!groundLeft()){state='won';endT=0;cine=true;if(M.stealth&&!stealthAlert){addScore(4000);if(typeof grantXp==='function')grantXp(300,'GHOST BONUS');awardMedal('ghost_pilot');say('GHOST STRIKE! All radars down — ZERO alarms! (+1500)',4);radio('AWACS: Flawless stealth run, Lead! They never even saw you.')}else{addScore(2500);say(M.stealth?'Radar network destroyed.':'Harbor cleared.',3)}}else say(M.stealth?`${groundLeft()} radar domes left. Stay low!`:`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
+  else if(!enemies.length&&!M.nuke&&M.ground&&!M.custom&&!M.finale&&!M.ironArmada&&!M.tunnelStrike&&!M.canyonMiracle&&!M.sundownZero&&!M.nightWatch){if(!groundLeft()){state='won';endT=0;cine=true;if(M.stealth&&!stealthAlert){addScore(4000);if(typeof grantXp==='function')grantXp(300,'GHOST BONUS');awardMedal('ghost_pilot');say('GHOST STRIKE! All radars down — ZERO alarms! (+1500)',4);radio('AWACS: Flawless stealth run, Lead! They never even saw you.')}else{addScore(2500);say(M.stealth?'Radar network destroyed.':'Harbor cleared.',3)}}else say(M.stealth?`${groundLeft()} radar domes left. Stay low!`:`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
   else if(!enemies.length&&M.strike&&wave>=M.waves){say('Interceptors down. Watch the strike land.',3)}
   else if(!enemies.length&&M.salvo){say(cruise.filter(c=>c.hp>0).length||salvoLeft?'Escorts down. Keep killing the cruise missiles.':'Sky and salvo cleared.',3)}
-  else if(!freeFlight&&!M.finale&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.ironArmada&&!M.nightWatch&&!M.sundownZero&&!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
+  else if(!freeFlight&&!M.custom&&!M.finale&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.ironArmada&&!M.nightWatch&&!M.sundownZero&&!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
   else if(!(MISSIONS[mission].stratosphere&&endgame.escaped)){sfxSplash();say(enemies.length?`Splash one. ${enemies.length} to go.`:M.finale?(finalePhase===3?'Twin aces down.':'Sky clear for now. Watch for the next phase.'):'Sky is clear. Fly to the fortress and press N inside 5 km.',enemies.length?2.5:6)}}
  tickSortie(dt);
  comboT-=dt;if(comboT<=0)combo=0;
@@ -4287,6 +4288,168 @@ function bindCareerTools(){const box=document.getElementById('hangar');if(!box)r
  if(ex)ex.onclick=ev=>{ev.stopPropagation();exportSaveCode()};
  if(im)im.onclick=ev=>{ev.stopPropagation();importSaveCode()}}
 
+
+// ---------- Hoppy: Phase 2 Infinite Replayability — Custom Skirmish Builder & Live Ace Contracts ----------
+// ===== Live Ace Contracts =====
+const CONTRACT_POOL=[
+ {id:'gun3',name:'Score 3 gun kills',goal:3,xp:250},
+ {id:'spw2',name:'Score 2 special weapon kills',goal:2,xp:300},
+ {id:'msl4',name:'Score 4 missile kills',goal:4,xp:280},
+ {id:'ground2',name:'Destroy 2 ground or naval targets',goal:2,xp:280},
+ {id:'sun1',name:'Spoof an enemy missile into the sun',goal:1,xp:350},
+ {id:'wire1',name:'Catch an arrestor wire on CVN-77',goal:1,xp:300},
+ {id:'stunt1',name:'Complete a Bridge Run, Arch Run or Wind Slalom',goal:1,xp:300},
+ {id:'streak4',name:'Score a 4+ kill streak',goal:1,xp:320},
+ {id:'hull85',name:'Clear any sortie with 85%+ hull',goal:1,xp:350},
+ {id:'optics1',name:'Score a kill with FLIR/NVG optics active',goal:1,xp:300},
+ {id:'bomber1',name:'Destroy a bomber or cruise missile',goal:1,xp:280},
+ {id:'wing1',name:'Get a wingman assist',goal:1,xp:250},
+ {id:'rival1',name:'Shoot down a Named Rival Ace',goal:1,xp:400},
+ {id:'boss1',name:'Destroy a boss aircraft',goal:1,xp:400}];
+function contractDef(id){return CONTRACT_POOL.find(c=>c.id===id)}
+function rollContract(exclude){const used=(exclude||[]).concat((pilot.contracts&&pilot.contracts.active||[]).map(c=>c.id));
+ let pool=CONTRACT_POOL.filter(c=>!used.includes(c.id));if(!pool.length)pool=CONTRACT_POOL.filter(c=>!(exclude||[]).includes(c.id));
+ return {id:pool[Math.floor(Math.random()*pool.length)].id,p:0}}
+function ensureContracts(){let c=pilot.contracts;
+ if(!c||typeof c!=='object'||!Array.isArray(c.active))c=pilot.contracts={active:[],done:0};
+ c.done=Math.max(0,c.done|0);
+ const seen=[];c.active=c.active.filter(a=>a&&contractDef(a.id)&&!seen.includes(a.id)&&(seen.push(a.id),true)).slice(0,3).map(a=>({id:a.id,p:clamp(a.p|0,0,contractDef(a.id).goal)}));
+ const n0=c.active.length;while(c.active.length<3)c.active.push(rollContract());
+ if(n0<3)savePilot();
+ return c}
+ensureContracts();
+let contractBanner=null;
+function contractToast(txt){contractBanner={t:4.2,txt};let t=document.getElementById('contractToast');
+ if(!t){t=document.createElement('div');t.id='contractToast';t.style.cssText='position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:9;pointer-events:none;padding:10px 18px;border:1px solid rgba(255,190,120,.55);border-radius:10px;background:rgba(13,11,20,.86);color:#ffd27a;font:700 14px ui-monospace,Consolas,monospace;letter-spacing:.1em;transition:opacity .4s;opacity:0';document.body.appendChild(t)}
+ t.textContent=txt;t.style.opacity='1';clearTimeout(contractToast.t);contractToast.t=setTimeout(()=>{t.style.opacity='0'},3600);
+ try{tone(740,1110,.16,.09,'triangle');tone(1110,1480,.22,.08,'triangle',.14)}catch(e){}}
+function contractProgress(id,n){const c=ensureContracts();let changed=false;
+ for(let i=0;i<c.active.length;i++){const a=c.active[i];if(a.id!==id)continue;const d=contractDef(id);
+  a.p=Math.min(d.goal,a.p+(n||1));changed=true;
+  if(a.p>=d.goal){c.done++;const others=c.active.filter((x,j)=>j!==i).map(x=>x.id);const fresh=rollContract(others.concat([id]));c.active[i]=fresh;
+   grantXp(d.xp,'CONTRACT');contractToast('CONTRACT COMPLETE: '+d.name.toUpperCase()+'  +'+d.xp+' XP');
+   const hg=document.getElementById('hangar');if(hg&&!hg.hidden)renderHangar()}}
+ if(changed)savePilot()}
+function contractsHtml(){const c=ensureContracts();let h='<div id="hangarContracts"><p style="color:var(--dim)">Live Ace Contracts '+c.done+' completed &middot; finish one and a fresh contract rolls in.</p>';
+ for(const a of c.active){const d=contractDef(a.id),pct=Math.round(a.p/d.goal*100);
+  h+='<div class="contractRow" data-contract="'+a.id+'" style="margin:8px 0;border-top:1px solid rgba(255,190,120,.18);padding-top:8px">'
+   +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+d.name+'</b><span style="color:var(--dim)"><span class="contractProg">'+a.p+'/'+d.goal+'</span> &middot; <span style="color:#ffd27a">+'+d.xp+' XP</span></span></div>'
+   +'<div class="contractBar" style="height:5px;margin-top:6px;background:rgba(255,233,207,.12);border-radius:3px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#ffc27a,#ff7a3d)"></div></div></div>'}
+ return h+'</div>'}
+{const _renderHangarC=renderHangar;
+ renderHangar=function(){_renderHangarC();const box=document.getElementById('hangar');if(!box)return;const tabs=box.querySelector('#hangarTabs');if(!tabs)return;
+  const on=hangarTab==='contracts';
+  const b=document.createElement('button');b.type='button';b.className='hangarTab'+(on?' active':'');b.setAttribute('data-tab','contracts');b.style.cssText='padding:8px 12px;letter-spacing:.1em;opacity:'+(on?'1':'.55');b.textContent='CONTRACTS';
+  b.onclick=()=>{hangarTab='contracts';renderHangar()};tabs.appendChild(b);
+  if(on){const m=box.querySelector('#hangarMedals');if(m)m.outerHTML=contractsHtml()}}}
+{const _killXpC=killXp;
+ killXp=function(e,kind){const fresh=!!(e&&!e.xpDone);const r=_killXpC.apply(this,arguments);if(!fresh)return r;
+  const lh=e.lastHit,spw=lh==='rail'||lh==='faeb'||lh==='4aam'||lh==='8aam'||lh==='qaam'||lh==='tls'||lh==='lasm';
+  if(kind==='ground')contractProgress('ground2',1);
+  if(kind==='cruise'||e.bomber)contractProgress('bomber1',1);
+  if(kind==='jet'||kind==='drone'||kind==='cruise'){
+   if(lh==='gun')contractProgress('gun3',1);
+   else if(spw)contractProgress('spw2',1);
+   else if(lh!=='wing')contractProgress('msl4',1)}
+  if(kind==='jet'&&e.boss&&!e.levPart)contractProgress('boss1',1);
+  if(e.rival)contractProgress('rival1',1);
+  if(e.wingHit)contractProgress('wing1',1);
+  if(typeof opticsMode!=='undefined'&&opticsMode>0)contractProgress('optics1',1);
+  if(combo>=4)contractProgress('streak4',1);
+  return r}}
+{const _noteSunC=noteSunSpoof;noteSunSpoof=function(){const r=_noteSunC.apply(this,arguments);contractProgress('sun1',1);return r};
+ const _noteLandC=noteLanding;noteLanding=function(ap){const r=_noteLandC.apply(this,arguments);if(ap&&ap.carrier)contractProgress('wire1',1);return r};
+ const _finishC=finishSortie;finishSortie=function(won){const r=_finishC.apply(this,arguments);if(won&&P&&P.maxHp&&P.hp>=P.maxHp*.85)contractProgress('hull85',1);return r};
+ const _applyC=applySaveCode;applySaveCode=function(){const r=_applyC.apply(this,arguments);if(r){ensureContracts();renderHangar()}return r}}
+
+// ===== Custom Skirmish Builder =====
+const CS_ARENAS=[['bay','Sundown Bay'],['canyon','Mountain Canyon'],['strait','CVN-77 Strait'],['strato','Stratosphere (3,400 m)'],['night','Night Airbase']];
+const CS_FORCES=[['fighters','Fighter Squadron'],['bombers','Heavy Bomber Raid'],['naval','Naval Armada'],['aces','6-Ace Rival Gauntlet'],['chaos','Mixed Chaos']];
+const CS_COUNTS=[4,8,12,18,24];
+const CS_WEATHER=[['golden','Golden Hour',0],['night','Night Ops',2],['storm','Storm',3],['overcast','Overcast',1]];
+const CS_BOSSES=[['none','None'],['typhoon','Typhoon SSBN'],['twins','Twin Rival Aces'],['leviathan','Sky Leviathan']];
+let customSkirmishCfg={arena:'bay',force:'fighters',count:8,weather:'golden',boss:'none'};
+try{const sv=JSON.parse(localStorage.getItem('sundown_custom_skirmish')||'null');if(sv&&typeof sv==='object')customSkirmishCfg=Object.assign(customSkirmishCfg,sv)}catch(e){}
+function csValid(){const c=customSkirmishCfg;
+ if(!CS_ARENAS.some(a=>a[0]===c.arena))c.arena='bay';if(!CS_FORCES.some(a=>a[0]===c.force))c.force='fighters';
+ if(!CS_COUNTS.includes(+c.count))c.count=8;c.count=+c.count;if(!CS_WEATHER.some(a=>a[0]===c.weather))c.weather='golden';if(!CS_BOSSES.some(a=>a[0]===c.boss))c.boss='none';return c}
+let customSlot=-1,customReturn=null,customLive=false,customState={paid:false,t:0};
+function csLabel(list,id){const f=list.find(a=>a[0]===id);return f?f[1]:id}
+function buildCustomMission(){const c=csValid();
+ return {name:'CUSTOM SKIRMISH',blurb:'CUSTOM SKIRMISH · '+csLabel(CS_ARENAS,c.arena)+' · '+csLabel(CS_FORCES,c.force)+' x'+c.count+' · '+csLabel(CS_WEATHER,c.weather)+(c.boss!=='none'?' · Boss: '+csLabel(CS_BOSSES,c.boss):''),count:0,waves:1,nuke:false,ammo:36,custom:true,skirmish:c.boss==='typhoon',ground:c.force==='naval'||c.force==='chaos'}}
+function dropCustomSlot(){if(customSlot<0)return;const wasCur=mission===customSlot;MISSIONS.splice(customSlot,1);customSlot=-1;
+ if(customReturn){skyMode=customReturn.sky;if(skyBtn)skyBtn.textContent='SKY: '+SKY_MODES[skyMode]}
+ if(wasCur&&customReturn){mission=customReturn.mission;ended=customReturn.ended;if(skyBtn)skyBtn.textContent='SKY: '+SKY_MODES[skyMode]}
+ customReturn=null;customLive=false}
+function installCustomSlot(){if(customSlot<0){customReturn={mission:mission,ended:ended,sky:skyMode};MISSIONS.push(buildCustomMission());customSlot=MISSIONS.length-1}
+ else MISSIONS[customSlot]=buildCustomMission();
+ mission=customSlot;ended=''}
+function csAhead(dist,side,alt){const f=dirOf(P.h,0);return [P.pos[0]+f[0]*dist+Math.cos(P.h)*side,alt,P.pos[2]+f[2]*dist-Math.sin(P.h)*side]}
+function csFighter(i,n,o){const side=(i-(n-1)/2)*560,dist=5200+(i%3)*500;const pos=csAhead(dist,side,0);pos[1]=Math.max(P.pos[1]+(o&&o.dy||0)+(i%3)*120,terrainHeight(pos[0],pos[2])+300);
+ return Object.assign({pos,h:Math.atan2(P.pos[0]-pos[0],P.pos[2]-pos[2]),p:0,roll:0,spd:285,hp:100,maxHp:100,cd:rnd(4,9),t:rnd(0,9),id:1200+i,customForce:true},o||{})}
+function csShip(i,n){let pos=csAhead(3800+(i%3)*900,(i-(n-1)/2)*700,1.2);
+ if(terrainHeight(pos[0],pos[2])>0){let best=null,bd=1e9;for(const [sx,sz] of [[-1800,6400],[2400,5200],[-3600,4000],[600,7600],[-4200,7200],[3000,-5200],[5200,-3600],[-6000,-2000]]){const d=Math.hypot(sx-P.pos[0],sz-P.pos[2]);if(d<bd&&terrainHeight(sx,sz)<0){bd=d;best=[sx,sz]}}
+  if(best)pos=[best[0]+(i-(n-1)/2)*520,1.2,best[1]+(i%2)*480]}
+ return {pos,hp:110,maxHp:110,cd:rnd(2.5,5.5),kind:'ship',h:rnd(-1,1),customForce:true}}
+function setupCustomSkirmish(){const M=MISSIONS[mission];if(!M||!M.custom)return;const c=csValid();customLive=true;customState={paid:false,t:0};
+ onRunway=null;vtolOn=false;
+ const A={bay:[[0,2100,0],0],canyon:[[6200,660,4800],1.45],strait:[[4800,700,-1400],Math.atan2(-1800-4800,6400+1400)],strato:[[0,3400,-2200],0],night:[[1800,900,12600],0]}[c.arena];
+ P.pos=A[0].slice();P.h=A[1];P.p=0;P.roll=0;P.spd=c.arena==='strato'?360:320;P.thr=.72;
+ const w=CS_WEATHER.find(x=>x[0]===c.weather);skyMode=w?w[2]:0;if(skyBtn)skyBtn.textContent='SKY: '+SKY_MODES[skyMode];
+ enemies=[];grounds=[];aa=[];cruise=[];drones=[];lev=null;
+ P.bombs=(c.force==='naval'||c.force==='chaos'||c.boss==='typhoon')?16:8+(curJet().extraBombs||0);
+ const n=c.count;
+ if(c.force==='fighters'){for(let i=0;i<n;i++)enemies.push(csFighter(i,n))}
+ else if(c.force==='bombers'){const nb=Math.ceil(n/2);for(let i=0;i<n;i++)enemies.push(i<nb?csFighter(i,n,{bomber:true,hp:240,maxHp:240,spd:195,dy:350}):csFighter(i,n))}
+ else if(c.force==='naval'){const ns=Math.ceil(n/2);for(let i=0;i<ns;i++)grounds.push(csShip(i,ns));for(let i=0;i<n-ns;i++)enemies.push(csFighter(i,n-ns,{dy:-500}))}
+ else if(c.force==='aces'){for(let i=0;i<n;i++){const R=RIVALS[i%RIVALS.length];enemies.push(csFighter(i,n,{ace:true,rival:true,squad:true,call:R.call+(i>=RIVALS.length?'-'+(Math.floor(i/RIVALS.length)+1):''),hp:260,maxHp:260,flareCd:1.5+(i%6)*.4}))}sortie.rivalSpawned=true}
+ else if(c.force==='chaos'){const ns=Math.max(1,Math.floor(n/4));let k=0;for(let i=0;i<ns;i++)grounds.push(csShip(i,ns));
+  for(let i=ns;i<n;i++,k++){const m=k%3;enemies.push(m===1?csFighter(k,n-ns,{bomber:true,hp:240,maxHp:240,spd:195,dy:350}):m===2?csFighter(k,n-ns,{ace:true,hp:150,maxHp:150}):csFighter(k,n-ns))}}
+ if(c.boss==='typhoon'){const sp=csShip(0,1);typhoonSub={pos:[sp.pos[0],-34,sp.pos[2]+600],h:0.45,depth:-34,surfaced:false,launchCd:8,obj:null,active:true}}
+ else if(c.boss==='twins'){['SOL-1','SOL-2'].forEach((nm,i)=>{const e=csFighter(i,2,{boss:true,rival:true,ace:true,call:nm,aceName:nm,hp:420,maxHp:420,cd:2.5,dy:150});e.customForce=false;e.customBoss=true;enemies.push(e)});sortie.rivalSpawned=true}
+ else if(c.boss==='leviathan'){const lp=csAhead(6200,0,0);lev={pos:[lp[0],Math.max(2350,P.pos[1]+200),lp[2]],h:Math.PI,ang:0,droneCd:9,coreOpen:false};
+  const offs=[[-50,-16],[-26,-6],[26,-6],[50,-16]];
+  offs.forEach((o,i)=>enemies.push({pos:[lev.pos[0]+o[0],lev.pos[1],lev.pos[2]+o[1]],h:0,p:0,roll:0,spd:90,hp:140,maxHp:140,cd:rnd(2,4),levPart:true,ox:o[0],oz:o[1],aceName:'ENG-'+(i+1)}));
+  enemies.push({pos:lev.pos.slice(),h:0,p:0,roll:0,spd:90,hp:420,maxHp:420,cd:3,boss:true,levCore:true,ox:0,oz:0,aceName:'LEVIATHAN CORE'})}
+ say(M.blurb,5);radio('AWACS: Custom skirmish live — '+csLabel(CS_FORCES,c.force)+' over '+csLabel(CS_ARENAS,c.arena)+'. Good hunting, '+pilotCallsign()+'!')}
+function customObjectivesLeft(){const c=customSkirmishCfg;let n=enemies.filter(e=>e.hp>0).length+grounds.filter(g=>g.hp>0).length;
+ if(c.boss==='typhoon'&&!(typhoonSub.obj&&typhoonSub.obj.hp<=0))n++;
+ return n}
+function updateCustomSkirmish(dt){const M=MISSIONS[mission];if(!M||!M.custom||state!=='play')return;customState.t+=dt;if(customState.paid)return;
+ if(customObjectivesLeft()===0){customState.paid=true;state='won';endT=0;cine=true;addScore(2500);say('CUSTOM SKIRMISH CLEARED! (+2500)',4);radio('AWACS: All custom skirmish targets destroyed. Outstanding work, '+pilotCallsign()+'!')}}
+function launchCustomSkirmish(){closeSkirmishModal();freeFlight=false;skirmishActive=false;installCustomSlot();briefBypass=true;btn.click()}
+function openSkirmishModal(){const m=document.getElementById('skirmishModal');if(!m)return;paintSkirmishModal();m.hidden=false}
+function closeSkirmishModal(){const m=document.getElementById('skirmishModal');if(m)m.hidden=true}
+function paintSkirmishModal(){const c=csValid();const card=document.getElementById('skirmishCard');if(!card)return;
+ const row=(key,label,opts)=>'<div class="skirmishRow" data-cs="'+key+'" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;border-top:1px solid rgba(255,190,120,.18);padding-top:8px"><span style="flex:0 0 130px;color:var(--dim);letter-spacing:.12em">'+label+'</span>'
+  +opts.map(o=>'<button type="button" class="csOpt'+(String(c[key])===String(o[0])?' selected':'')+'" data-cs-key="'+key+'" data-cs-val="'+o[0]+'" aria-pressed="'+(String(c[key])===String(o[0]))+'" style="padding:7px 11px;letter-spacing:.06em;'+(String(c[key])===String(o[0])?'border-color:#ffc27a;color:#ffd27a;opacity:1':'opacity:.6')+'">'+o[1]+'</button>').join('')+'</div>';
+ card.innerHTML='<h2 style="margin:0 0 4px;letter-spacing:.18em;font-weight:400">CUSTOM SKIRMISH</h2><p style="color:var(--dim);margin:4px 0 8px">Design your own sortie. Full XP &amp; score, no effect on campaign progress.</p>'
+  +row('arena','THEATER',CS_ARENAS)+row('force','ENEMY FORCE',CS_FORCES)+row('count','ENEMY COUNT',CS_COUNTS.map(n=>[n,String(n)]))+row('weather','WEATHER / SKY',CS_WEATHER)+row('boss','BOSS',CS_BOSSES)
+  +'<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" id="skirmishLaunch" style="background:linear-gradient(135deg,#ffc27a,#ff7a3d);color:#1a0b04;border-color:transparent;padding:12px 30px;letter-spacing:.12em">LAUNCH SKIRMISH</button><button type="button" id="skirmishBack" style="padding:12px 20px">BACK</button></div>';
+ card.querySelectorAll('.csOpt').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const k=b.getAttribute('data-cs-key'),v=b.getAttribute('data-cs-val');customSkirmishCfg[k]=k==='count'?+v:v;try{localStorage.setItem('sundown_custom_skirmish',JSON.stringify(customSkirmishCfg))}catch(e){}paintSkirmishModal()});
+ card.querySelector('#skirmishLaunch').onclick=ev=>{ev.stopPropagation();launchCustomSkirmish()};
+ card.querySelector('#skirmishBack').onclick=ev=>{ev.stopPropagation();closeSkirmishModal()}}
+(function(){const m=document.createElement('div');m.id='skirmishModal';m.hidden=true;
+ m.style.cssText='position:fixed;inset:0;background:rgba(7,6,13,.72);display:flex;align-items:center;justify-content:center;z-index:6;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)';
+ m.innerHTML='<div id="skirmishCard" style="background:linear-gradient(160deg,rgba(42,24,40,.95),rgba(13,11,20,.96));border:1px solid rgba(255,190,120,.35);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.55),0 0 40px rgba(255,122,61,.18);padding:20px 24px;max-width:760px;width:94%;max-height:92vh;overflow:auto;box-sizing:border-box"></div>';
+ m.onclick=ev=>{if(ev.target===m)closeSkirmishModal()};menu.appendChild(m);
+ const sb=document.getElementById('skirmishBtn');const b=document.createElement('button');b.type='button';b.id='customSkirmishBtn';b.textContent='CUSTOM SKIRMISH';
+ if(sb&&sb.parentNode)sb.parentNode.insertBefore(b,sb.nextSibling);
+ b.onclick=ev=>{ev.stopPropagation();openSkirmishModal()};
+ addEventListener('keydown',e=>{if(m.hidden)return;if(e.code==='Escape'){e.preventDefault();e.stopPropagation();closeSkirmishModal()}},true);})();
+{const _resetCS=reset;reset=function(){const r=_resetCS.apply(this,arguments);setupCustomSkirmish();return r};
+ const _tickCS=tickPilot;tickPilot=function(dt){const cm=!!(MISSIONS[mission]&&MISSIONS[mission].custom);const before=pilot.missions;const r=_tickCS.apply(this,arguments);if(cm&&pilot.missions>before){pilot.missions=before;savePilot()}updateCustomSkirmish(dt);return r};
+ const _finishCS=finishSortie;finishSortie=function(won){const cm=!!(MISSIONS[mission]&&MISSIONS[mission].custom);if(!cm)return _finishCS.apply(this,arguments);
+  const g=Object.assign({},pilot.grades),ms=pilot.missions;const r=_finishCS.apply(this,arguments);pilot.grades=g;pilot.missions=ms;savePilot();return r};
+ const _btnCS=btn.onclick;btn.onclick=function(ev){if(customSlot>=0){if(mission===customSlot){ended='';briefBypass=true;freeFlight=false}else dropCustomSlot()}return _btnCS.apply(this,arguments)};
+ const _paintCS=paintMissions;paintMissions=function(){if(customSlot>=0&&mission!==customSlot&&state!=='play')dropCustomSlot();_paintCS.apply(this,arguments);if(customSlot>=0){const box=document.getElementById('missions');if(box&&box.children[customSlot])box.children[customSlot].remove()}};
+ const _predCS=predictedMission;predictedMission=function(){if(customSlot>=0&&mission===customSlot)return customSlot;return _predCS.apply(this,arguments)};
+ const _actCS=actFor;actFor=function(m){if(MISSIONS[m]&&MISSIONS[m].custom)return 'CUSTOM SKIRMISH · INFINITE REPLAY';return _actCS.apply(this,arguments)};
+ const _statsCS=campaignStats;campaignStats=function(){const s=_statsCS.apply(this,arguments);if(customSlot>=0){s.total--;if(pilot.grades&&pilot.grades[customSlot]){s.cleared--}s.pct=Math.round(((s.cleared/Math.max(1,s.total))*.5+(s.sRanks/Math.max(1,s.total))*.2+(s.medals/Math.max(1,MEDALS.length))*.2+(s.jets/Math.max(1,AIRCRAFT.length))*.1)*100)}return s}}
+{const _endCS=paintMissions;}
+function syncCustomEndScreen(){if(customSlot<0||mission!==customSlot||state!=='menu_end')return;const t=document.getElementById('title');if(t)t.textContent=ended==='won'?'Skirmish complete':'You went down';const nb=document.getElementById('nextMissionBtn');if(nb)nb.hidden=true;btn.textContent='FLY AGAIN'}
+{const _tickEnd=tickPilot;tickPilot=function(dt){const r=_tickEnd.apply(this,arguments);syncCustomEndScreen();return r}}
+paintMissions();
 </script>
 
 </body></html>
