@@ -753,6 +753,20 @@ jetMeshes.f16=build(({loft,slab})=>{
   slab([[s*.85,-.06,-4.4],[s*3.1,-.12,-6.0],[s*2.9,-.12,-7.0],[s*.8,-.06,-6.6]],[0,.06,0],0); // horizontal tailplanes
  }
 });
+jetMeshes.typhoon=build(({loft,slab})=>{
+ // Eurofighter Typhoon: delta-canard air-superiority fighter with chin twin intake & tall single vertical fin
+ loft([[9.8,0,0,0],[8.2,.32,.28,0],[5.0,.76,.56,.03],[1.4,1.02,.64,.02],[-4.0,.96,.58,0],[-7.4,.84,.52,0]],0,0,22);
+ loft([[6.2,0,0,.42],[4.6,.4,.44,.52],[2.4,.42,.46,.52],[.8,.22,.26,.44]],0,1); // raised bubble canopy
+ loft([[4.6,.56,.34,-.56],[1.2,.62,.36,-.54],[-1.8,.52,.3,-.46]],0,3,12); // rectangular chin twin intake
+ slab([[-.15,.36,-3.2],[.15,.36,-3.2],[.11,3.2,-7.2],[-.11,3.2,-7.2]],[.06,0,0],0); // tall single tailfin
+ for(const s of[-1,1]){
+  slab([[s*.72,.04,5.4],[s*2.4,.04,4.2],[s*2.2,.04,3.3],[s*.72,.04,4.1]],[0,.06,0],0); // forward nose canards
+  slab([[s*.88,0,2.2],[s*5.9,-.06,-3.6],[s*5.6,-.06,-5.6],[s*.95,0,-5.8]],[0,.08,0],0); // full cranked delta wing
+  slab([[s*5.7,-.06,-3.4],[s*6.0,-.06,-3.4],[s*6.0,-.06,-6.1],[s*5.7,-.06,-6.1]],[0,.1,0],3); // wingtip ECM pods
+  loft([[-7.3,.36,.36,0],[-8.3,.3,.3,0]],s*.46,3,12); // twin EJ200 nozzles
+  loft([[-8.2,.24,.24,0],[-7.6,.05,.05,0]],s*.46,2,8);
+ }
+});
 const orbitalRocketMesh=build(({loft,slab})=>{
  // 115m Heavy Orbital Launch Vehicle (center core + twin side boosters + payload fairing)
  loft([[0,0,0,115],[0,5.2,5.2,98],[0,5.6,5.6,92],[0,5.6,5.6,10],[0,6.2,6.2,0]],0,0,18);
@@ -1515,7 +1529,8 @@ const AIRCRAFT=[
  {id:'fa18',name:'F/A-18E Super Hornet',lv:1,rcs:.88,spdMul:1.06,turnMul:1.12,gunMul:1.10,hpMul:1.10,lockMul:1.10,spwCdMul:.92,extraAmmo:2,tvc:.1,sun:0,tint:[.34,.37,.41],role:'Carrier strike icon (Top Gun: Maverick): agile LERX dogfighter, +10% lock & gun, +2 missiles'},
   {id:'f35b',name:'F-35B Lightning II',lv:8,rcs:.58,spdMul:1.08,turnMul:1.12,gunMul:1.12,hpMul:1.1,lockMul:1.15,spwCdMul:.9,extraAmmo:2,tvc:.25,sun:0,vtol:true,tint:[.24,.26,.3],role:'STOVL 5th-gen stealth fighter: press U for real VTOL Hover Mode & vertical landings, 0.58x RCS, +15% lock'},
  {id:'b2',name:'B-2 Spirit',lv:11,rcs:.35,spdMul:.92,turnMul:.88,gunMul:.95,hpMul:1.4,lockMul:1.15,spwCdMul:.85,extraAmmo:2,extraBombs:12,bombMul:1.6,tvc:0,sun:.006,tint:[.10,.11,.13],role:'Stealth flying-wing strategic bomber: lowest 0.35x RCS, +12 heavy bombs (any mission), 1.6x bomb blast, 1.4x hull'},
- {id:'f16',name:'F-16C Fighting Falcon',lv:2,rcs:.86,spdMul:1.06,turnMul:1.28,gunMul:1.18,hpMul:1,lockMul:1.08,spwCdMul:.92,extraAmmo:2,tvc:.18,sun:0,tint:[.36,.39,.44],role:'Classic Viper dogfighter: +28% razor-sharp turn rate, +18% gun punch, nimble bubble-canopy agility'}];
+ {id:'f16',name:'F-16C Fighting Falcon',lv:2,rcs:.86,spdMul:1.06,turnMul:1.28,gunMul:1.18,hpMul:1,lockMul:1.08,spwCdMul:.92,extraAmmo:2,tvc:.18,sun:0,tint:[.36,.39,.44],role:'Classic Viper dogfighter: +28% razor-sharp turn rate, +18% gun punch, nimble bubble-canopy agility'},
+ {id:'typhoon',name:'Eurofighter Typhoon',lv:4,rcs:.78,spdMul:1.14,turnMul:1.24,gunMul:1.12,hpMul:1.08,lockMul:1.12,spwCdMul:.90,extraAmmo:4,tvc:.15,sun:0,tint:[.42,.45,.49],role:'European delta-canard air-superiority fighter: +24% turn rate, +14% speed, +12% lock, +4 missiles'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
@@ -2806,10 +2821,10 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   if(state==='play'&&!MISSIONS[mission].groundCmd){
    const tb=basis(tanker.h,0,0),boomTip=add(tanker.pos,add(mul(tb.f,-42),mul(tb.u,-7)));
    const dBoom=len(sub(P.pos,boomTip));
-   if(dBoom<145&&P.spd<340&&tanker.refuelCd<=0){
+   if(dBoom<185&&P.spd<380&&tanker.refuelCd<=0){
     tanker.refuelT+=dt;
-    if(tanker.refuelT>=2.4){
-     tanker.refuelT=0;tanker.refuelCd=20;
+    if(tanker.refuelT>=2.2){
+     tanker.refuelT=0;tanker.refuelCd=18;abBoost=1;
      P.hp=P.maxHp||100;P.ammo=Math.max(P.ammo,MISSIONS[mission].ammo+upg('ord')*2);
      P.flares=Math.max(P.flares,8+upg('arm'));P.bombs=Math.max(P.bombs,8);
      beep(1250,.12);beep(1720,.18);
@@ -3502,9 +3517,30 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
      g.restore();
     }
    }
+   if(lock&&lock.hp>0&&state==='play'&&!MISSIONS[mission].groundCmd){
+    const dL=len(sub(lock.pos,P.pos)),dAlt=Math.round(lock.pos[1]-P.pos[1]);
+    const mHp=lock.maxHp||(lock.levCore?420:lock.levPart?140:lock.boss?240:lock.bomber?180:100);
+    const hpPct=clamp(lock.hp/mHp,0,1);
+    const tName=lock.rivalName||(lock.icbm?'ICBM MIRV':lock.levCore?'LEVIATHAN CORE':lock.levPart?'LEVIATHAN ENGINE':lock.bomber?'HEAVY BOMBER':lock.boss?'ACE BOSS':lock.kind?lock.kind.toUpperCase():'BANDIT');
+    const bx=w-208,by=h-186;
+    g.save();g.fillStyle='rgba(7,10,18,.72)';g.fillRect(bx,by,186,58);
+    g.strokeStyle=lockT>=1?'rgba(255,90,69,.82)':'rgba(159,215,255,.42)';g.lineWidth=1.2;g.strokeRect(bx,by,186,58);
+    g.font='800 10px ui-monospace,Consolas,monospace';g.textAlign='left';g.fillStyle=lockT>=1?'#ff705c':'#9fd7ff';
+    g.fillText((lockT>=1?'LOCK · ':'TRK · ')+tName.slice(0,18),bx+8,by+14);
+    g.fillStyle='rgba(255,255,255,.12)';g.fillRect(bx+8,by+21,170,6);
+    g.fillStyle=hpPct>.5?'#64f0a8':hpPct>.25?'#ffd27a':'#ff4c4c';g.fillRect(bx+8,by+21,170*hpPct,6);
+    g.font='700 10px ui-monospace,Consolas,monospace';g.fillStyle='#d8ecff';
+    g.fillText('RNG '+(dL/1000).toFixed(2)+' km   ALT '+(dAlt>=0?'+':'')+dAlt+' m',bx+8,by+41);
+    g.fillStyle='rgba(216,236,255,.72)';
+    g.fillText('HULL '+Math.ceil(hpPct*100)+'%'+(lock.spd?'   SPD '+Math.round(lock.spd)+' m/s':''),bx+8,by+53);
+    g.restore();
+   }
    if(tanker.refuelT>0){
-    const pct=clamp(tanker.refuelT/2.4,0,1);
-    g.save();g.shadowBlur=0;g.fillStyle='rgba(7,9,18,.78)';g.fillRect(w/2-135,h*.66-18,270,34);g.strokeStyle='#5ef2ff';g.strokeRect(w/2-135,h*.66-18,270,34);
+    const pct=clamp(tanker.refuelT/2.2,0,1);
+    const sBoom=project(tanker.pos),sMe=project(P.pos);
+    g.save();g.shadowBlur=0;
+    if(sBoom&&sMe){g.strokeStyle='rgba(94,242,255,.75)';g.lineWidth=2.2;g.setLineDash([6,4]);g.beginPath();g.moveTo(sBoom[0],sBoom[1]);g.lineTo(sMe[0],sMe[1]);g.stroke();g.setLineDash([])}
+    g.fillStyle='rgba(7,9,18,.78)';g.fillRect(w/2-135,h*.66-18,270,34);g.strokeStyle='#5ef2ff';g.strokeRect(w/2-135,h*.66-18,270,34);
     g.fillStyle='#5ef2ff';g.fillRect(w/2-125,h*.66+4,250*pct,6);g.fillStyle='#eef6ff';g.font='700 12px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillText('SKYHOOK LINKED — REFUELING & REARMING...',w/2,h*.66-3);g.restore();
    }
   }}
