@@ -781,6 +781,44 @@ jetMeshes.rafale=build(({loft,slab})=>{
   loft([[-8.2,.22,.22,0],[-7.6,.05,.05,0]],s*.44,2,8);
  }
 });
+jetMeshes.mig31=build(({loft,slab})=>{
+ // MiG-31BM Foxhound: long needle radome, tandem canopy, massive boxy shoulder intakes, high clipped delta wings & twin outward-canted tails
+ loft([[11.6,0,0,0],[9.4,.28,.26,0],[6.4,.72,.58,.02],[2.0,1.25,.72,.04],[-5.2,1.28,.68,0],[-8.6,1.18,.62,0]],0,0,22);
+ loft([[7.4,0,0,.44],[5.6,.42,.46,.56],[2.2,.44,.48,.56],[.4,.24,.26,.46]],0,1); // tandem high-altitude interceptor canopy
+ for(const s of[-1,1]){
+  slab([[s*.85,.54,4.2],[s*1.85,.54,3.4],[s*1.85,-.22,3.4],[s*.85,-.22,4.2]],[0,0,-8.6],3); // massive rectangular Foxhound side intakes
+  slab([[s*1.4,.26,1.4],[s*6.5,.04,-2.6],[s*6.3,.04,-4.8],[s*1.3,.24,-5.0]],[0,.08,0],0); // high-mounted clipped swept delta wings
+  slab([[s*1.25,-.06,-5.4],[s*4.2,-.14,-7.4],[s*3.9,-.14,-8.6],[s*1.15,-.06,-8.2]],[0,.06,0],0); // all-moving tailplanes
+  slab([[s*1.18,.44,-4.4],[s*1.36,.44,-4.4],[s*1.68,3.25,-8.0],[s*1.44,3.25,-8.0]],[.07*s,0,0],0); // wide outward-canted twin tails
+  slab([[s*.95,-.38,-5.2],[s*1.08,-.38,-5.2],[s*1.14,-1.05,-7.6],[s*.98,-1.05,-7.6]],[.04*s,0,0],3); // ventral stabilizer fins
+  loft([[-8.4,.52,.52,0],[-9.7,.44,.44,0]],s*.64,3,14); // twin oversized D-30F6 afterburner nozzles
+  loft([[-9.5,.36,.36,0],[-8.8,.06,.06,0]],s*.64,2,10);
+ }
+});
+const waterspoutMesh=build(({quad})=>{
+ // Towering 820m twisting oceanic waterspout / supercell tornado funnel (true Y-axis vertical vortex rings)
+ const rings=[[0,115,0,0],[32,62,6,0],[110,30,14,10],[220,24,22,18],[350,32,16,-14],[490,48,-12,-22],[630,86,-20,-8],[740,165,-10,12],[820,275,0,0]];
+ const N=16;
+ for(let r=0;r<rings.length-1;r++){
+  const [y0,r0,ox0,oz0]=rings[r],[y1,r1,ox1,oz1]=rings[r+1];
+  for(let i=0;i<N;i++){
+   const a0=i/N*6.28318+r*.28,a1=(i+1)/N*6.28318+r*.28;
+   const b0=i/N*6.28318+(r+1)*.28,b1=(i+1)/N*6.28318+(r+1)*.28;
+   const p0=[ox0+Math.cos(a0)*r0,y0,oz0+Math.sin(a0)*r0];
+   const p1=[ox0+Math.cos(a1)*r0,y0,oz0+Math.sin(a1)*r0];
+   const p2=[ox1+Math.cos(b1)*r1,y1,oz1+Math.sin(b1)*r1];
+   const p3=[ox1+Math.cos(b0)*r1,y1,oz1+Math.sin(b0)*r1];
+   quad(p0,p1,p2,p3,0);quad(p3,p2,p1,p0,0);
+  }
+ }
+});
+const spyBalloonMesh=build(({loft,slab})=>{
+ // 55m High-Altitude Stratospheric Reconnaissance Balloon (STRATO-1) with suspended solar-array payload truss
+ loft([[0,0,0,66],[0,18,18,60],[0,28,28,44],[0,24,24,26],[0,10,10,10],[0,3,3,2]],0,0,20);
+ slab([[-1.2,-22,-1.2],[1.2,-22,-1.2],[1.2,4,-1.2],[-1.2,4,-1.2]],[0,0,2.4],3); // suspension tether mast
+ slab([[-22,-22,-3],[22,-22,-3],[22,-22,3],[-22,-22,3]],[0,1.6,0],1); // glossy solar panel truss
+ slab([[-5,-25,-4],[5,-25,-4],[5,-20,-4],[-5,-20,-4]],[0,0,8],3); // sensor gondola
+});
 const orbitalRocketMesh=build(({loft,slab})=>{
  // 115m Heavy Orbital Launch Vehicle (center core + twin side boosters + payload fairing)
  loft([[0,0,0,115],[0,5.2,5.2,98],[0,5.6,5.6,92],[0,5.6,5.6,10],[0,6.2,6.2,0]],0,0,18);
@@ -1406,7 +1444,8 @@ const DEVILS_ARCH={name:"Devil's Arch",x:-6200,z:3600,halfSpan:122,topY:124};
 const WIND_FARM=Array.from({length:6},(_,i)=>[1800,158,-4200+i*480]);
 const LIGHTHOUSE=[4200,104,6200];
 const CAPE_PAD=[7600,24,-6800];
-let bridgeCd=0,flarePt=0,archCd=0,windCd=0,vtolOn=false,ejectSeq=null,smokeMode=0,gLoadLive=1,gBlackout=0;
+let bridgeCd=0,flarePt=0,archCd=0,windCd=0,vortexCd=0,vortexWarn=false,balloonRespawnT=0,vtolOn=false,ejectSeq=null,smokeMode=0,gLoadLive=1,gBlackout=0;
+let waterspout={pos:[-3200,0,-1400],ang:0,active:false};
 let capeRocket={y:24,vy:0,phase:0,cd:0,escortAwarded:false};
 let typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};
 const FORT=[900,0,9500];
@@ -1547,7 +1586,8 @@ const AIRCRAFT=[
  {id:'b2',name:'B-2 Spirit',lv:11,rcs:.35,spdMul:.92,turnMul:.88,gunMul:.95,hpMul:1.4,lockMul:1.15,spwCdMul:.85,extraAmmo:2,extraBombs:12,bombMul:1.6,tvc:0,sun:.006,tint:[.10,.11,.13],role:'Stealth flying-wing strategic bomber: lowest 0.35x RCS, +12 heavy bombs (any mission), 1.6x bomb blast, 1.4x hull'},
  {id:'f16',name:'F-16C Fighting Falcon',lv:2,rcs:.86,spdMul:1.06,turnMul:1.28,gunMul:1.18,hpMul:1,lockMul:1.08,spwCdMul:.92,extraAmmo:2,tvc:.18,sun:0,tint:[.36,.39,.44],role:'Classic Viper dogfighter: +28% razor-sharp turn rate, +18% gun punch, nimble bubble-canopy agility'},
  {id:'typhoon',name:'Eurofighter Typhoon',lv:4,rcs:.78,spdMul:1.14,turnMul:1.24,gunMul:1.12,hpMul:1.08,lockMul:1.12,spwCdMul:.90,extraAmmo:4,tvc:.15,sun:0,tint:[.42,.45,.49],role:'European delta-canard air-superiority fighter: +24% turn rate, +14% speed, +12% lock, +4 missiles'},
- {id:'rafale',name:'Dassault Rafale M',lv:6,rcs:.74,spdMul:1.12,turnMul:1.20,gunMul:1.10,hpMul:1.10,lockMul:1.15,spwCdMul:.85,extraAmmo:4,tvc:.18,sun:.003,tint:[.38,.41,.45],role:'French carrier omnirole delta-canard: +20% turn, +15% faster lock & SPW cooldown, +4 missiles'}];
+ {id:'rafale',name:'Dassault Rafale M',lv:6,rcs:.74,spdMul:1.12,turnMul:1.20,gunMul:1.10,hpMul:1.10,lockMul:1.15,spwCdMul:.85,extraAmmo:4,tvc:.18,sun:.003,tint:[.38,.41,.45],role:'French carrier omnirole delta-canard: +20% turn, +15% faster lock & SPW cooldown, +4 missiles'},
+ {id:'mig31',name:'MiG-31BM Foxhound',lv:7,rcs:1.10,spdMul:1.32,turnMul:.90,gunMul:1.15,hpMul:1.22,lockMul:1.35,spwCdMul:.88,extraAmmo:4,tvc:0,sun:.004,tint:[.42,.44,.47],role:'Mach 2.83 stratospheric interceptor: +32% top speed, +35% fastest long-range radar lock, +22% hull, +4 missiles'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
@@ -1622,6 +1662,7 @@ function pushKillFeed(e,kind){
 function killXp(e,kind){if(!e||e.xpDone)return;e.xpDone=true;pilot.kills++;noteKill(e);pushKillFeed(e,kind);if(kind==='jet'&&(e.boss||e.rival||e.bomber)){slowT=Math.max(slowT,.55);popT=Math.max(popT,1.4);}
  if(e.lastHit==='wing'){}else if(e.lastHit==='gun')sortie.gunKills++;else if(e.lastHit==='rail'||e.lastHit==='faeb'||e.lastHit==='4aam'||e.lastHit==='8aam'||e.lastHit==='qaam'||e.lastHit==='tls'||e.lastHit==='lasm')sortie.spwKills++;else sortie.mslKills++;
  if(e.rival){sortie.acesDowned++;pilot.career.acesDowned++;grantXp(350,'ACE BOUNTY: '+e.call);killFeed.push({txt:'VIPER-1  ▸  '+e.call+'  [ACE BOUNTY]  +350 XP',t:4.8,boss:true});if(killFeed.length>4)killFeed.shift();awardMedal('ace_hunter');radio('AWACS: '+e.call+' is down! Outstanding kill, Lead.')}
+ if(e.balloon){addScore(600);grantXp(300,'STRATOSPHERE INTERCEPT');for(let k=0;k<28;k++)part(e.pos,[rnd(-65,65),rnd(-35,55),rnd(-65,65)],rnd(1.4,3.0),4,18,[.96,.97,1],false,.65);say('STRATOSPHERE INTERCEPT! STRATO-1 Spy Balloon downed (+600)',3.6);radio('AWACS: Splash one high-altitude reconnaissance balloon at 3,400 m! Clean intercept, '+pilotCallsign()+'!')}
  if(e.wingHit&&!e.assistDone){e.assistDone=true;sortie.wingAssists++;grantXp(40,'WINGMAN ASSIST');killFeed.push({txt:(e.wingBy||'VIPER-2')+'  ▸  '+(e.wingKill?'KILL':'ASSIST')+'  [WINGMAN]  +40 XP',t:4.8,boss:false});if(killFeed.length>4)killFeed.shift()}
  if(kind==='jet'&&e.boss)grantXp(400,'BOSS KILL');else if(kind==='jet'&&e.bomber)grantXp(250,'BOMBER KILL');
  else if(kind==='jet'){if(e.lastHit==='gun')grantXp(140,'GUN KILL');else if(e.lastHit!=='tls'&&e.lastHit!=='lasm')grantXp(100,'MISSILE KILL')}
@@ -2199,7 +2240,7 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.stratosphere?null:M
  else if(M0.finale){P={pos:[4800,760,-900],h:0.62,p:0,roll:0,spd:320,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
  else if(M0.stealth){P={pos:[-6200,190,2600],h:-0.42,p:0,roll:0,spd:260,thr:.52,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
  else{P={pos:[0,2100,0],h:0,p:0,roll:0,spd:340,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
- rearmCd=0;terrainWarn=false;archCd=0;windCd=0;vtolOn=false;ejectSeq=null;gLoadLive=1;gBlackout=0;capeRocket={y:24,vy:0,phase:0,cd:0,escortAwarded:false};typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};sortie=sortieBlank();debrief=null;showDebrief();ecmT=0;faebs=[];railBeams=[];multiLocks=[];tlsBeam=null;lasms=[];lasmLock=null;photoMode=false;photoHideHud=false;photoDrag=false;
+ rearmCd=0;terrainWarn=false;archCd=0;windCd=0;vortexCd=0;vortexWarn=false;balloonRespawnT=0;waterspout={pos:[-3200,0,-1400],ang:0,active:false};vtolOn=false;ejectSeq=null;gLoadLive=1;gBlackout=0;capeRocket={y:24,vy:0,phase:0,cd:0,escortAwarded:false};typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};sortie=sortieBlank();debrief=null;showDebrief();ecmT=0;faebs=[];railBeams=[];multiLocks=[];tlsBeam=null;lasms=[];lasmLock=null;photoMode=false;photoHideHud=false;photoDrag=false;
  const M=MISSIONS[mission];wave=1;score=0;combo=0;comboT=0;enemies=spawnWave(M.count,1);P.ammo=M.ammo;P.bombs=(M.ground?10:0)+(curJet().extraBombs||0);bombs=[];bombCd=0;supplies=[];supplyT=14;supplyN=0;secondaries=[];gunShots=[];allies=[];cruise=[];salvoLeft=0;leaks=0;ultCd=0;ultQ=[];bossSpawned=false;
  if(M.boss){const b0=spawnWave(1,1)[0];b0.pos=[12800,2300,1800];b0.hp=900;b0.boss=true;b0.cd=3;enemies.push(b0);bossSpawned=true}
  wingOrder=1;wingStandby=!!M.stealth;allies=(M.groundCmd||M.stealth)?[]:makeWingmen();
@@ -2292,7 +2333,7 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.stratosphere?null:M
  setupNightOps();
  missiles=[];parts=[];nuke=null;bomb=null;lock=null;lockT=0;hurt=0;shake=0;endT=0;cine=false;camMode=0;lookBack=false;camEye=null;ab=0;say(M.blurb,5);
  wasMach=false;machT=0;gateIdx=0;gateT=0;gateRun=false;ffWaveN=0;
- if(freeFlight){enemies=[];grounds=[];aa=[];cruise=[];drones=[];P.ammo=99;P.bombs=24;if(!onRunway){P.pos=[6400,560,5200];P.h=1.57;P.p=0;P.spd=290}say('FREE FLIGHT · Press K to spawn bandits · Fly through Canyon Gates!',4)}
+ if(freeFlight){enemies=[{pos:[3200,3400,6200],h:0,p:0,roll:0,hp:140,maxHp:140,cd:999,t:0,id:990,balloon:true,aceName:'STRATO-1'}];grounds=[];aa=[];cruise=[];drones=[];P.ammo=99;P.bombs=24;if(!onRunway){P.pos=[6400,560,5200];P.h=1.57;P.p=0;P.spd=290}say('FREE FLIGHT · Press K bandits · J Sub · Waterspout & STRATO-1 Balloon live!',4)}
  P.maxHp=Math.round((100+upg('arm')*12)*curJet().hpMul);P.hp=P.maxHp;if(!M.groundCmd&&!freeFlight)P.ammo+=upg('ord')*2+curJet().extraAmmo;refillSpw();P.flares=8+upg('arm');P.flareMax=Math.max(12,P.flares);P.hurtAt=undefined;runXp={win:false,nuke:false};xpPops=[]}
 let introT=0,slowT=0,bars=0,popT=0;
 let rmsg='',rT=0,gee=0,lastH=0,lastP=0,warned=false,lowSaid=false;
@@ -2532,7 +2573,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   }
   wasMach=isMach;machT=Math.max(0,machT-dt);
   // Real Fly-Under Bridge Stunt (BRIDGE RUN!)
-  bridgeCd=Math.max(0,bridgeCd-dt);tunnelCd=Math.max(0,tunnelCd-dt);csgCd=Math.max(0,csgCd-dt);buzzCd=Math.max(0,buzzCd-dt);archCd=Math.max(0,archCd-dt);windCd=Math.max(0,windCd-dt);
+  bridgeCd=Math.max(0,bridgeCd-dt);tunnelCd=Math.max(0,tunnelCd-dt);csgCd=Math.max(0,csgCd-dt);buzzCd=Math.max(0,buzzCd-dt);archCd=Math.max(0,archCd-dt);windCd=Math.max(0,windCd-dt);vortexCd=Math.max(0,vortexCd-dt);
   // Live G-Force Meter & High-G Tunnel-Vision Simulation
   const rawG=onRunway?1:(1+Math.min(10.2,(Math.abs(ix)*2.8+Math.abs(iy)*4.4+(P.barrel>0?3.2:0)+(psmActive?4.5:0))*(P.spd/280)));
   gLoadLive=mix(gLoadLive,rawG,1-Math.exp(-dt*5));
@@ -2578,6 +2619,43 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
     archCd=8;shake=Math.max(shake,.35);addScore(250);if(typeof grantXp==='function')grantXp(150,'ARCH RUN');
     beep(1320,.14);say("ARCH RUN! Threaded Devil's Arch (+250)",2.8);
     radio("VIPER-2: Clean thread through Devil's Arch, Lead! Barely cleared the basalt!");
+   }
+  }
+  // Dynamic 3D Oceanic Waterspout / Supercell Tornado Vortex (Free Flight, Skirmish & Storm Weather)
+  waterspout.active=state==='play'&&(freeFlight||MISSIONS[mission].skirmish||skyMode===2);
+  vortexWarn=false;
+  if(waterspout.active){
+   waterspout.ang+=dt*0.035;
+   waterspout.pos[0]=-3200+Math.cos(waterspout.ang)*950;
+   waterspout.pos[2]=-1400+Math.sin(waterspout.ang)*820;
+   const vx=P.pos[0]-waterspout.pos[0],vz=P.pos[2]-waterspout.pos[2],vDist=Math.hypot(vx,vz);
+   if(vDist<4800&&Math.random()<dt*26){
+    const sa=Math.random()*6.283,sr=rnd(24,135),sy=rnd(8,640);
+    part([waterspout.pos[0]+Math.cos(sa)*sr,sy,waterspout.pos[2]+Math.sin(sa)*sr],[-Math.sin(sa)*42,rnd(28,65),Math.cos(sa)*42],1.4,6,26,[.78,.86,.94],false,.34);
+   }
+   if(!onRunway&&vDist<680&&P.pos[1]<900){
+    vortexWarn=true;
+    const pull=(1-vDist/680);
+    const nx=vx/Math.max(1,vDist),nz=vz/Math.max(1,vDist);
+    P.pos[0]+=(-nz*115-nx*35)*pull*dt;
+    P.pos[2]+=(nx*115-nz*35)*pull*dt;
+    P.pos[1]+=55*pull*dt;
+    P.roll+=Math.sin(time*14)*1.3*pull*dt;
+    shake=Math.max(shake,.22+pull*.7);
+    if(vortexCd<=0&&vDist<240&&P.pos[1]<760&&P.spd>=210){
+     vortexCd=12;addScore(400);if(typeof grantXp==='function')grantXp(220,'EYE OF THE STORM');
+     beep(1540,.16);say('EYE OF THE STORM! Punched the Waterspout Vortex (+400)',3.2);
+     radio('AWACS: Crazy flying, '+pilotCallsign()+'! You just threaded a live Category-4 oceanic waterspout!');
+    }
+   }
+  }
+  // Free Flight STRATO-1 High-Altitude Spy Balloon respawn timer
+  if(freeFlight&&state==='play'&&!enemies.some(e=>e.balloon&&e.hp>0)){
+   balloonRespawnT+=dt;
+   if(balloonRespawnT>=45){
+    balloonRespawnT=0;
+    enemies.push({pos:[3200+rnd(-800,800),3400,6200+rnd(-800,800)],h:0,p:0,roll:0,hp:140,maxHp:140,cd:999,t:0,id:990+Math.floor(time),balloon:true,aceName:'STRATO-1'});
+    radio('AWACS: High-altitude radar contact! New STRATO-1 reconnaissance balloon spotted at 3,400 m over Sundown Bay.');
    }
   }
   // Typhoon-Class SSBN Surfacing Submarine Boss (Free Flight & Skirmish)
@@ -3010,7 +3088,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   else if(lock){lockDrop+=dt;if(lockDrop>.35||lock.hp<=0){lock=null;lockT=0;lockDrop=0}}
   if(lock&&lockT<1){beepT-=dt;if(beepT<0){beep(900,.04,.05);beepT=.2}}
  }
- for(const e of enemies){if(e.icbm){updateIcbm(e,dt);continue}
+ for(const e of enemies){if(e.icbm){updateIcbm(e,dt);continue}if(e.balloon){e.t+=dt;e.pos[0]+=Math.cos(e.t*.08)*6*dt;e.pos[2]+=Math.sin(e.t*.08)*6*dt;e.pos[1]=3400+Math.sin(e.t*.6)*18;e.vel=[Math.cos(e.t*.08)*6,0,Math.sin(e.t*.08)*6];continue}
    e.t+=dt;const prev=e.pos.slice();const to=sub(P.pos,e.pos),d=len(to);
   let want=Math.atan2(to[0],to[2])+Math.sin(e.t*.4+e.id*2)*1.3+(e.squad?Math.sin(e.t*1.7+e.id)*.9:0);if(d<700)want+=Math.PI*.7;if(d>3800)want=Math.atan2(to[0],to[2]);
   let dh=Math.atan2(Math.sin(want-e.h),Math.cos(want-e.h));const tr=(e.rival?.95:e.ace?.78:.42)*(freeFlight?1:curDiff().turn);dh=clamp(dh,-tr,tr);e.h+=dh*dt;e.roll=mix(e.roll,-dh*2.4,dt*3);
@@ -3265,7 +3343,7 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  if(vip&&vip.hp>0)drawMesh(tankerMesh,mat(vip.pos,basis(vip.h,0,0),1.05),[.92,.95,1.0],.35,0);
  if(lev)drawMesh(leviathanMesh,mat(lev.pos,basis(lev.h,0,0),1.15),[.22,.26,.34],.55,0);
  for(const af of airTraffic)drawMesh(tankerMesh,mat(af.pos,basis(af.h,0,0),.72),[.86,.88,.92],.35,0);
- for(const e of enemies){if(e.icbm)drawMesh(missile,mat(e.pos,basis(e.h,e.p,0),e.mirv?7.5:6.2),[.82,.84,.86],.9);else if(e.bomber)drawMesh(tankerMesh,mat(e.pos,basis(e.h,e.p,e.roll*.4),1.15),[.18,.20,.24],.55,0);else if(!e.levPart&&!e.levCore)drawMesh(enemyJet,mat(e.pos,basis(e.h,e.p,e.roll),e.boss?3.4:1),e.rival?[.42,.06,.1]:e.boss?[.18,.08,.08]:[.26,.12,.1],.6,2);}
+ for(const e of enemies){if(e.icbm)drawMesh(missile,mat(e.pos,basis(e.h,e.p,0),e.mirv?7.5:6.2),[.82,.84,.86],.9);else if(e.balloon)drawMesh(spyBalloonMesh,mat(e.pos,{r:[1,0,0],u:[0,1,0],f:[0,0,1]},1),[.94,.95,.98],.35,0);else if(e.bomber)drawMesh(tankerMesh,mat(e.pos,basis(e.h,e.p,e.roll*.4),1.15),[.18,.20,.24],.55,0);else if(!e.levPart&&!e.levCore)drawMesh(enemyJet,mat(e.pos,basis(e.h,e.p,e.roll),e.boss?3.4:1),e.rival?[.42,.06,.1]:e.boss?[.18,.08,.08]:[.26,.12,.1],.6,2);}
  for(const a of allies)drawMesh(jet,mat(a.pos,basis(a.h,a.p,a.roll)),[.16,.24,.28],.7,1);
  drawNightOpsWorld();
  for(const c of cruise){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));drawMesh(missile,mat(c.pos,basis(h,p,0),1.7),[.45,.42,.32],.4)}
@@ -3278,6 +3356,7 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  drawMesh(airportMesh,mat([0,0,0],{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.2,.2,.2],1);
  for(let wi=0;wi<WIND_FARM.length;wi++)drawMesh(turbineBladeMesh,mat(WIND_FARM[wi],basis(0,0,time*1.35+wi*1.1),1),[.88,.9,.92],.2,0);
  if(capeRocket.phase<3)drawMesh(orbitalRocketMesh,mat([CAPE_PAD[0],capeRocket.y,CAPE_PAD[2]],{r:[1,0,0],u:[0,1,0],f:[0,0,1]},1),[.92,.93,.95],capeRocket.phase===2?1.2:.15,0);
+ if(waterspout.active)drawMesh(waterspoutMesh,mat(waterspout.pos,basis(time*2.2,0,0),1),[.62,.72,.82],.32,0);
  if(ejectSeq){
   if(!ejectSeq.jetCrashed)drawMesh(jetMeshFor(curJet()),mat(ejectSeq.jetPos,basis(ejectSeq.jetH,ejectSeq.jetP,ejectSeq.jetRoll)),curLiveryTint(),.2,1);
   if(ejectSeq.t>=0.45)drawMesh(chuteMesh,mat(ejectSeq.pos,basis(0,0,Math.sin(ejectSeq.t*1.8)*.12),1),[.95,.42,.15],.4,0);
@@ -3311,6 +3390,14 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
    for(let i=0;i<16;i++){const ang=i/16*6.28318+time*4,rad=3.2+vA*2.2;
     const vp=add(P.pos,add(mul(b.f,-2.4),add(mul(b.r,Math.cos(ang)*rad),mul(b.u,Math.sin(ang)*rad))));
     fx.push({pos:vp,s:1.5+vA*1.3,c:[.95*vA,.92*vA,.98*vA,.26*vA]})}}
+  // High-G Wingtip Aerodynamic Condensation Ribbons when pulling > 4.2G at high speed
+  if(gLoadLive>4.2&&P.spd>=240&&state==='play'&&!onRunway){
+   const ga=clamp((gLoadLive-4.2)/4.5,.15,.62);
+   for(const ws of[-6.2,6.2]){
+    const wp=add(P.pos,add(mul(b.r,ws),mul(b.f,-3.6)));
+    part(wp,mul(b.f,-12),1.15,.22,1.65,[.95,.97,1],false,ga);
+   }
+  }
   // Toggleable Airshow Aerobatic Smoke Pods (I key: White / Blue Angels / Tri-Color Red-White-Blue)
   if(smokeMode>0&&state==='play'&&!onRunway&&Math.random()<.88){
    const smCols=smokeMode===1?[[.96,.96,.98]]:smokeMode===2?[[1,.82,.2],[.18,.76,1]]:[[.98,.2,.22],[.96,.96,.98],[.18,.48,1]];
@@ -3516,6 +3603,11 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   }
   if(state==='play'&&!ejectSeq&&P.hp<=(P.maxHp||100)*0.35&&!MISSIONS[mission].groundCmd){g.save();g.font='800 12px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle=(Math.floor(time*8)%2)?'#ff4258':'#ffd27a';g.fillText('⚠ CRITICAL HULL · PRESS Y TO EJECT (CSAR XP SAVE)',w/2,h*.36);g.restore()}
     if(curJet().vtol&&state==='play'){g.save();g.font='800 11px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle=vtolOn?'#5ef2ff':'rgba(159,215,255,.72)';g.fillText(vtolOn?'◈ VTOL HOVER ACTIVE · SHIFT/Z CLIMB-DESCEND · U EXIT':'F-35B STOVL · PRESS U FOR VTOL HOVER',w/2,112);g.restore()}
+    if(vortexWarn&&state==='play'){g.save();g.font='800 12px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle=(Math.floor(time*10)%2)?'#5ef2ff':'#ffd27a';g.fillText('⚠ VORTEX WIND SHEAR · THREAD CORE FOR EYE OF THE STORM (+400)',w/2,h*.30);g.restore()}
+    if(waterspout.active){
+     const dw=len(sub([waterspout.pos[0],260,waterspout.pos[2]],P.pos));
+     if(dw<7500){const sw=project([waterspout.pos[0],320,waterspout.pos[2]]);if(sw&&sw[0]>0&&sw[0]<w&&sw[1]>0&&sw[1]<h){text('WATERSPOUT VORTEX  '+(dw/1000).toFixed(1)+' km',sw[0],sw[1]-14,'#7affd4')}}
+    }
     if(typhoonSub.obj&&typhoonSub.obj.hp>0){
      const sSb=project(typhoonSub.obj.pos);
      if(sSb&&sSb[0]>0&&sSb[0]<w&&sSb[1]>0&&sSb[1]<h){g.strokeStyle='#ff5a45';g.lineWidth=2;g.strokeRect(sSb[0]-15,sSb[1]-15,30,30);text('TYPHOON SSBN  '+(len(sub(typhoonSub.obj.pos,P.pos))/1000).toFixed(1)+' km  ['+Math.ceil(typhoonSub.obj.hp/typhoonSub.obj.maxHp*100)+'%]',sSb[0],sSb[1]-20,'#ff5a45')}
@@ -3557,7 +3649,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
     const dL=len(sub(lock.pos,P.pos)),dAlt=Math.round(lock.pos[1]-P.pos[1]);
     const mHp=lock.maxHp||(lock.levCore?420:lock.levPart?140:lock.boss?240:lock.bomber?180:100);
     const hpPct=clamp(lock.hp/mHp,0,1);
-    const tName=lock.rivalName||(lock.icbm?'ICBM MIRV':lock.levCore?'LEVIATHAN CORE':lock.levPart?'LEVIATHAN ENGINE':lock.bomber?'HEAVY BOMBER':lock.boss?'ACE BOSS':lock.kind?lock.kind.toUpperCase():'BANDIT');
+    const tName=lock.rivalName||(lock.balloon?'STRATO-1 SPY BALLOON':lock.icbm?'ICBM MIRV':lock.levCore?'LEVIATHAN CORE':lock.levPart?'LEVIATHAN ENGINE':lock.bomber?'HEAVY BOMBER':lock.boss?'ACE BOSS':lock.kind?lock.kind.toUpperCase():'BANDIT');
     const bx=w-208,by=h-186;
     g.save();g.fillStyle='rgba(7,10,18,.72)';g.fillRect(bx,by,186,58);
     g.strokeStyle=lockT>=1?'rgba(255,90,69,.82)':'rgba(159,215,255,.42)';g.lineWidth=1.2;g.strokeRect(bx,by,186,58);
@@ -3671,6 +3763,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   dot(LIGHTHOUSE[0],LIGHTHOUSE[2],'#ffd27a',3,'LIGHTHOUSE');
   dot(CAPE_PAD[0],CAPE_PAD[2],'#ff9838',3.8,'CAPE LAUNCHPAD');
   if(typhoonSub.obj&&typhoonSub.obj.hp>0)dot(typhoonSub.obj.pos[0],typhoonSub.obj.pos[2],'#ff4258',5,'TYPHOON SSBN');
+  if(waterspout.active)dot(waterspout.pos[0],waterspout.pos[2],'#5ef2ff',5,'WATERSPOUT');
   // Support aircraft & bosses
   dot(tanker.pos[0],tanker.pos[2],'#5ef2ff',4,'KC-10');
   dot(awacs.pos[0],awacs.pos[2],'#7affd4',4,'AWACS');
@@ -3966,7 +4059,7 @@ function cycleOptics(){if(state!=='play')return;setOptics(opticsMode+1);
  say('OPTICS: '+OPTICS_NAMES[opticsMode]+(opticsMode?'':' · normal view'),1.6)}
 addEventListener('keydown',e=>{if(e.code!==OPTICS_KEY||e.repeat||bindWait)return;if(state!=='play'||paused)return;if(!opticsKeyFree())return;cycleOptics()});
 function opticsTargets(){const out=[];
- for(const e of enemies)if(e.hp>0)out.push([e.pos,e.icbm?'ICBM':'HOSTILE',false]);
+ for(const e of enemies)if(e.hp>0)out.push([e.pos,e.balloon?'STRATO-1':e.icbm?'ICBM':'HOSTILE',false]);
  for(const g of grounds)if(g.hp>0)out.push([g.pos,g.kind==='ship'?'SHIP':g.kind==='sam'?'SAM':g.kind==='reactor'?'VENT':'TARGET',false]);
  for(const a of aa)if(a.hp>0)out.push([a.pos,'FLAK',false]);
  for(const c of cruise)if(c.hp>0)out.push([c.pos,'CRUISE',false]);
