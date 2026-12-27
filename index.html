@@ -607,6 +607,17 @@ const jetMeshes={f22:jet};
    slab([[s*1.3,0,-5.2],[s*4.8,0,-7.8],[s*4.6,0,-8.6],[s*1.2,0,-7.6]],[0,.06,0],0)}});
 }
 // enemy interceptor: delta wing, single tall fin, twin canted nozzles (Greg models)
+jetMeshes.darkstar=build(({loft,slab})=>{
+ // SR-72 Darkstar: razor-long hypersonic needle nose, blended double-delta wing, twin recessed scramjets, canted mini-tails
+ loft([[13.8,0,0,0],[11.2,.24,.16,0],[8.2,.58,.32,.02],[4.2,1.15,.46,.04],[0,1.65,.52,0],[-4.8,1.85,.48,0],[-8.2,1.45,.36,0]],0,0,28);
+ loft([[7.4,0,0,.3],[5.8,.32,.26,.34],[3.6,.38,.36,.34],[1.8,.22,.2,.32]],0,1);
+ for(const s of[-1,1]){
+  slab([[s*.75,0,4.8],[s*2.1,0,1.2],[s*6.4,-.04,-5.4],[s*5.9,-.04,-7.8],[s*1.2,0,-7.8]],[0,.07,0],0);
+  loft([[1.8,.48,.42,-.18],[-5.8,.56,.44,-.06],[-8.6,.46,.42,0]],s*1.05,3);
+  loft([[-8.5,.38,.36,0],[-7.9,.05,.05,0]],s*1.05,2);
+  slab([[s*1.5,.28,-4.2],[s*1.9,.28,-4.2],[s*2.5,1.75,-7.6],[s*2.1,1.75,-7.6]],[.05*s,0,0],0);
+ }
+});
 const enemyJet=build(({loft,slab})=>{
  loft([[10.2,0,0,0],[8.6,.22,.2,0],[6.2,.55,.45,.02],[3.2,.95,.62,.02],[0,1.35,.66,0],[-4.5,1.6,.6,0],[-6.8,1.5,.5,0]],0,0,26);
  loft([[6.4,0,0,.42],[5.4,.36,.34,.46],[3.6,.5,.58,.48],[1.6,.42,.46,.46],[.2,.08,.1,.46]],0,1);
@@ -1218,10 +1229,12 @@ const MISSIONS=[
  {name:'20  Air Force One', blurb:'VIP ESCORT: Protect Air Force One on its flight from South Port to North AFB against 3 waves of hostile interceptors. Keep VIP hull intact!', count:4, waves:3, nuke:false, ammo:28, vipEscort:true},
  {name:'21  Sky Leviathan', blurb:'SUPERWEAPON BOSS: Take down the 140 m Sky Leviathan flying-wing drone carrier! Destroy its 4 wing engines and defending drones, then shatter its central core.', count:0, waves:1, nuke:false, ammo:34, leviathan:true},
  {name:'22  Tunnel Strike', blurb:'Clear outer SAMs, dive into the Mountain Tunnel, destroy the Reactor Core, and outrun the 12s collapse!', count:5, waves:1, nuke:false, ammo:26, ground:true, tunnelStrike:true},
+ {name:'23  Canyon Miracle', blurb:'TIMED LOW-ALTITUDE STRIKE (2:15): Stay below the 420 m canyon SAM ceiling, destroy the Dam Ventilation Shaft, and survive the 5th-gen egress ambush!', count:0, waves:1, nuke:false, ammo:24, ground:true, canyonMiracle:true},
  {name:'23  Ace Gauntlet', blurb:'5-ROUND ACE BOSS RUSH: Face 5 consecutive escalating Ace Squadron duels back-to-back with automatic mid-air hull & ammo top-off between every round!', count:0, waves:1, nuke:false, ammo:28, gauntlet:true},
 ];
 let grounds=[],bombs=[],bombCd=0,stealthDet=0,stealthAlert=false,stealthMasked=false;
-let tunnelPhase=0,collapseT=0,reactorObj=null;
+let tunnelPhase=0,collapseT=0,reactorObj=null,buzzCd=0,miracleT=0,miraclePhase=0,ventObj=null,miracleSamCd=0;
+const ATC_TOWERS=[{name:'Sundown Intl Tower',pos:[2680,42,2500]},{name:'North AFB Tower',pos:[1800,42,16900]},{name:'CVN-77 Island',pos:[4845,56,-2380]}];
 const reactorMesh=build(({slab})=>{
  const bx=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,z-d],[x+w,y,z+d],[x-w,y,z+d]],[0,h,0],m);
  // Armored pedestal + towering glowing cyan/amber reactor core + cooling rings
@@ -1418,7 +1431,8 @@ const AIRCRAFT=[
  {id:'f14',name:'F-14D Super Tomcat',lv:3,rcs:1,spdMul:1.12,turnMul:.95,gunMul:1.05,hpMul:1.2,lockMul:1.05,spwCdMul:1,extraAmmo:2,tvc:0,sun:0,tint:[.46,.47,.48],role:'Naval fleet defender: high speed, +2 starting missiles, strong hull'},
  {id:'yf23',name:'YF-23 Black Widow II',lv:6,rcs:.55,spdMul:1.18,turnMul:.96,gunMul:1,hpMul:1,lockMul:1.25,spwCdMul:1,extraAmmo:0,tvc:0,sun:.008,tint:[.13,.12,.17],role:'Mach 2+ stealth interceptor: high top speed, faster lock-on, sun-glare resistance'},
  {id:'su47',name:'Su-47 Berkut',lv:9,rcs:1,spdMul:1.03,turnMul:1.32,gunMul:1.25,hpMul:1.05,lockMul:1,spwCdMul:1,extraAmmo:0,tvc:.45,sun:0,tint:[.2,.07,.08],role:'Forward-swept super-maneuverable dogfighter: +32% turn & TVC boost, heavier cannon'},
- {id:'su57',name:'Su-57 Felon',lv:13,rcs:.72,spdMul:1.22,turnMul:1.18,gunMul:1.15,hpMul:1.25,lockMul:1.15,spwCdMul:.75,extraAmmo:0,tvc:.15,sun:0,tint:[.5,.47,.4],role:'5th-gen super-cruiser: top speed, strong agility, high hull, faster SPW cooldown'}];
+ {id:'su57',name:'Su-57 Felon',lv:13,rcs:.72,spdMul:1.22,turnMul:1.18,gunMul:1.15,hpMul:1.25,lockMul:1.15,spwCdMul:.75,extraAmmo:0,tvc:.15,sun:0,tint:[.5,.47,.4],role:'5th-gen super-cruiser: top speed, strong agility, high hull, faster SPW cooldown'},
+ {id:'darkstar',name:'SR-72 Darkstar',lv:16,rcs:.42,spdMul:1.48,turnMul:.98,gunMul:1.15,hpMul:1.15,lockMul:1.3,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.01,tint:[.06,.06,.09],role:'Hypersonic Mach 3+ stealth scramjet: extreme speed, ultra-low 0.42x RCS, rapid lock-on'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
@@ -1780,7 +1794,15 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.finale?(rwyMode===0
   const bPts=[[-4000,-8940],[-3720,-8940],[-3440,-8940],[-3160,-8940],[-2900,-9100]];
   for(const[bx,bz] of bPts)grounds.push({pos:[bx,28,bz],hp:85,cd:rnd(2.5,6),kind:'sam'});
   enemies.forEach((e,i)=>{e.pos=[-3600+(i-2)*620,1250+i*110,-9400+(i%2?500:-500)];e.h=0});
- }else tunnelPhase=0;collapseT=0;reactorObj=null;
+ }else tunnelPhase=0;collapseT=0;reactorObj=null;miracleT=0;miraclePhase=0;ventObj=null;miracleSamCd=0;
+ if(M.canyonMiracle){
+  miraclePhase=1;miracleT=135;
+  ventObj={pos:[11800,192,5200],hp:90,kind:'reactor',fire:999};
+  grounds=[ventObj,{pos:[10600,320,5450],hp:65,kind:'sam',fire:3.5},{pos:[11300,340,4920],hp:65,kind:'sam',fire:3.5}];
+  aa=[];enemies=[];
+  if(!onRunway){P.pos=[7600,290,5200];P.h=1.57;P.p=0;P.spd=310}
+  radio('AWACS: Time on target is 2 minutes 15 seconds. Stay under 420 m in the canyon or those ridge SAMs will light you up!');
+ }else 
  if(M.tunnelStrike){
   tunnelPhase=1;
   grounds=[
@@ -1999,7 +2021,44 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   }
   wasMach=isMach;machT=Math.max(0,machT-dt);
   // Real Fly-Under Bridge Stunt (BRIDGE RUN!)
-  bridgeCd=Math.max(0,bridgeCd-dt);tunnelCd=Math.max(0,tunnelCd-dt);csgCd=Math.max(0,csgCd-dt);
+  bridgeCd=Math.max(0,bridgeCd-dt);tunnelCd=Math.max(0,tunnelCd-dt);csgCd=Math.max(0,csgCd-dt);buzzCd=Math.max(0,buzzCd-dt);
+  // Top Gun "Negative, Ghost Rider" Control Tower Buzz Stunt!
+  if(state==='play'&&!onRunway&&buzzCd<=0&&P.spd>=240){
+   for(const tw of ATC_TOWERS){
+    if(len(sub(P.pos,tw.pos))<105){
+     buzzCd=10;shake=Math.max(shake,.45);addScore(250);if(typeof grantXp==='function')grantXp(150,'TOWER BUZZ');
+     beep(1380,.14);say('TOWER BUZZ! Buzzed '+tw.name+' (+250)',2.8);
+     radio('TOWER: Negative, Ghost Rider, the pattern is full!! Whoa — my coffee!!');
+     break;
+    }
+   }
+  }
+  // Mission 23 Canyon Miracle (2:15 Timed Low-Altitude Strike + 420 m SAM Ceiling + 5th-Gen Egress Ambush)
+  if(MISSIONS[mission].canyonMiracle&&state==='play'){
+   miracleSamCd=Math.max(0,miracleSamCd-dt);
+   if(miraclePhase===1){
+    miracleT-=dt;
+    if(P.pos[0]>8400&&P.pos[1]>420&&miracleSamCd<=0){
+     miracleSamCd=2.4;say('▲ ABOVE 420 m SAM CEILING — DIVE LOW! ▲',1.6);
+     const sp=[P.pos[0]+rnd(-400,400),320,P.pos[2]+(Math.random()<.5?420:-420)];
+     missiles.push({pos:sp,vel:mul(norm(sub(P.pos,sp)),310),tgt:P,foe:true,life:7,spd:430});
+    }
+    if(ventObj&&ventObj.hp<=0){
+     miraclePhase=2;shake=1.6;explode(ventObj.pos,2.8);addScore(2000);
+     enemies.push(...spawnWave(4,1));
+     enemies.forEach((e,i)=>{e.pos=[12300+i*180,680+i*60,5200+(i%2?260:-260)];e.hp=120});
+     say('VENT SHAFT DESTROYED! Pull out — 4 fifth-gen bandits scrambled!',3.8);
+     radio('AWACS: Bullseye!! Pull vertical out of the canyon — 4 fifth-gen bandits on your tail!');
+    }else if(miracleT<=0){
+     say('Time expired on the Canyon Miracle strike!',3);hurtP(999);
+    }
+   }else if(miraclePhase===2&&!enemies.length){
+    miraclePhase=3;state='won';endT=0;cine=true;addScore(5000);
+    if(typeof grantXp==='function')grantXp(800,'CANYON MIRACLE');
+    say('CANYON MIRACLE COMPLETE! Target obliterated & 5th-gen ambush cleared! +800 XP',4.5);
+    radio('VIPER-2: Textbook miracle run, Lead. Drinks are on me back at the boat!');
+   }
+  }
   if(MISSIONS[mission].tunnelStrike&&state==='play'){
    if(tunnelPhase===1&&reactorObj&&reactorObj.hp<=0){
     tunnelPhase=3;collapseT=12;shake=1.8;explode(reactorObj.pos,2.6);
@@ -2393,7 +2452,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    radio(wave%3===0?'AWACS: Wave '+wave+' inbound — ACE BOSS on scope!':'AWACS: Wave '+wave+' inbound. Resupplied +6 missiles, +20 hull.');
    say('WAVE '+wave+(wave%3===0?' — ACE BOSS INBOUND!':'')+' · BEST: '+bestWave,4);
   }else if(!enemies.length&&wave<M.waves){wave++;enemies=spawnWave(M.count,wave);P.ammo+=6;say('Wave '+wave+'. More bandits inbound. +6 missiles resupplied.',3.5)}
-  else if(!enemies.length&&!M.nuke&&M.ground&&!M.finale&&!M.tunnelStrike){if(!groundLeft()){state='won';endT=0;cine=true;if(M.stealth&&!stealthAlert){addScore(4000);if(typeof grantXp==='function')grantXp(300,'GHOST BONUS');awardMedal('ghost_pilot');say('GHOST STRIKE! All radars down — ZERO alarms! (+1500)',4);radio('AWACS: Flawless stealth run, Lead! They never even saw you.')}else{addScore(2500);say(M.stealth?'Radar network destroyed.':'Harbor cleared.',3)}}else say(M.stealth?`${groundLeft()} radar domes left. Stay low!`:`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
+  else if(!enemies.length&&!M.nuke&&M.ground&&!M.finale&&!M.tunnelStrike&&!M.canyonMiracle){if(!groundLeft()){state='won';endT=0;cine=true;if(M.stealth&&!stealthAlert){addScore(4000);if(typeof grantXp==='function')grantXp(300,'GHOST BONUS');awardMedal('ghost_pilot');say('GHOST STRIKE! All radars down — ZERO alarms! (+1500)',4);radio('AWACS: Flawless stealth run, Lead! They never even saw you.')}else{addScore(2500);say(M.stealth?'Radar network destroyed.':'Harbor cleared.',3)}}else say(M.stealth?`${groundLeft()} radar domes left. Stay low!`:`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
   else if(!enemies.length&&M.strike&&wave>=M.waves){say('Interceptors down. Watch the strike land.',3)}
   else if(!enemies.length&&M.salvo){say(cruise.filter(c=>c.hp>0).length||salvoLeft?'Escorts down. Keep killing the cruise missiles.':'Sky and salvo cleared.',3)}
   else if(!freeFlight&&!M.finale&&!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
@@ -2754,6 +2813,13 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   if(missiles.some(m=>m.foe&&m.tgt)&&time%.4<.25){g.font='700 20px ui-monospace,Consolas,monospace';text('▲ MISSILE ▲',w/2,h*.24,red);g.font='600 13px ui-monospace,Consolas,monospace'}
   if(terrainWarn&&time%.36<.22){g.font='700 20px ui-monospace,Consolas,monospace';text('▲ TERRAIN · PULL UP ▲',w/2,h*.30,'#ffaa33');g.font='600 13px ui-monospace,Consolas,monospace'}
   if(onRunway){g.font='700 14px ui-monospace,Consolas,monospace';text('ON RUNWAY · '+onRunway.name.toUpperCase()+' · SHIFT/B TO LAUNCH · PULL UP > 380 KM/H',w/2,h*.75,'#7dffb0');g.font='600 13px ui-monospace,Consolas,monospace'}
+  if(MISSIONS[mission].canyonMiracle&&miraclePhase===1&&state==='play'){
+   const mm=Math.floor(Math.max(0,miracleT)/60),ss=Math.floor(Math.max(0,miracleT)%60).toString().padStart(2,'0');
+   const hi=P.pos[0]>8400&&P.pos[1]>420;
+   g.font='700 16px ui-monospace,Consolas,monospace';
+   text(`TIME ON TARGET  ${mm}:${ss}  ·  `+(hi?'▲ ABOVE 420m SAM CEILING ▲':'CEILING < 420m OK'),w/2,h*.14,hi?'#ff4433':'#7dffb0');
+   g.font='600 13px ui-monospace,Consolas,monospace';
+  }
   if(MISSIONS[mission].tunnelStrike&&tunnelPhase===3&&state==='play'){g.font='700 20px ui-monospace,Consolas,monospace';text(`▲ TUNNEL COLLAPSE IN ${Math.max(0,collapseT).toFixed(1)}s · FLY NORTH OUT PORTAL ▲`,w/2,h*.22,collapseT<4?'#ff4433':'#ffd27a');g.font='600 13px ui-monospace,Consolas,monospace'}
   if(freeFlight){
    const gtxt=gateRun?`CANYON RUN  GATE ${gateIdx+1}/8  ${gateT.toFixed(1)}s`:`FREE FLIGHT  ·  K: SPAWN BANDITS  ·  L: ILS`+(gateBest?`  ·  BEST CANYON ${gateBest.toFixed(1)}s`:'');

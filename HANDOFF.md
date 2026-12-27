@@ -205,3 +205,8 @@ Sortie grade / debrief / career / rival hooks (minimal inline + canvas styling o
 ### Greg — Mission 22 (`Tunnel Strike`), 5-Act Campaign Chapters & `NEXT MISSION →` Flow
 - Added **Mission 22 (`22  Tunnel Strike`)**: Ace Combat-style underground reactor finale! Clear outer mountain SAMs & escorts, dive into the 1,100 m Mountain Tunnel, destroy the glowing 3D **Underground Reactor Core** (`reactorMesh`, labeled `REACTOR`), and outrun a live **12-second Tunnel Collapse countdown** out the North Portal (`+4500` score / `+750 XP`).
 - Added **5 Campaign Acts (`ACT I · SUNDOWN BAY` → `ACT V · FINAL SORTIE`)** displayed on every mission intro banner, plus a **`NEXT MISSION →` button (`#nextMissionBtn`)** on the victory screen for seamless back-to-back campaign progression.
+
+### Greg — `SR-72 Darkstar` (6th Jet), Tower Buzz Stunt & Mission 23 (`Canyon Miracle`)
+- Added **6th playable jet `SR-72 Darkstar`** (`jetMeshes.darkstar`, Lv 16, `1.48x` speed, `0.42x` RCS).
+- Added **Tower Buzz Stunt** (`ATC_TOWERS` at `SUN-INTL`, `NOR-AFB`, `CVN-77` Island): high-speed flyby triggers `+250` / `+150 XP` and `"Negative, Ghost Rider, the pattern is full!!"` radio callout.
+- Added **Mission 23 (`23  Canyon Miracle`)**: `2:15` timed canyon run with live `420 m` SAM ceiling enforcement, Dam Ventilation Shaft target, and 4-bandit 5th-gen egress ambush.

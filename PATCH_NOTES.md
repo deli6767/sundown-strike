@@ -46,3 +46,8 @@ Play live: https://deli6767.github.io/sundown-strike/
 - **Mission 22 (`Tunnel Strike`):** Dive into the Mountain Tunnel, destroy the underground Reactor Core, and outrun the 12 s collapse!
 - **Mission 23 (`Ace Gauntlet`):** 5-Round Ace Squadron Boss Rush with automatic mid-air rearm between rounds.
 - **Free Flight Sandbox (`FREE FLIGHT` button):** Explore the whole map freely, run the 8-gate Canyon Speed Trial, or press **`K`** anytime for an instant dogfight.
+
+## Top Gun: Maverick Surprise Drop (`SR-72 Darkstar`, Tower Buzz & Mission 23)
+- **6th Playable Jet — `SR-72 Darkstar` (Lv 16 or Chaos Unlock All):** Custom 3D hypersonic razor-delta stealth scramjet (`1.48x` speed past Mach 2.3–3.0+, ultra-low `0.42x` stealth RCS, rapid lock-on).
+- **"Negative, Ghost Rider" Tower Buzz Stunt:** Screaming past `SUN-INTL` Tower, `NOR-AFB` Tower, or the `CVN-77` Carrier Island above `860 km/h` triggers a camera shockwave, `+250` score / `+150 XP`, and `"TOWER: Negative, Ghost Rider, the pattern is full!! Whoa — my coffee!!"`.
+- **Mission 23 — `23  Canyon Miracle`:** Strict `2:15` timed low-altitude canyon strike! Stay under the `420 m` canyon SAM ceiling, strike the hardened Dam Ventilation Shaft, and survive the 4-bandit 5th-gen egress ambush (`+5,000` score / `+800 XP`).
