@@ -419,6 +419,10 @@ void main(){vec3 V=normalize(eye-w),n=normalize(nn);if(dot(n,V)<0.)n=-n;int m=in
   tc=mix(tc,snow,smoothstep(490.,600.,h)*smoothstep(.55,.22,sl));
   c=tc*(.82+tn2*.34)*(vec3(2.4,1.3,.65)*ndl+vec3(.36,.32,.44));}
  if(m==16){float an=texture(N,vec3(w.xz*.018,.31)).r;c=vec3(.065,.068,.075)*(.82+an*.35)*(vec3(2.2,1.25,.65)*ndl+vec3(.35,.32,.4));}
+ if(m==17){c=vec3(.88,.68,.08)*(vec3(2.2,1.25,.65)*ndl+vec3(.38,.34,.4));}
+ if(m==18){c=vec3(.78,.14,.12)*(vec3(2.2,1.25,.65)*ndl+vec3(.38,.34,.4));}
+ if(m==19){c=vec3(.12,.58,.22)*(vec3(2.2,1.25,.65)*ndl+vec3(.38,.34,.4));}
+ if(m==20){c=vec3(.45,.16,.62)*(vec3(2.2,1.25,.65)*ndl+vec3(.38,.34,.4));}
  c+=vec3(8.,5.,2.5)*flash*max(n.y*.3+.4,0.);
  float dist=length(w-eye),cl=texture(bg,gl_FragCoord.xy/res).a;
  vec4 b=texture(bg,gl_FragCoord.xy/res);  float hzAll=1.-exp(-max(dist-900.,0.)/9000.);
@@ -928,18 +932,79 @@ const airportMesh=build(({slab})=>{
   for(let h=0;h<3;h++){const hx=sx-360+h*280;box(hx,11,sz-205,64,22,42,10);box(hx,33,sz-205,66,3,44,3)}
   box(sx+540,11,sz-195,16,52,16,10);box(sx+540,63,sz-195,24,10,20,4);box(sx+540,73,sz-195,2,12,2,12);
  }
- // CVN-77 USS Sundown Aircraft Carrier (playable catapult & arrestor-wire deck at [4800, 22.5, -2400])
+ // Helpers for parked fighter jets, deck tow tugs, and color-coded ground/deck crew!
+ const parkedJet=(px,py,pz,ang=0)=>{
+  const cs=Math.cos(ang),sn=Math.sin(ang);
+  const pt=(lx,ly,lz)=>[px+lx*cs+lz*sn,py+ly,pz-lx*sn+lz*cs];
+  const poly=(pts,th,m)=>slab(pts.map(q=>pt(q[0],q[1],q[2])),[0,th,0],m);
+  poly([[-1.1,1.3,8.5],[1.1,1.3,8.5],[1.7,1.3,-6.5],[-1.7,1.3,-6.5]],.55,0); // fuselage
+  poly([[-.6,1.95,4.2],[.6,1.95,4.2],[.55,1.95,.8],[-.55,1.95,.8]],.38,1); // canopy
+  poly([[-1.4,1.25,1.5],[-6.2,1.25,-2.4],[-6.0,1.25,-4.4],[-1.4,1.25,-4.8]],.12,0); // left wing
+  poly([[1.4,1.25,1.5],[6.2,1.25,-2.4],[6.0,1.25,-4.4],[1.4,1.25,-4.8]],.12,0); // right wing
+  poly([[-1.6,1.6,-4.2],[-1.2,1.6,-4.2],[-1.4,3.8,-6.2],[-1.8,3.8,-6.2]],.12,0); // left tailfin
+  poly([[1.2,1.6,-4.2],[1.6,1.6,-4.2],[1.8,3.8,-6.2],[1.4,3.8,-6.2]],.12,0); // right tailfin
+  for(const lx of[-1.6,0,1.6])box(pt(lx,.5,lx===0?5.5:-2)[0],py,pt(lx,.5,lx===0?5.5:-2)[2],.35,1.1,.35,3); // gear
+ };
+ const deckCrew=(px,py,pz,shirt,wands=false)=>{
+  box(px-.26,py,pz,.18,.95,.2,3);box(px+.26,py,pz,.18,.95,.2,3); // legs/boots
+  box(px,py+.95,pz,.44,.82,.28,shirt); // color-coded jersey (17=yellow,18=red,19=green,20=purple)
+  box(px,py+1.82,pz,.26,.34,.26,shirt); // helmet
+  if(wands){
+   box(px-.68,py+1.55,pz,.28,.14,.14,shirt);box(px+.68,py+1.55,pz,.28,.14,.14,shirt); // raised arms
+   box(px-.98,py+1.85,pz,.1,.48,.1,2);box(px+.98,py+1.85,pz,.1,.48,.1,13); // glowing marshalling wands!
+  }
+ };
+ const towTug=(px,py,pz)=>{box(px,py+.2,pz,1.8,1.1,3.2,17);box(px,py+1.3,pz-.4,1.5,.7,1.4,14);box(px,py+2.0,pz-.4,.25,.25,.25,2)};
+ // Airport Ground Crew & Parked Jets at Sundown International (SUN-INTL)
+ for(let i=0;i<3;i++){const jz=az-680+i*140;parkedJet(ax+265,11.4,jz,-Math.PI/2);deckCrew(ax+248,11.4,jz+10,17,true);deckCrew(ax+258,11.4,jz-12,18,false);towTug(ax+242,11.4,jz-16)}
+ deckCrew(ax+58,11.4,az-1035,17,true);deckCrew(ax-58,11.4,az-1035,19,false);deckCrew(ax+58,11.4,az-960,20,false);
+ // CVN-77 USS Sundown — Nimitz-Class Supercarrier at [4800, 22.5, -2400]
  const cvn=AIRPORTS[2],cx=cvn.x,cz=cvn.z;
- box(cx,0,cz,34,18,210,3); // lower armored steel hull
- box(cx,18,cz,46,4.5,222,16); // flight deck
- box(cx-6,22.55,cz-25,1.2,.08,175,14); // deck centerline
- for(const s of[-16,12])box(cx+s,22.55,cz+115,1.1,.08,95,14); // twin bow steam catapult tracks
- for(let w=0;w<4;w++)box(cx-4,22.56,cz-155+w*18,24,.09,.9,3); // 4 arrestor wires
- for(const s of[-44,44])for(let z=-200;z<=200;z+=40)box(cx+s,22.6,cz+z,1.1,.7,1.1,Math.abs(z)>160?2:13); // deck edge lights
- // Starboard Island Superstructure + bridge + radar mast + IFLOLS meatball
- box(cx+36,22.5,cz-35,9,24,42,0);box(cx+36,40,cz-25,10,5,18,1);box(cx+36,46.5,cz-42,3,24,3,3);box(cx+36,70.5,cz-42,2.5,3,2.5,12);
- box(cx-46,23,cz-125,2.5,4,8,2); // optical landing meatball
- towers.push({x:cx+36,z:cz-35,w:12,d:44,top:72});
+ // Tapered V-bow armored lower hull + dark waterline boot-top
+ slab([[cx-10,0,cz+238],[cx+10,0,cz+238],[cx+34,0,cz+140],[cx+34,0,cz-205],[cx-34,0,cz-205],[cx-34,0,cz+140]],[0,17.5,0],3);
+ slab([[cx-12,0,cz+240],[cx+12,0,cz+240],[cx+35.5,0,cz+140],[cx+35.5,0,cz-206],[cx-35.5,0,cz-206],[cx-35.5,0,cz+140]],[0,3.2,0],18);
+ // Cantilevered angled flight deck (wider on port side for authentic Nimitz silhouette)
+ slab([[cx-28,17.5,cz+226],[cx+28,17.5,cz+226],[cx+48,17.5,cz+130],[cx+48,17.5,cz-222],[cx-48,17.5,cz-222],[cx-64,17.5,cz-110],[cx-56,17.5,cz+95]],[0,5.0,0],16);
+ // Starboard deck-edge aircraft elevators & catwalk sponsons
+ for(const ez of[-125,65])box(cx+54,20.8,cz+ez,8,1.7,26,3);
+ for(const czw of[-180,-40,90])box(cx-58,19.5,cz+czw,4,1.6,45,3);
+ // Crisp yellow foul-line borders + white centerline + landing runway markings
+ for(const s of[-42,36])box(cx+s,22.55,cz-10,.7,.08,190,17);
+ box(cx-6,22.55,cz-20,1.2,.08,175,14); // main deck centerline
+ for(let z=-195;z<=120;z+=24)box(cx-24,22.55,cz+z,.7,.08,10,14); // angled landing dashes
+ for(const s of[-16,12]){
+  box(cx+s,22.55,cz+120,1.1,.08,95,14); // twin bow steam catapult tracks
+  // Tilted Jet Blast Deflectors (JBDs) behind catapult launch spots
+  slab([[cx+s-6.5,22.5,cz+18],[cx+s+6.5,22.5,cz+18],[cx+s+6.5,26.2,cz+11],[cx+s-6.5,26.2,cz+11]],[0,.35,0],3);
+ }
+ for(let w=0;w<4;w++)box(cx-6,22.56,cz-168+w*18,28,.09,.95,3); // 4 heavy arrestor wires
+ for(const s of[-45,45])for(let z=-210;z<=210;z+=35)box(cx+s,22.6,cz+z,1.1,.7,1.1,Math.abs(z)>165?2:13); // deck edge lights
+ // Multi-Tiered Nimitz Starboard Island Superstructure (bridge, Pri-Fly, funnel, phased-array radar, lattice mast)
+ box(cx+40,22.5,cz-38,8.5,14,38,0); // lower island hull
+ box(cx+40,36.5,cz-32,9.2,6.5,24,0); // bridge tier
+ box(cx+39.5,38.2,cz-24,9.8,3.6,14,1); // recessed dark-glass bridge windows
+ box(cx+38.5,43,cz-36,7.5,5.5,16,0); // Pri-Fly flight control tier
+ box(cx+38.0,44.5,cz-32,8.1,2.8,10,1); // Pri-Fly panoramic glass
+ box(cx+41,42,cz-52,5.5,11,9,3); // angled exhaust stack
+ box(cx+40,48.5,cz-34,4.5,8,6,10); // phased-array radar housing
+ box(cx+40,56.5,cz-34,1.6,24,1.6,3); // tall mainmast
+ box(cx+40,66,cz-34,12,1.2,1.4,10); // radar crossbar array
+ box(cx+40,74,cz-34,7,.9,1.1,10); // upper satcom yardarm
+ box(cx+40,80.5,cz-34,1.8,2.6,1.8,12); // glowing red masthead beacon
+ box(cx-58,22.5,cz-125,2.5,4.5,8,2); // port optical landing system (IFLOLS meatball)
+ towers.push({x:cx+40,z:cz-38,w:11,d:40,top:82});
+ // Parked Fighter Jets + Deck Tractors + Color-Coded US Navy Deck Crew on CVN-77!
+ parkedJet(cx+32,22.5,cz+62,-Math.PI*.38);
+ parkedJet(cx+30,22.5,cz-120,-Math.PI*.55);
+ parkedJet(cx-44,22.5,cz+25,Math.PI*.35);
+ parkedJet(cx-46,22.5,cz-45,Math.PI*.45);
+ towTug(cx+26,22.5,cz+18);towTug(cx-38,22.5,cz-115);
+ // Yellow-shirt Catapult Shooters with glowing marshalling wands right beside your launch path!
+ deckCrew(cx-12,22.5,cz-98,17,true);deckCrew(cx+13,22.5,cz-112,17,true);
+ // Green-shirt Catapult & Arrestor Gear crew
+ deckCrew(cx+18,22.5,cz-155,19,false);deckCrew(cx-24,22.5,cz-150,19,false);deckCrew(cx+20,22.5,cz+22,19,false);
+ // Red-shirt Ordnance & Purple-shirt Fuel crew by parked jets & island
+ deckCrew(cx+24,22.5,cz+52,18,false);deckCrew(cx+26,22.5,cz-108,18,false);deckCrew(cx-35,22.5,cz+18,20,false);
  // East Alpine Canyon Hydroelectric Dam at [11800, 5200]
  const dx=11800,dz=5200;
  box(dx,0,dz,65,185,460,10);box(dx-58,10,dz,12,155,340,3);
@@ -1331,6 +1396,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
     P.pos[1]=curRwy.y+3.2;P.roll=mix(P.roll,0,Math.min(1,dt*8));
     // Steam catapult launch boost on CVN-77 when throttling up
     if(curRwy.carrier&&(P.thr>.5||ab>.2)){
+     if(P.spd<18)radio('SHOOTER: Catapult 1 armed — full power, LAUNCHING!');
      P.spd=Math.min(240,P.spd+260*dt);
      part([P.pos[0]+rnd(-3,3),curRwy.y+.8,P.pos[2]-6],[rnd(-8,8),rnd(2,9),-25],.7,1.4,6,[.92,.94,.98],false,.45);
     }
