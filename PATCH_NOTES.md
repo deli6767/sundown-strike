@@ -3,6 +3,9 @@
 Play live: https://deli6767.github.io/sundown-strike/
 
 ## Aircraft, Loadouts & Progression
+- **26th Playable Real-Life Jet — `F-111F Aardvark` (Lv 8):** Mach 2.5 swing-wing low-level strike bomber with custom 3D side-by-side cockpit & deep-swept wing silhouette, `+22%` dash speed, `+12` heavy bombs (`1.55x` blast), and `1.35x` hull.
+- **12th Special Weapon — `PLSL` Pulse Laser Pod (Lv 9):** Rapid-fire 5-bolt hypersonic cyan pulse laser burst (`4,200 m` reach, `325` burst damage, `0.85 s` cd) — shreds fighters, drones, and ships.
+- **18 Total Paint Liveries (`LIVERY` — live in 3D Hangar Showcase):** Added **Aardvark Camo** (Lv 4) and **Solar Flare** (Lv 18).
 - **25th Playable Real-Life Jet — `MiG-29SMT Fulcrum` (Lv 3):** Agile frontline twin-tail dogfighter with custom 3D hunched SMT dorsal spine & wide canted twin tails, `+24%` turn rate, `0.22` TVC boost, `+14%` gun punch, and `+10%` speed.
 - **11th Special Weapon — `UGB` Cluster Glide Bomb (Lv 5):** Stand-off glide bomb that splits on impact into 4 submunition shockwaves across a `240 m` kill zone (`460` surface dmg) — shreds harbor fleets, convoys, and SAM nests.
 - **Cockpit HUD Live `AOA` Indicator:** 1st-person Cockpit HUD (`C`) now displays real-time Angle of Attack (`AOA XX°`), glowing amber during high-G pulls and magenta during PSM Cobras.
