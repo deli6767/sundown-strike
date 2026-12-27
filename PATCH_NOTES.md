@@ -3,6 +3,9 @@
 Play live: https://deli6767.github.io/sundown-strike/
 
 ## Aircraft, Loadouts & Progression
+- **20th Playable Real-Life Jet — `B-1B Lancer` ("Bone", Lv 12):** Supersonic variable-sweep strategic bomber with custom 3D swing-wing & cruciform-tail silhouette, `+16` heavy bombs (`1.75x` blast), `1.55x` hull, `1.18x` dash speed, and `+4` missiles.
+- **14 Total Paint Liveries (`LIVERY` — live in 3D Hangar Showcase):** Added **Jolly Rogers** (Lv 7) and **Sakura Sunset** (Lv 15).
+- **`ACE MOMENTUM ×5` Killstreak Adrenaline Surge:** Chaining 5 kills triggers an instant combat surge (`+20%` hull patch, `+2` flares, full Overboost & `+150 XP`).
 - **19th Playable Real-Life Jet — `Saab JAS 39E Gripen` (Lv 5):** Compact Swedish delta-canard fighter with custom 3D silhouette, `+26%` turn rate, `+16%` lock speed, `-15%` SPW cooldown, and `0.70x` low RCS.
 - **12 Total Paint Liveries (`LIVERY` — live in 3D Hangar Showcase):** Added **Stealth Carbon** (Lv 6) and **Tiger Meet** (Lv 11).
 - **Upgraded Aerial Supply Drops:** Wider `130 m` mid-air pickup radius and full tactical refill (`+6` missiles, `+2` SPW shots, `+3` flares, `+25%` hull repair, full Overboost & `+75 XP`).

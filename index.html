@@ -67,7 +67,9 @@ const LIVERIES=[
  {id:'desert',name:'DESERT AGGRESSOR',lv:8,tint:[.62,.52,.36]},
  {id:'ghost',name:'PROTOTYPE WHITE',lv:12,tint:[.86,.88,.92]},
  {id:'carbon',name:'STEALTH CARBON',lv:6,tint:[.06,.06,.08]},
- {id:'tiger',name:'TIGER MEET',lv:11,tint:[.76,.48,.12]}
+ {id:'tiger',name:'TIGER MEET',lv:11,tint:[.76,.48,.12]},
+ {id:'jolly',name:'JOLLY ROGERS',lv:7,tint:[.14,.15,.18]},
+ {id:'sakura',name:'SAKURA SUNSET',lv:15,tint:[.72,.26,.34]}
 ];
 let liveryIdx=0;try{liveryIdx=+localStorage.getItem('sundownLivery')||0}catch(e){}
 function curLiveryTint(){const lv=LIVERIES[liveryIdx%LIVERIES.length];return lv&&lv.tint?lv.tint:curJet().tint}
@@ -831,6 +833,18 @@ jetMeshes.sr71=build(({loft,slab})=>{
   loft([[2.8,0,0,0],[1.4,.52,.52,0],[-7.8,.64,.64,0],[-9.0,.56,.56,0]],s*3.8,3,16); // huge mid-wing J58 engine nacelles + shock cone
   loft([[-8.8,.48,.48,0],[-8.1,.08,.08,0]],s*3.8,2,12); // glowing J58 turboramjet exhaust
   slab([[s*3.72,.46,-4.2],[s*3.90,.46,-4.2],[s*3.22,3.15,-8.2],[s*3.04,3.15,-8.2]],[.06*s,0,0],0); // iconic inward-canted twin tails
+ }
+});
+jetMeshes.b1b=build(({loft,slab})=>{
+ // B-1B Lancer ("Bone"): supersonic variable-sweep strategic bomber with sleek needle fuselage, swept swing-wings, twin 4-engine pods & cruciform tail
+ loft([[13.6,0,0,0],[11.0,.42,.38,.02],[7.6,.88,.66,.04],[2.0,1.18,.78,.04],[-6.0,1.12,.72,.02],[-10.6,.68,.46,0]],0,0,22);
+ loft([[9.4,0,0,.44],[7.6,.56,.44,.62],[5.6,.58,.46,.62],[4.2,.32,.26,.48]],0,1); // sleek bomber flight deck canopy
+ slab([[-.18,.48,-6.2],[.18,.48,-6.2],[.14,3.8,-10.2],[-.14,3.8,-10.2]],[.08,0,0],0); // tall swept vertical stabilizer
+ for(const s of[-1,1]){
+  slab([[s*1.1,.04,2.8],[s*8.4,-.08,-5.2],[s*7.8,-.08,-6.8],[s*1.2,.04,-3.8]],[0,.1,0],0); // long supersonic swept swing-wings
+  slab([[s*.8,2.1,-8.4],[s*3.8,2.0,-10.2],[s*3.6,2.0,-11.0],[s*.8,2.1,-9.8]],[0,.07,0],0); // cruciform high tailplanes
+  loft([[.8,.78,.42,-.64],[-4.6,.84,.44,-.64],[-6.0,.72,.38,-.64]],s*2.1,3,14); // twin underslung 4-engine F101 nacelles
+  loft([[-5.8,.58,.32,-.64],[-5.1,.08,.08,-.64]],s*2.1,2,10); // quad afterburner glow
  }
 });
 const icebergMesh=build(({quad})=>{
@@ -1645,7 +1659,8 @@ const AIRCRAFT=[
  {id:'mig31',name:'MiG-31BM Foxhound',lv:7,rcs:1.10,spdMul:1.32,turnMul:.90,gunMul:1.15,hpMul:1.22,lockMul:1.35,spwCdMul:.88,extraAmmo:4,tvc:0,sun:.004,tint:[.42,.44,.47],role:'Mach 2.83 stratospheric interceptor: +32% top speed, +35% fastest long-range radar lock, +22% hull, +4 missiles'},
  {id:'f117',name:'F-117A Nighthawk',lv:9,rcs:.30,spdMul:.96,turnMul:.98,gunMul:1.05,hpMul:1.18,lockMul:1.25,spwCdMul:.88,extraAmmo:2,extraBombs:8,bombMul:1.45,tvc:0,sun:.008,tint:[.08,.09,.11],role:'Faceted stealth strike icon: lowest 0.30x RCS, +8 precision bombs (1.45x blast), +25% faster lock-on'},
  {id:'gripen',name:'Saab JAS 39E Gripen',lv:5,rcs:.70,spdMul:1.10,turnMul:1.26,gunMul:1.12,hpMul:1.05,lockMul:1.16,spwCdMul:.85,extraAmmo:2,tvc:.20,sun:.002,tint:[.45,.48,.51],role:'Agile Swedish delta-canard fighter: +26% turn, +16% faster lock, -15% SPW cooldown, 0.70x low RCS'},
- {id:'sr71',name:'SR-71A Blackbird',lv:14,rcs:.48,spdMul:1.44,turnMul:.92,gunMul:1.10,hpMul:1.12,lockMul:1.28,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.008,tint:[.07,.07,.09],role:'Mach 3.2+ titanium spy plane: extreme 1.44x supercruise speed, 0.48x stealth RCS, +28% lock-on, thermal plasma shimmer'}];
+ {id:'sr71',name:'SR-71A Blackbird',lv:14,rcs:.48,spdMul:1.44,turnMul:.92,gunMul:1.10,hpMul:1.12,lockMul:1.28,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.008,tint:[.07,.07,.09],role:'Mach 3.2+ titanium spy plane: extreme 1.44x supercruise speed, 0.48x stealth RCS, +28% lock-on, thermal plasma shimmer'},
+ {id:'b1b',name:'B-1B Lancer',lv:12,rcs:.62,spdMul:1.18,turnMul:.84,gunMul:1.05,hpMul:1.55,lockMul:1.15,spwCdMul:.88,extraAmmo:4,extraBombs:16,bombMul:1.75,tvc:0,sun:.004,tint:[.22,.23,.26],role:'Supersonic swing-wing heavy bomber ("Bone"): +16 heavy bombs (1.75x blast), 1.55x hull, 1.18x dash speed'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
@@ -1727,7 +1742,8 @@ function killXp(e,kind){if(!e||e.xpDone)return;e.xpDone=true;pilot.kills++;noteK
  else if(kind==='ground')grantXp(90,e.kind==='sam'?'SAM KILL':e.aa?'FLAK KILL':'SHIP KILL');
  else if(kind==='cruise')grantXp(120,'CRUISE KILL');
  else if(kind==='drone')grantXp(40,'DRONE KILL');
- if(combo>=3)grantXp(15*Math.min(combo,8),'STREAK x'+combo)}
+ if(combo>=3)grantXp(15*Math.min(combo,8),'STREAK x'+combo);
+ if(combo===5&&state==='play'){P.hp=Math.min(P.maxHp||100,P.hp+(P.maxHp||100)*.20);P.flares=Math.min(P.flares+2,P.flareMax||12);abBoost=1;grantXp(150,'ACE MOMENTUM');say('⚡ ACE MOMENTUM x5! +20% HULL · +2 FLARES · FULL BOOST',3.0);try{tone(660,1320,.24,.12,'triangle')}catch(e){}}}
 function tickPilot(dt){
  if(state==='won'&&!runXp.win){runXp.win=true;pilot.missions++;grantXp(350,'MISSION CLEAR');if(nuke&&!runXp.nuke){runXp.nuke=true;grantXp(250,'NUKE')}}
  if(state==='play'&&P&&upg('arm')>0&&P.hp>0&&P.hp<(P.maxHp||100)&&(P.hurtAt===undefined||time-P.hurtAt>6))P.hp=Math.min(P.maxHp||100,P.hp+upg('arm')*1.2*dt);
