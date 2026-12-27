@@ -173,3 +173,25 @@ Wingman HUD and Mission 16 hooks (minimal canvas text on purpose; restyle freely
 - Added real **Bridge Run fly-under stunt**: threading under either bridge's center span (`5 m < y < deckY - 4`) awards `+200` score, `+120 XP`, chime, and a `VIPER-2` hype radio callout.
 - Added **Offshore Oil Platform Complex** (`OIL_RIG = [-4600, 0, 8200]`) with 4 sea legs, double-deck steel superstructure, yellow derrick, H-marked helipad, and a live burning gas flare stack emitting fire + smoke particles.
 - Added **Mission 18 (`18  Bridgehead Strike`)**: defend Sundown Bay Bridge and destroy SAMs, flak, patrol destroyers, and escort fighters staging out of the Offshore Oil Platform.
+
+### Hoppy — Sortie Grades, Debrief Telemetry, Career Log & Named Rival Aces
+- **Sortie telemetry:** `sortie` (reset by `sortieBlank()` in `reset()`) now tracks `sortieTime`, `shotsFired`, `shotsHit` (gun rounds fired / gun rounds that hit), `gunKills`, `mslKills` (missiles, barrage, bombs), `spwKills` (rail / FAEB / 4AAM), `wingAssists`, `sunDecoys`, `maxMach`, `bestStreak`, `acesDowned`. `tickSortie(dt)` runs once per `update()` while `state==='play'`.
+- **Sortie Grade (`S`/`A`/`B`/`C`):** `computeGrade()` scores hull remaining (38), pace vs per-mission par `GRADE_PAR` (22), kill efficiency (12), gun accuracy (14, neutral if no gun fired), and bonus for best streak / sun decoys / rival ace (14). `S` needs ≥80 pts and ≥65% hull; `A` ≥64; `B` ≥46; else `C`. An `S` awards `+200 XP (S-RANK BONUS)`.
+- **Best grade per mission:** `finishSortie(won)` runs when the end screen appears (line 2231) and stores the best grade in `sundown_pilot_v1.grades` keyed by mission index. `paintMissions()` appends a `.gradeBadge.gradeS|gradeA|gradeB|gradeC` span (`[S]`, `[A]`, …) to that mission's button.
+- **Career log:** lifetime `sundown_pilot_v1.career` = `{totalFlightSec, totalShotsFired, totalShotsHit, maxMachEver, acesDowned}`, committed at the end of every sortie (win or death, including Free Flight).
+- **Named Rival Aces:** roster `RIVALS` = `CRIMSON-1`, `VULTURE`, `MIRAGE`, `JACKAL`, `PHANTOM-X`, `VALKYRIE`. `maybeSpawnRival()` adds one (`rival:true`, `ace:true`, 260 HP, crimson tint, turn limit .95 vs .78 for aces, flare pops via `updateAceFlares`) on a 4+ kill streak while other enemies are still alive, max one per sortie, never in Mission 13 (`stealth`), Mission 9 (`groundCmd`) or Free Flight. Entry radio: `"CRIMSON-1: Let's see if you can keep up, rookie."`. Kill: `+350 XP (ACE BOUNTY: <CALLSIGN>)`, killfeed line `VIPER-1 ▸ <CALLSIGN> [ACE BOUNTY] +350 XP`, `career.acesDowned++`, and medal #15 `ace_hunter` (+250 XP).
+
+## For Claude
+Sortie grade / debrief / career / rival hooks (minimal inline + canvas styling on purpose; restyle freely, keep ids/classes):
+
+| Element | Where | Job |
+|---|---|---|
+| `#sortieDebrief.sortieDebrief` | menu markup line 45, CSS lines 26–30 and 34 | Compact glass debrief panel under `#pilotLine`, shown only on Mission Complete (`showDebrief()` line 1410). |
+| `#debriefGrade.debriefGrade.gradeS\|gradeA\|gradeB\|gradeC` | `showDebrief()` line 1413 | Big grade letter; S gold `#ffd27a`, A green, B blue, C dim. |
+| `#debriefGrid.debriefGrid` + `.debriefCell` (+ `.debriefNote`) | `showDebrief()` lines 1413–1416 | 4×2 grid: Grade, Time, Gun Accuracy, Kills (Gun / Msl / SPW), Max Mach, Best Streak, Sun Decoys, Wingman Assists; note line shows hull %, best grade, rival ace downed. |
+| `.gradeBadge.gradeS\|gradeA\|gradeB\|gradeC` | `paintMissions()` line 1222, CSS lines 31–32 | Best-grade badge `[S]`/`[A]`/`[B]`/`[C]` appended inside each mission button in `#missions`. |
+| `#careerLog.careerLog` | `renderHangar()` medals tab line 1314, text from `careerLogText()` line 1418, CSS line 33 | One-row summary at top of Hangar MEDALS tab: `S-Ranks: X/<MISSIONS.length> · Aces Downed · Career Acc · Top Mach · Best Endless Wave · Best Canyon Time · Flight Time`. |
+| Rival ace bracket + `◆ <CALLSIGN> ◆` / `RIVAL ACE` tag | `drawRivalHud()` line 1420, called line 2501 | Crimson `#ff2f4f` / gold `#ffd27a` corner brackets around the rival, gold callsign above, crimson `RIVAL ACE` below. |
+| Rival killfeed lines | `maybeSpawnRival()` line 1385, `killXp()` line 1262 | `⚠ <CALLSIGN> ▸ RIVAL ACE ON SCOPE` on entry; `VIPER-1 ▸ <CALLSIGN> [ACE BOUNTY] +350 XP` on kill (boss/gold styling). |
+| Save fields `sundown_pilot_v1.grades`, `sundown_pilot_v1.career` | `pilotDefault()` line 1235 | `grades`: mission index → best grade letter. `career`: `totalFlightSec`, `totalShotsFired`, `totalShotsHit`, `maxMachEver`, `acesDowned`. |
+| Medal `ace_hunter` row | `MEDALS` line 1358 | 15th medal, "Shoot down a Named Rival Ace". |
