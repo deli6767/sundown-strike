@@ -230,3 +230,8 @@ Gameplay hooks are done; markup uses minimal inline glass styles. Restyle freely
 | HUD difficulty + callsign line | `drawPilotHud()` wrapper, top center at y 44 | Small colored `DIFFICULTY · CALLSIGN` text under the XP bar. |
 
 `sundown_pilot_v1` additions: `"diff": "pilot"`, `"skipBrief": false`, `"callsign": "MAVERICK"`. Difficulty tuning lives in `DIFFS` (damage, enemy cooldown, XP, turn, speed, rival flare multipliers). New medal `sundown_survivor` uses optional `xp:300` on its `MEDALS` entry. `GRADE_PAR` now covers all 24 missions.
+
+### Greg — `A-10C Warthog` (7th Jet + GAU-8 `BRRRRT`), US Navy LSO Carrier Grading & Live NW Volcano
+- Added **7th playable jet `A-10C Warthog`** (`jetMeshes.a10`, Lv 4, `2.05x` GAU-8 cannon + custom low-frequency `BRRRRT` audio, `1.55x` hull, `+4` missiles).
+- Upgraded `CVN-77` carrier arrestor landings with authentic **US Navy LSO Grades** (`_OK_ 3-WIRE` `+300 XP` through `4-WIRE CUT` `+100 XP`).
+- Added glowing molten lava lake & live eruption ash/magma plumes to the **NW Volcanic Caldera** (`[-10480, 9120]`).

@@ -629,6 +629,19 @@ jetMeshes.darkstar=build(({loft,slab})=>{
   slab([[s*1.5,.28,-4.2],[s*1.9,.28,-4.2],[s*2.5,1.75,-7.6],[s*2.1,1.75,-7.6]],[.05*s,0,0],0);
  }
 });
+jetMeshes.a10=build(({loft,slab})=>{
+ // A-10C Thunderbolt II (Warthog): straight broad attack wings, twin high-mounted rear turbofan pods, twin H-tail fins & nose GAU-8 barrel
+ loft([[8.6,0,0,0],[7.2,.48,.48,0],[4.8,.78,.72,.04],[1.2,.82,.74,0],[-3.8,.72,.66,0],[-7.4,.42,.42,0]],0,0,22);
+ loft([[5.2,0,0,.55],[4.1,.44,.46,.6],[2.6,.48,.56,.58],[1.1,.18,.2,.55]],0,1);
+ loft([[10.2,.14,.14,-.32],[8.0,.18,.18,-.32]],0,3,8); // GAU-8 Avenger nose barrel
+ for(const s of[-1,1]){
+  slab([[s*.75,-.2,1.6],[s*8.6,-.12,1.1],[s*8.6,-.12,-1.3],[s*.75,-.2,-1.7]],[0,.12,0],0); // straight broad Warthog wings
+  loft([[-1.8,.62,.62,.78],[-4.6,.66,.66,.78],[-5.5,.52,.52,.78]],s*1.55,3,14); // twin high rear turbofan pods
+  loft([[-5.4,.42,.42,.78],[-4.8,.08,.08,.78]],s*1.55,2,10);
+  slab([[s*.4,.18,-5.4],[s*3.4,.18,-5.6],[s*3.4,.18,-7.1],[s*.4,.18,-7.1]],[0,.08,0],0); // horizontal stabilizer
+  slab([[s*3.2,-.25,-5.5],[s*3.45,-.25,-5.5],[s*3.45,2.2,-7.1],[s*3.2,2.2,-7.1]],[.05*s,0,0],0); // twin H-tail vertical fins
+ }
+});
 const enemyJet=build(({loft,slab})=>{
  loft([[10.2,0,0,0],[8.6,.22,.2,0],[6.2,.55,.45,.02],[3.2,.95,.62,.02],[0,1.35,.66,0],[-4.5,1.6,.6,0],[-6.8,1.5,.5,0]],0,0,26);
  loft([[6.4,0,0,.42],[5.4,.36,.34,.46],[3.6,.5,.58,.48],[1.6,.42,.46,.46],[.2,.08,.1,.46]],0,1);
@@ -941,7 +954,7 @@ function sfxLaunch(){hiss(.9,900,5200,.5);tone(180,60,.35,.25,'sawtooth');hiss(1
 function sfxLock(){tone(1200,1200,.09,.09,'square');tone(1600,1600,.16,.1,'square',.11)}
 function sfxWarn(){tone(740,740,.12,.11,'square');tone(560,560,.12,.11,'square',.15)}
 function sfxFlare(){for(let i=0;i<4;i++)hiss(.25,4000,1200,.22,i*.07)}
-function sfxGun(){hiss(.06,2600,700,.16,0,'lowpass');tone(140,70,.05,.08,'square')}
+function sfxGun(){if(typeof curJet==='function'&&curJet().id==='a10'){hiss(.075,850,210,.26,0,'lowpass');tone(76,54,.075,.22,'sawtooth');return}hiss(.06,2600,700,.16,0,'lowpass');tone(140,70,.05,.08,'square')}
 function sfxSplash(){tone(880,880,.1,.08,'triangle');tone(1175,1175,.1,.08,'triangle',.1);tone(1568,1568,.22,.09,'triangle',.2)}
 function sfxRelease(){tone(220,110,.8,.18,'sine');hiss(1.2,600,120,.25)}
 function updateLayers(){if(!AC)return;initLayers();if(!whine)return;const on=(state==='play'||state==='won')&&!muted;
@@ -1127,6 +1140,9 @@ const airportMesh=build(({slab})=>{
  // NW Volcanic Caldera Radar Outpost at [-10800, 9400]
  const rx=-10800,rz=9400,ry=Math.max(20,terrainHeight(rx,rz));
  box(rx,ry-10,rz,65,18,65,10);box(rx,ry+8,rz,22,22,22,14);box(rx+42,ry+8,rz+30,4,55,4,3);box(rx+42,ry+63,rz+30,3,4,3,12);
+ // NW Volcanic Caldera glowing molten lava crater lake beside the Radar Outpost
+ const vx=-10480,vz=9120,vy=Math.max(40,terrainHeight(vx,vz));
+ box(vx,vy-6,vz,210,12,210,18);box(vx,vy+6.2,vz,155,3,155,2);
  // 3D Suspension Bridges: Sundown Bay Bridge ([200, 2800], 2200m) & South Port Bridge ([-3600, -6800], 1400m)
  function suspensionBridge(bx,bz,span,deckY,towerH){
   const twOff=span*.25;
@@ -1443,7 +1459,8 @@ const AIRCRAFT=[
  {id:'yf23',name:'YF-23 Black Widow II',lv:6,rcs:.55,spdMul:1.18,turnMul:.96,gunMul:1,hpMul:1,lockMul:1.25,spwCdMul:1,extraAmmo:0,tvc:0,sun:.008,tint:[.13,.12,.17],role:'Mach 2+ stealth interceptor: high top speed, faster lock-on, sun-glare resistance'},
  {id:'su47',name:'Su-47 Berkut',lv:9,rcs:1,spdMul:1.03,turnMul:1.32,gunMul:1.25,hpMul:1.05,lockMul:1,spwCdMul:1,extraAmmo:0,tvc:.45,sun:0,tint:[.2,.07,.08],role:'Forward-swept super-maneuverable dogfighter: +32% turn & TVC boost, heavier cannon'},
  {id:'su57',name:'Su-57 Felon',lv:13,rcs:.72,spdMul:1.22,turnMul:1.18,gunMul:1.15,hpMul:1.25,lockMul:1.15,spwCdMul:.75,extraAmmo:0,tvc:.15,sun:0,tint:[.5,.47,.4],role:'5th-gen super-cruiser: top speed, strong agility, high hull, faster SPW cooldown'},
- {id:'darkstar',name:'SR-72 Darkstar',lv:16,rcs:.42,spdMul:1.48,turnMul:.98,gunMul:1.15,hpMul:1.15,lockMul:1.3,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.01,tint:[.06,.06,.09],role:'Hypersonic Mach 3+ stealth scramjet: extreme speed, ultra-low 0.42x RCS, rapid lock-on'}];
+ {id:'darkstar',name:'SR-72 Darkstar',lv:16,rcs:.42,spdMul:1.48,turnMul:.98,gunMul:1.15,hpMul:1.15,lockMul:1.3,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.01,tint:[.06,.06,.09],role:'Hypersonic Mach 3+ stealth scramjet: extreme speed, ultra-low 0.42x RCS, rapid lock-on'},
+ {id:'a10',name:'A-10C Warthog',lv:4,rcs:1.15,spdMul:.86,turnMul:1.14,gunMul:2.05,hpMul:1.55,lockMul:1,spwCdMul:.9,extraAmmo:4,tvc:0,sun:0,tint:[.32,.34,.35],role:'Close-air-support tank buster: 2.05x GAU-8 BRRRRT rotary cannon, 1.55x titanium hull, +4 missiles'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
@@ -2132,6 +2149,14 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
     }
    }
   }
+  // Live NW Volcanic Caldera eruption plumes
+  if(Math.random()<dt*2.4){
+   const vx=-10480+rnd(-55,55),vz=9120+rnd(-55,55),vy=Math.max(45,terrainHeight(vx,vz))+10;
+   if(len(sub(P.pos,[vx,vy,vz]))<14000){
+    part([vx,vy,vz],[rnd(-10,10),rnd(35,75),rnd(-10,10)],1.6,9,24,[1,.38,.1],true,.75);
+    part([vx,vy+24,vz],[rnd(-14,14),rnd(45,85),rnd(-14,14)],3.8,18,52,[.16,.14,.15],false,.42);
+   }
+  }
   // Live Offshore Oil Rig burning gas flare particles
   flarePt-=dt;
   if(flarePt<=0){flarePt=.18;
@@ -2319,12 +2344,22 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    if(onRunway===curRwy||(P.pos[1]<=curRwy.y+20&&P.spd<300)){
     if(!onRunway){
      onRunway=curRwy;P.p=0;P.roll=0;
-     if(curRwy.carrier)P.spd*=0.22; // 3-wire arrestor catch!
+     let lsoTag='3-WIRE CAUGHT';
+     if(curRwy.carrier){
+      P.spd*=0.22;
+      const wirePos=P.pos[2]-(curRwy.pos[2]-168);
+      const wireN=clamp(Math.round(wirePos/18)+1,1,4);
+      const aligned=Math.abs(P.pos[0]-curRwy.pos[0])<22;
+      const grade=wireN===3&&aligned?'_OK_ 3-WIRE':wireN===2?'OK 2-WIRE':wireN===1?'FAIR 1-WIRE':'4-WIRE CUT';
+      const bonus=wireN===3&&aligned?300:wireN===2?200:wireN===1?120:100;
+      lsoTag='LSO GRADE: '+grade+' (+'+bonus+' XP)';
+      if(typeof grantXp==='function')grantXp(bonus,'CARRIER '+grade);
+     }
      for(let k=0;k<10;k++)part([P.pos[0]+rnd(-4,4),curRwy.y+1,P.pos[2]+rnd(-4,4)],[rnd(-16,16),rnd(4,16),rnd(-16,16)],.9,1.2,4.8,curRwy.carrier?[1,.75,.3]:[.85,.82,.8],curRwy.carrier,.55);
      boom(.35,420,.28);
      if(rearmCd<=0){rearmCd=15;P.hp=P.maxHp||100;P.ammo=Math.max(P.ammo,MISSIONS[mission].ammo+(MISSIONS[mission].groundCmd?0:upg('ord')*2));P.flares=Math.max(P.flares,8+upg('arm'));grantXp(curRwy.carrier?100:75,curRwy.carrier?'CARRIER TRAP':'RUNWAY LANDING');refillSpw();noteLanding(curRwy);if(MISSIONS[mission].ground||MISSIONS[mission].swarm||aa.length)P.bombs=Math.max(P.bombs,10);
-      radio(curRwy.carrier?'TOWER: 3-wire caught on USS Sundown! Rearmed & repaired — throttle up for catapult!':'TOWER: Touchdown at '+curRwy.name+'! Rearmed & repaired — throttle up to launch.');
-      say((curRwy.carrier?'3-WIRE CAUGHT · ':'')+'REARMED & REPAIRED AT '+curRwy.name.toUpperCase(),3)}
+      radio(curRwy.carrier?'LSO: '+lsoTag+' on USS Sundown! Rearmed & repaired — throttle up for catapult!':'TOWER: Touchdown at '+curRwy.name+'! Rearmed & repaired — throttle up to launch.');
+      say((curRwy.carrier?lsoTag+' · ':'')+'REARMED & REPAIRED AT '+curRwy.name.toUpperCase(),3.6)}
     }
     P.pos[1]=curRwy.y+3.2;P.roll=mix(P.roll,0,Math.min(1,dt*8));
     // Steam catapult launch boost on CVN-77 when throttling up

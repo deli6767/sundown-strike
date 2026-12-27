@@ -71,3 +71,8 @@ Play live: https://deli6767.github.io/sundown-strike/
 - **Custom Pilot Callsign:** Set it in the Hangar header (`CALLSIGN: [MAVERICK]`, uppercase, up to 12 characters). It appears on the Pilot Card (`CALLSIGN · LV X RANK`), the HUD and the briefing, and the radio uses it: Tower's takeoff clearance, PRI-FLY's catapult call, rival ace arrivals, VIPER-2's tunnel-run call and mission-clear chatter.
 - **Par Times for the whole campaign:** Missions 19–24 (Sea Skimmer, Air Force One, Sky Leviathan, Tunnel Strike, Ace Gauntlet, Canyon Miracle) now have tuned par times, so S/A/B/C sortie grades are fair across all 24 missions.
 - **Fix — `NEXT MISSION →` skipped a mission:** After a win, the button advanced the mission and the launch advanced it again, so Mission 1 went to Mission 3. It now goes to the very next mission, and its briefing matches what launches.
+
+## A-10C Warthog (`BRRRRRRT`), US Navy LSO Carrier Grading & Live Volcano
+- **7th Playable Jet — `A-10C Warthog` (Lv 4 or Chaos Unlock All):** Custom 3D Warthog mesh (straight broad wings, twin high rear turbofan pods, twin H-tail fins, GAU-8 nose barrel), `1.55x` titanium bathtub hull, `+4` extra starting missiles, **`2.05x` GAU-8 Avenger cannon damage**, and authentic low-frequency **`BRRRRRRT`** procedural rotary cannon audio!
+- **Real US Navy `LSO` Carrier Landing Grades on `CVN-77`:** Every arrestor trap on `USS Sundown` is graded live by the Landing Signal Officer (`_OK_ 3-WIRE · +300 XP`, `OK 2-WIRE · +200 XP`, `FAIR 1-WIRE · +120 XP`, `4-WIRE CUT · +100 XP`) based on your wire catch and centerline alignment.
+- **Live Erupting NW Volcanic Caldera (`[-10480, 9120]`):** Glowing molten lava crater lake beside the NW Radar Outpost emitting rising magma embers and dark volcanic ash plumes.
