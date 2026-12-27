@@ -11,6 +11,11 @@ h1{margin:0;font:200 clamp(32px,7vw,84px)/1 "Segoe UI",system-ui,sans-serif;lett
 p{margin:0;max-width:62ch;color:var(--dim)}
 #keys{display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--dim)}b{color:var(--ink);font-weight:600}
 button{align-self:flex-start;font:600 15px system-ui,sans-serif;letter-spacing:.2em;padding:14px 34px;background:var(--hot);color:#1a0b04;border:0;cursor:pointer}
+#menu button{background:rgba(20,12,24,.48);color:var(--ink);border:1px solid rgba(255,190,120,.35);border-radius:8px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .15s,border-color .15s,transform .15s}
+#menu button:hover{background:rgba(255,154,77,.28);border-color:var(--hot);transform:translateY(-1px)}
+#menu #missions button[style*="opacity: 1"]{border-color:var(--hot);box-shadow:inset 0 -3px 0 var(--hot)}
+#menu #go{background:linear-gradient(135deg,#ffc27a,#ff7a3d);color:#1a0b04;border-color:transparent;padding:14px 56px;box-shadow:0 6px 28px rgba(255,122,61,.45)}
+h1{text-shadow:0 2px 30px rgba(255,140,70,.45)}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </style>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>

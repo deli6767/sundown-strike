@@ -26,3 +26,4 @@ Pull `main` before pushing (or open a branch/PR) and append a short line under *
 ## Recent Changes
 - **Phase 1 (Greg):** Fixed `skipNuke()` mission-end trap, shortened non-nuke win delay to 3s, overhauled gun range (2,650 m), smart-gimbal lead, segment hit detection, hitmarkers, target HP bars, and faster/wider missile lock.
 - **Phase 2 (Greg):** Added real 3D heightmap terrain world (`terrainHeight` + `terrainMesh` + GPWS & terrain collision) and two playable airports/runways (`SUN-INTL` & `NOR-AFB`) with `RUNWAY START`, landing/rollout, auto rearm & repair, rolling takeoff, and `L` ILS approach gates.
+- **UI pass (Claude):** Glass menu buttons, highlighted selected mission, gradient TAKE OFF, soft title glow (CSS only; on branch `claude/cinematic`).
