@@ -3,6 +3,9 @@
 Play live: https://deli6767.github.io/sundown-strike/
 
 ## Aircraft, Loadouts & Progression
+- **24th Playable Real-Life Jet — `MiG-29SMT Fulcrum` (Lv 3):** Agile frontline twin-tail dogfighter with custom 3D hunched SMT dorsal spine & wide canted twin tails, `+24%` turn rate, `0.22` TVC boost, `+14%` gun punch, and `+10%` speed.
+- **11th Special Weapon — `UGB` Cluster Glide Bomb (Lv 5):** Stand-off glide bomb that splits on impact into 4 submunition shockwaves across a `240 m` kill zone (`460` surface dmg) — shreds harbor fleets, convoys, and SAM nests.
+- **Cockpit HUD Live `AOA` Indicator:** 1st-person Cockpit HUD (`C`) now displays real-time Angle of Attack (`AOA XX°`), glowing amber during high-G pulls and magenta during PSM Cobras.
 - **23rd Playable Real-Life Jet — `Su-35S Flanker-E` (Lv 10):** Russian super-maneuverable thrust-vectoring Flanker with custom 3D silhouette, `+30%` turn & `0.38` TVC Cobra power, `+16%` speed, and `+4` missiles.
 - **10th Special Weapon — `HVAA` Hyper-Velocity Air-to-Air Missile (Lv 7):** Mach 5+ long-range sniper missile (`1,450 m/s`, `9.5 km` forward-cone reach, `145` dmg) built for sniping ICBMs, bombers, and Rival Aces at range.
 - **16 Total Paint Liveries (`LIVERY` — live in 3D Hangar Showcase):** Added **Flanker Blue** (Lv 9) and **Razgriz Black** (Lv 16).
