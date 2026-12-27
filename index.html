@@ -31,7 +31,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <p id="sub">Four bandits stand between you and the sea fortress. Clear the sky, then end it with the big one.</p>
 <div id="keys" hidden><span><b>Mouse</b> or <b>WASD</b> steer</span><span><b>Shift / Z</b> throttle</span><span><b>Space / right click</b> missile</span><span><b>Left click</b> guns</span><span><b>F</b> flares</span><span><b>Q / E</b> barrel roll</span><span><b>N</b> nuke</span><span><b>G</b> bomb</span><span><b>C</b> cycle cameras</span><span><b>B</b> afterburner</span><span><b>V</b> look back</span><span><b>X</b> airbrake</span><span><b>T</b> hold for thrust vectoring</span><span><b>H</b> missile barrage</span><span><b>R</b> special weapon</span><span><b>L</b> ILS runway guidance</span><span><b>Touch</b> drag to steer, buttons to fire</span><span><b>P</b> pause</span><span><b>M</b> mute</span></div>
 <div id="missions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="bindsBtn" type="button">KEYBINDS</button><button type="button" onclick="const k=document.getElementById('keys');k.hidden=!k.hidden">CONTROLS</button><button id="upgBtn" type="button">UPGRADES</button><button id="rwyStartBtn" type="button">RUNWAY START: OFF</button><button id="skyBtn" type="button">SKY: SUNDOWN</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="bindsBtn" type="button">KEYBINDS</button><button type="button" onclick="const k=document.getElementById('keys');k.hidden=!k.hidden">CONTROLS</button><button id="upgBtn" type="button">UPGRADES</button><button id="rwyStartBtn" type="button">RUNWAY START: OFF</button><button id="skyBtn" type="button">SKY: SUNDOWN</button><button id="freeFlightBtn" type="button">FREE FLIGHT</button></div>
 <div id="pilotLine" style="color:var(--dim);letter-spacing:.08em"></div>
 <div id="hangar" hidden style="position:fixed;inset:0;background:rgba(7,6,13,.9);display:flex;align-items:center;justify-content:center;z-index:7"></div>
 <div id="bindPanel" hidden style="position:fixed;inset:0;background:rgba(7,6,13,.88);display:flex;align-items:center;justify-content:center;z-index:5"></div>
@@ -40,6 +40,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <script>
 "use strict";
 const cv=document.getElementById('gl'),hc=document.getElementById('hud'),H2=hc.getContext('2d'),menu=document.getElementById('menu'),btn=document.getElementById('go'),rwyStartBtn=document.getElementById('rwyStartBtn');let rwyMode=0;const RWY_MODES=['OFF','SUNDOWN INTL','CVN-77 CARRIER','NORTH AFB','SOUTH PORT NAS'];rwyStartBtn.onclick=()=>{rwyMode=(rwyMode+1)%RWY_MODES.length;rwyStart=rwyMode>0;rwyStartBtn.textContent='RUNWAY START: '+RWY_MODES[rwyMode]};const SKY_MODES=['SUNDOWN','TWILIGHT','NIGHT OPS','STORM SQUALL'];let skyMode=0,bolt=0,boltT=4;const skyBtn=document.getElementById('skyBtn');if(skyBtn)skyBtn.onclick=ev=>{ev.stopPropagation();skyMode=(skyMode+1)%SKY_MODES.length;skyBtn.textContent='SKY: '+SKY_MODES[skyMode]};
+let freeFlight=false,wasMach=false,machT=0,ffWaveN=0,gateIdx=0,gateT=0,gateRun=false,gateBest=+(localStorage.getItem('sundown_canyon_best')||0);
+const CANYON_GATES=[[8400,480,5200],[9400,410,5250],[10400,350,5180],[11200,310,5200],[11800,330,5200],[12600,380,5220],[13500,460,5150],[14500,560,5200]];
+const freeFlightBtn=document.getElementById('freeFlightBtn');
+if(freeFlightBtn)freeFlightBtn.onclick=ev=>{ev.stopPropagation();freeFlight=true;mission=0;btn.click()};
 const gl=cv.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
 function fail(m){document.getElementById('sub').textContent=m;btn.hidden=true;throw new Error(m)}
 if(!gl||!gl.getExtension('EXT_color_buffer_float'))fail('This game needs WebGL2. Open it in an up-to-date Chrome or Edge with hardware acceleration turned on.');
@@ -1394,7 +1398,9 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.carrierStart?AIRPOR
   ships.forEach((sh,i)=>{if(i<4){sh.hp=120;sh.hostile=true;grounds.push(sh)}else sh.hostile=false});
  }else ships.forEach(sh=>{sh.hostile=false;sh.hp=1e9});
  missiles=[];parts=[];nuke=null;bomb=null;lock=null;lockT=0;hurt=0;shake=0;endT=0;cine=false;camMode=0;lookBack=false;camEye=null;ab=0;say(M.blurb,5);
- P.maxHp=Math.round((100+upg('arm')*12)*curJet().hpMul);P.hp=P.maxHp;if(!M.groundCmd)P.ammo+=upg('ord')*2+curJet().extraAmmo;refillSpw();P.flares=8+upg('arm');P.flareMax=Math.max(12,P.flares);P.hurtAt=undefined;runXp={win:false,nuke:false};xpPops=[]}
+ wasMach=false;machT=0;gateIdx=0;gateT=0;gateRun=false;ffWaveN=0;
+ if(freeFlight){enemies=[];grounds=[];aa=[];cruise=[];drones=[];P.ammo=99;P.bombs=24;if(!onRunway){P.pos=[6400,560,5200];P.h=1.57;P.p=0;P.spd=290}say('FREE FLIGHT · Press K to spawn bandits · Fly through Canyon Gates!',4)}
+ P.maxHp=Math.round((100+upg('arm')*12)*curJet().hpMul);P.hp=P.maxHp;if(!M.groundCmd&&!freeFlight)P.ammo+=upg('ord')*2+curJet().extraAmmo;refillSpw();P.flares=8+upg('arm');P.flareMax=Math.max(12,P.flares);P.hurtAt=undefined;runXp={win:false,nuke:false};xpPops=[]}
 let introT=0,slowT=0,bars=0,popT=0;
 let rmsg='',rT=0,gee=0,lastH=0,lastP=0,warned=false,lowSaid=false;
 function radio(m){rmsg=m;rT=2.8;tone(1900,1900,.05,.05,'square');hiss(.18,2400,1800,.1,.04)}
@@ -1436,7 +1442,7 @@ addEventListener('keydown',e=>{if(state==='menu'||state==='menu_end')return;if(b
  if(e.code===binds.pause||e.code==='Escape'){paused=!paused;AC&&(paused?AC.suspend():AC.resume())}
  if(e.code===binds.mute){muted=!muted;master&&(master.gain.value=muted?0:.5)}
  if(paused)return;
- if(e.code===binds.cam){if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.6)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.4)}}if(e.code===binds.missile)fire();if(e.code===binds.flare)flare();if(e.code===binds.nuke)dropNuke();if(e.code===binds.bomb)dropBomb();if(e.code==='KeyL'){ilsOn=!ilsOn;say(ilsOn?'ILS runway guidance ON (green approach boxes)':'ILS runway guidance OFF',2)}
+ if(e.code===binds.cam){if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.6)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.4)}}if(e.code===binds.missile)fire();if(e.code===binds.flare)flare();if(e.code===binds.nuke)dropNuke();if(e.code===binds.bomb)dropBomb();if(e.code==='KeyL'){ilsOn=!ilsOn;say(ilsOn?'ILS runway guidance ON (green approach boxes)':'ILS runway guidance OFF',2)}if(e.code==='KeyK'&&freeFlight&&state==='play'){ffWaveN++;const isB=ffWaveN%3===0;enemies.push(...spawnWave(isB?3:4,1));if(isB)enemies[enemies.length-1].boss=true;say(isB?'FREE FLIGHT: Ace Boss flight spawned!':'FREE FLIGHT: 4 bandits spawned!',2.5)}
  if(e.code===binds.look)lookBack=!lookBack;
  if(e.code===binds.barrage)barrage();if(e.code===binds.spw)fireSpw();
  if(nukeScene()&&(e.code===binds.rollR||e.code==='KeyE')){skipNuke();return}
@@ -1454,7 +1460,7 @@ addEventListener('mousemove',e=>{const s=Math.min(innerWidth,innerHeight)*.38;mo
 
 hc.addEventListener('mousedown',e=>{if(e.button===0)mouse.l=true;if(e.button===2)fire()});addEventListener('mouseup',e=>{if(e.button===0)mouse.l=false});addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){paused=true;AC&&AC.suspend()}});
-btn.onclick=()=>{initAudio();AC&&AC.resume();if(ended==='won'){mission=mission<MISSIONS.length-1?mission+1:0}ended='';reset();state='play';paused=false;introT=MISSIONS[mission].groundCmd?0:3.5;slowT=popT=0;warned=lowSaid=false;gee=0;lastH=P.h;lastP=P.p;menu.hidden=true;radio('TOWER: Lead, you are cleared hot. Bring it home.');btn.blur();mouse.x=mouse.y=0;paintMissions()};
+btn.onclick=(ev)=>{if(ev&&ev.isTrusted)freeFlight=false;initAudio();AC&&AC.resume();if(ended==='won'){mission=mission<MISSIONS.length-1?mission+1:0}ended='';reset();state='play';paused=false;introT=MISSIONS[mission].groundCmd?0:3.5;slowT=popT=0;warned=lowSaid=false;gee=0;lastH=P.h;lastP=P.p;menu.hidden=true;radio('TOWER: Lead, you are cleared hot. Bring it home.');btn.blur();mouse.x=mouse.y=0;paintMissions()};
 function part(pos,vel,life,s0,s1,col,addv,a=1){if(parts.length<2400)parts.push({pos:pos.slice(),vel,life,max:life,s0,s1,col,addv,a})}
 function explode(p,big){for(let i=0;i<36*big;i++){const d=norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)]);part(p,mul(d,rnd(8,70)*big),rnd(.5,1.4),4*big,13*big,[9,3.4,.8],true)}
  for(let i=0;i<26*big;i++){const d=norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)]);part(p,mul(d,rnd(5,40)),rnd(2,4.5),5*big,24*big,[.07,.05,.055],false,.75)}
@@ -1579,6 +1585,26 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   const wantSpd=(190+P.thr*340+ab*280-brake*150-tvk*80-Math.sin(P.p)*120+upg('air')*16+ab*upg('air')*14)*curJet().spdMul;
   if(P.spd<175&&P.thr<.45){P.p=mix(P.p,-.45,dt*.8);if(state==='play'&&time%1.2<.05)say('STALL',.6)}
   const rwWant=onRunway?(P.thr<.18?0:P.thr*320+ab*180):wantSpd;P.spd=mix(P.spd,rwWant,1-Math.exp(-dt*((ab>.2?1.3:.85)+upg('air')*.1)));
+  // Real Mach-1 Sonic Boom & Prandtl-Glauert Vapor Cone
+  const isMach=P.spd>=340;
+  if(isMach&&!wasMach&&state==='play'&&!onRunway){
+   machT=.9;shake=Math.max(shake,.45);boom(.72,92,.42);say('SONIC BOOM · MACH 1.0+',1.6);
+   const bm=basis(P.h,P.p,P.roll);
+   for(let k=0;k<18;k++){const a=k/18*6.28318;const rv=add(mul(bm.r,Math.cos(a)*28),mul(bm.u,Math.sin(a)*28));
+    part(add(P.pos,mul(bm.f,-2)),add(rv,mul(bm.f,P.spd*.2)),.55,1.1,9.5,[.94,.96,1],false,.42)}
+  }
+  wasMach=isMach;machT=Math.max(0,machT-dt);
+  if(freeFlight&&state==='play'){
+   if(gateRun)gateT+=dt;
+   const cg=CANYON_GATES[gateIdx];
+   if(cg&&len(sub(P.pos,cg))<125){
+    if(gateIdx===0){gateRun=true;gateT=0;say('CANYON RUN STARTED! Gate 1/8',1.6)}
+    else if(gateIdx<CANYON_GATES.length-1){say(`GATE ${gateIdx+1}/${CANYON_GATES.length}  ·  ${gateT.toFixed(1)}s`,1.4)}
+    else{gateRun=false;const nb=!gateBest||gateT<gateBest;if(nb){gateBest=gateT;localStorage.setItem('sundown_canyon_best',gateT.toFixed(2))}
+     say(`CANYON RUN COMPLETE! ${gateT.toFixed(2)}s`+(nb?' (NEW BEST!)':''),3.5);if(typeof grantXp==='function')grantXp(150,'CANYON RUN')}
+    beep(1200+gateIdx*90,.12);gateIdx=(gateIdx+1)%CANYON_GATES.length;
+   }
+  }
   const tvc=held('tvc')&&state==='play'?1:0;tvk=mix(tvk,tvc,1-Math.exp(-dt*6));
   const auth=clamp(1.15-P.spd/1400,.45,1)*(1+tvk*(1.3+curJet().tvc))*(1+upg('air')*.045)*curJet().turnMul;
   P.h-=ix*.95*auth*dt;P.p=clamp(P.p+(iy*.82*auth-(Math.abs(iy)<.05?P.p*.28:0))*dt,-1.25,1.25);
@@ -1804,7 +1830,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   else if(!enemies.length&&!M.nuke&&M.ground){if(!groundLeft()){state='won';endT=0;cine=true;if(M.stealth&&!stealthAlert){addScore(4000);if(typeof grantXp==='function')grantXp(300,'GHOST BONUS');awardMedal('ghost_pilot');say('GHOST STRIKE! All radars down — ZERO alarms! (+1500)',4);radio('AWACS: Flawless stealth run, Lead! They never even saw you.')}else{addScore(2500);say(M.stealth?'Radar network destroyed.':'Harbor cleared.',3)}}else say(M.stealth?`${groundLeft()} radar domes left. Stay low!`:`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
   else if(!enemies.length&&M.strike&&wave>=M.waves){say('Interceptors down. Watch the strike land.',3)}
   else if(!enemies.length&&M.salvo){say(cruise.filter(c=>c.hp>0).length||salvoLeft?'Escorts down. Keep killing the cruise missiles.':'Sky and salvo cleared.',3)}
-  else if(!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
+  else if(!freeFlight&&!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
   else {sfxSplash();say(enemies.length?`Splash one. ${enemies.length} to go.`:'Sky is clear. Fly to the fortress and press N inside 5 km.',enemies.length?2.5:6)}}
  comboT-=dt;if(comboT<=0)combo=0;
  ultCd=Math.max(0,ultCd-dt);
@@ -2111,7 +2137,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   }}
   if(!enemies.length&&!nuke&&MISSIONS[mission].nuke){const s=project(add(FORT,[0,160,0])),km=Math.hypot(FORT[0]-P.pos[0],FORT[2]-P.pos[2])/1000;
    if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle=red;g.strokeRect(s[0]-12,s[1]-12,24,24);text('FORTRESS '+km.toFixed(1)+' km',s[0],s[1]-20,red)}
-   else text('Fortress '+km.toFixed(1)+' km, '+(dot(sub(FORT,C.eye),C.r)>0?'turn right →':'← turn left'),w/2,70,red);
+   else if(!freeFlight)text('Fortress '+km.toFixed(1)+' km, '+(dot(sub(FORT,C.eye),C.r)>0?'turn right →':'← turn left'),w/2,70,red);
    if(km<5.2&&km>2.2)text('PRESS N',w/2,h*.7,red)}
   g.save();g.shadowBlur=0;g.fillStyle='rgba(7,6,13,.42)';g.strokeStyle='rgba(255,190,120,.28)';g.lineWidth=1;
   const y=h-72,lh=combo>1?128:110;
@@ -2123,11 +2149,24 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   g.fillStyle='rgba(255,233,207,.16)';g.fillRect(w-144,y+46,120,4);
   g.fillStyle=P.hp<(P.maxHp||100)*.4?red:'#7dffb0';g.fillRect(w-144,y+46,120*clamp(P.hp/(P.maxHp||100),0,1),4);
   g.restore();
-  g.textAlign='left';text(`SPD ${Math.round(P.spd*3.6)} KM/H`,24,y);text(`ALT ${Math.round(P.pos[1])} M`,24,y+20);if(gee>.08){const gl=(1+gee*8.5);text(gl.toFixed(1)+'G',168,y+20,gl>7.5?red:(gl>5?'#ffd27a':'#9fd7ff'));}text(`THR ${Math.round(P.thr*100)}%${ab>.4?'  AB':''}${tvk>.3?'  TVC':''}`,24,y+40,ab>.4?'#6ad4ff':(tvk>.3?'#7dffb0':ink));
-  g.textAlign='left';text(`SCORE ${score}   BEST ${best}`,24,y-22);text(MISSIONS[mission].name+(MISSIONS[mission].waves>1?'   WAVE '+wave+'/'+MISSIONS[mission].waves:''),24,y-42);if(combo>1)text('COMBO x'+combo,24,y-62);g.textAlign='right';text(`MISSILES ${P.ammo}`,w-24,y);text(ultCd>0?`BARRAGE ${Math.ceil(ultCd)}s`:'BARRAGE READY  H',w-24,y-40,ultCd>0?'#c9b6a8':'#7dffb0');if(MISSIONS[mission].strike)text(`STRIKE  HITS ${fHits}/45   LOST ${fLost}   FLYING ${fcruise.length}   READY ${fLeft}`,w-24,y-60,'#9fd7ff');if(MISSIONS[mission].swarm)text(`DRONES ${droneLeft+drones.length}   DOWN ${droneKills}   LEAKS ${droneLeaks}/${DRONE_LEAKS}`,w-24,y-60,'#ffd27a');if(!MISSIONS[mission].ground&&(aa.length||MISSIONS[mission].swarm))text(`BOMBS ${P.bombs}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);if(MISSIONS[mission].salvo)text(`CRUISE ${salvoLeft+cruise.filter(c=>c.hp>0).length}   LEAKS ${leaks}/14`,w-24,y-60,'#ffd27a');if(MISSIONS[mission].ground)text(`BOMBS ${P.bombs}   TARGETS ${groundLeft()}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);text(`FLARES ${P.flares}`,w-24,y+20);text(`HULL ${Math.round(P.hp)}%`,w-24,y+40,P.hp<40?red:ink);g.textAlign='center';
+  g.textAlign='left';text(`SPD ${Math.round(P.spd*3.6)} KM/H`+(P.spd>=340?`  M${(P.spd/340).toFixed(2)}`:''),24,y,P.spd>=340?'#6ad4ff':ink);text(`ALT ${Math.round(P.pos[1])} M`,24,y+20);if(gee>.08){const gl=(1+gee*8.5);text(gl.toFixed(1)+'G',168,y+20,gl>7.5?red:(gl>5?'#ffd27a':'#9fd7ff'));}text(`THR ${Math.round(P.thr*100)}%${ab>.4?'  AB':''}${tvk>.3?'  TVC':''}`,24,y+40,ab>.4?'#6ad4ff':(tvk>.3?'#7dffb0':ink));
+  g.textAlign='left';text(`SCORE ${score}   BEST ${best}`,24,y-22);text(freeFlight?'FREE FLIGHT SANDBOX':MISSIONS[mission].name+(MISSIONS[mission].waves>1?'   WAVE '+wave+'/'+MISSIONS[mission].waves:''),24,y-42);if(combo>1)text('COMBO x'+combo,24,y-62);g.textAlign='right';text(`MISSILES ${P.ammo}`,w-24,y);text(ultCd>0?`BARRAGE ${Math.ceil(ultCd)}s`:'BARRAGE READY  H',w-24,y-40,ultCd>0?'#c9b6a8':'#7dffb0');if(MISSIONS[mission].strike)text(`STRIKE  HITS ${fHits}/45   LOST ${fLost}   FLYING ${fcruise.length}   READY ${fLeft}`,w-24,y-60,'#9fd7ff');if(MISSIONS[mission].swarm)text(`DRONES ${droneLeft+drones.length}   DOWN ${droneKills}   LEAKS ${droneLeaks}/${DRONE_LEAKS}`,w-24,y-60,'#ffd27a');if(!MISSIONS[mission].ground&&(aa.length||MISSIONS[mission].swarm))text(`BOMBS ${P.bombs}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);if(MISSIONS[mission].salvo)text(`CRUISE ${salvoLeft+cruise.filter(c=>c.hp>0).length}   LEAKS ${leaks}/14`,w-24,y-60,'#ffd27a');if(MISSIONS[mission].ground)text(`BOMBS ${P.bombs}   TARGETS ${groundLeft()}${aa.length?'   FLAK '+aa.filter(q=>q.hp>0).length:''}`,w-24,y-20);text(`FLARES ${P.flares}`,w-24,y+20);text(`HULL ${Math.round(P.hp)}%`,w-24,y+40,P.hp<40?red:ink);g.textAlign='center';
   if(missiles.some(m=>m.foe&&m.tgt)&&time%.4<.25){g.font='700 20px ui-monospace,Consolas,monospace';text('▲ MISSILE ▲',w/2,h*.24,red);g.font='600 13px ui-monospace,Consolas,monospace'}
   if(terrainWarn&&time%.36<.22){g.font='700 20px ui-monospace,Consolas,monospace';text('▲ TERRAIN · PULL UP ▲',w/2,h*.30,'#ffaa33');g.font='600 13px ui-monospace,Consolas,monospace'}
   if(onRunway){g.font='700 14px ui-monospace,Consolas,monospace';text('ON RUNWAY · '+onRunway.name.toUpperCase()+' · SHIFT/B TO LAUNCH · PULL UP > 380 KM/H',w/2,h*.75,'#7dffb0');g.font='600 13px ui-monospace,Consolas,monospace'}
+  if(freeFlight){
+   const gtxt=gateRun?`CANYON RUN  GATE ${gateIdx+1}/8  ${gateT.toFixed(1)}s`:`FREE FLIGHT  ·  K: SPAWN BANDITS  ·  L: ILS`+(gateBest?`  ·  BEST CANYON ${gateBest.toFixed(1)}s`:'');
+   g.font='700 12px ui-monospace,Consolas,monospace';text(gtxt,w/2,h*.11,'#6ad4ff');g.font='600 13px ui-monospace,Consolas,monospace';
+   for(let gi=0;gi<CANYON_GATES.length;gi++){
+    const gp=CANYON_GATES[gi],gs=project(gp),gd=len(sub(gp,P.pos));
+    if(gs&&gs[0]>0&&gs[0]<w&&gs[1]>0&&gs[1]<h&&gd<9000){
+     const gr=clamp(48000/(gd+350),10,72),act=gi===gateIdx;
+     g.strokeStyle=act?'#7dffb0':'rgba(106,212,255,.35)';g.lineWidth=act?2.8:1.2;
+     g.beginPath();g.arc(gs[0],gs[1],gr,0,7);g.stroke();
+     if(act)text(`GATE ${gi+1}  ${(gd/1000).toFixed(1)} km`,gs[0],gs[1]-gr-10,'#7dffb0');
+    }
+   }
+  }
   if(MISSIONS[mission].stealth){
    const bw=210,bx=w/2-bw/2,by=h*.14;
    const scol=stealthAlert?red:(stealthDet>55?'#ffaa33':(stealthMasked?'#6ad4ff':'#7dffb0'));
@@ -2148,7 +2187,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
  if(gee>.02&&state==='play'){const v=g.createRadialGradient(w/2,h/2,Math.min(w,h)*(.55-gee*.32),w/2,h/2,Math.hypot(w,h)*.55);v.addColorStop(0,'rgba(0,0,0,0)');if(gee>.55)v.addColorStop(.72,`rgba(55,6,6,${(gee-.55)*.55})`);v.addColorStop(1,`rgba(0,0,0,${Math.min(.92,gee*.88)})`);g.save();g.shadowBlur=0;g.fillStyle=v;g.fillRect(0,0,w,h);g.restore()}
  bars=mix(bars,state==='play'&&(introT>.6||slowT>0||nukeScene())?1:0,.12);
  if(bars>.01){const bh=h*.085*bars;g.save();g.shadowBlur=0;g.fillStyle='#000';g.fillRect(0,0,w,bh);g.fillRect(0,h-bh,w,bh);g.restore()}
- if(introT>0){g.save();g.globalAlpha=Math.min(1,introT,(3.5-introT)*2);g.font=`200 ${Math.min(44,w/16)}px system-ui`;text(MISSIONS[mission].name.replace(/^\d+\s*/,'').toUpperCase(),w/2,h*.74);g.restore()}
+ if(introT>0){g.save();g.globalAlpha=Math.min(1,introT,(3.5-introT)*2);g.font=`200 ${Math.min(44,w/16)}px system-ui`;text(freeFlight?'FREE FLIGHT SANDBOX':MISSIONS[mission].name.replace(/^\d+\s*/,'').toUpperCase(),w/2,h*.74);g.restore()}
  drawPilotHud(g,w,h);drawSpwHud(g,w,h);
  if(popT>0&&state==='play'){g.save();g.globalAlpha=Math.min(1,popT*2);g.font='800 26px ui-monospace,Consolas,monospace';text('SPLASH  +500',w/2,h*.3-(1.6-popT)*14,'#ffd27a');g.restore()}
  if(rT>0&&state==='play'){g.save();const ra=Math.min(1,rT*2.5,(2.8-rT)*8);g.globalAlpha=Math.max(0,ra);g.font='700 14px ui-monospace,Consolas,monospace';const ci=rmsg.indexOf(':'),sp=ci>0?rmsg.slice(0,ci):'COMMS',body=ci>0?rmsg.slice(ci+1).trim():rmsg,acc=sp==='TOWER'?'#ffd27a':'#6ad4ff';const sw=g.measureText(sp).width,bw=g.measureText(body).width,pw=Math.min(w-32,sw+bw+76),px=(w-pw)/2,py=h*.82-22;g.shadowBlur=0;g.fillStyle='rgba(7,9,18,.72)';g.fillRect(px,py,pw,34);g.strokeStyle='rgba(159,215,255,.32)';g.lineWidth=1;g.strokeRect(px,py,pw,34);g.fillStyle=acc;g.fillRect(px,py,4,34);for(let k=0;k<5;k++){const bh=4+Math.abs(Math.sin(time*18+k*1.7))*14*(rT>.35?1:.2);g.fillRect(px+13+k*5,py+17-bh/2,3,bh)}g.textAlign='left';g.fillStyle=acc;g.fillText(sp,px+46,py+22);g.fillStyle='#eef6ff';g.fillText(body,px+56+sw,py+22);g.restore()}
