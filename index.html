@@ -652,6 +652,17 @@ jetMeshes.f35c=build(({loft,slab})=>{
   slab([[q*1.05,.4,-4.8],[q*2.35,2.4,-7.5],[q*2.35,2.4,-8.4],[q*1.05,.4,-7.4]],[0,.18,0],10);
  }
 });
+jetMeshes.f15ex=build(({loft,slab})=>{
+ // Wide twin-engine Eagle fuselage + shoulder box intakes + broad cropped-delta wings + twin upright tails
+ loft([[10.4,0,0,0],[5.6,1.35,.9,0],[-4.6,1.55,.95,0],[-9.2,1.25,.8,0],[-10.0,.9,.55,0]],0,0,10);
+ slab([[-.62,.65,4.8],[.62,.65,4.8],[.52,.95,1.2],[-.52,.95,1.2]],[0,.55,0],2);
+ for(const q of[-1,1]){
+  slab([[q*1.25,-.2,3.4],[q*2.3,-.2,3.2],[q*2.3,-.2,-5.4],[q*1.25,-.2,-5.4]],[0,1.15,0],3);
+  slab([[q*1.8,-.1,1.6],[q*7.9,-.15,-2.6],[q*7.9,-.15,-4.8],[q*1.8,-.1,-4.2]],[0,.26,0],10);
+  slab([[q*1.4,-.05,-5.2],[q*4.5,-.05,-7.6],[q*4.5,-.05,-9.1],[q*1.4,-.05,-8.0]],[0,.22,0],10);
+  slab([[q*1.65,.5,-5.2],[q*1.85,3.2,-7.8],[q*1.85,3.2,-9.2],[q*1.65,.5,-8.4]],[0,.22,0],10);
+ }
+});
 jetMeshes.f35b=build(({loft,slab})=>{
  // F-35B Lightning II (STOVL): chined stealth fuselage, dorsal lift-fan bay, broad trapezoidal wings, canted twin tails, single vectoring nozzle
  loft([[9.8,0,0,0],[8.2,.32,.24,0],[5.6,.78,.48,.04],[2.2,1.28,.66,.06],[-2.2,1.32,.62,.02],[-5.8,1.02,.52,0],[-7.4,.62,.54,0]],0,0,26);
@@ -1404,6 +1415,7 @@ const AIRCRAFT=[
  {id:'darkstar',name:'SR-72 Darkstar',lv:16,rcs:.42,spdMul:1.48,turnMul:.98,gunMul:1.15,hpMul:1.15,lockMul:1.3,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.01,tint:[.06,.06,.09],role:'Hypersonic Mach 3+ stealth scramjet: extreme speed, ultra-low 0.42x RCS, rapid lock-on'},
  {id:'a10',name:'A-10C Warthog',lv:4,rcs:1.15,spdMul:.86,turnMul:1.14,gunMul:2.05,hpMul:1.55,lockMul:1,spwCdMul:.9,extraAmmo:4,tvc:0,sun:0,tint:[.32,.34,.35],role:'Close-air-support tank buster: 2.05x GAU-8 BRRRRT rotary cannon, 1.55x titanium hull, +4 missiles'},
  {id:'f35c',name:'F-35C Lightning II',lv:5,rcs:.60,spdMul:1.09,turnMul:1.08,gunMul:1.12,hpMul:1.12,lockMul:1.15,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.004,tint:[.24,.27,.32],role:'Carrier stealth multirole: 0.60x RCS, +15% faster lock-on, faster SPW cooldown, +2 missiles'},
+ {id:'f15ex',name:'F-15EX Eagle II',lv:2,rcs:1.05,spdMul:1.16,turnMul:1.04,gunMul:1.12,hpMul:1.15,lockMul:1.08,spwCdMul:.95,extraAmmo:6,tvc:0,sun:0,tint:[.38,.41,.46],role:'Undefeated heavy missile truck: +6 starting missiles, high top speed, strong twin-engine hull'},
  {id:'f35b',name:'F-35B Lightning II',lv:8,rcs:.58,spdMul:1.08,turnMul:1.12,gunMul:1.12,hpMul:1.1,lockMul:1.15,spwCdMul:.9,extraAmmo:2,tvc:.25,sun:0,vtol:true,tint:[.24,.26,.3],role:'STOVL 5th-gen stealth fighter: press U for real VTOL Hover Mode & vertical landings, 0.58x RCS, +15% lock'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
@@ -2099,7 +2111,20 @@ addEventListener('keydown',e=>{if(state==='menu'||state==='menu_end')return;if(b
   else if(e.code==='Equal'||e.code==='NumpadAdd')photoDist=clamp(photoDist*.86,5,340);
   else if(e.code==='Minus'||e.code==='NumpadSubtract')photoDist=clamp(photoDist*1.16,5,340);
   return}
- if(e.code===binds.cam){if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.6)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.4)}}if(e.code===binds.missile)fire();if(e.code===binds.flare)flare();if(e.code===binds.nuke)dropNuke();if(e.code===binds.bomb)dropBomb();if(e.code==='KeyL'){ilsOn=!ilsOn;say(ilsOn?'ILS runway guidance ON (green approach boxes)':'ILS runway guidance OFF',2)}if(e.code==='Tab'&&state==='play'){e.preventDefault();tacMap=!tacMap}if(e.code==='KeyK'&&freeFlight&&state==='play'){ffWaveN++;const isB=ffWaveN%3===0;enemies.push(...spawnWave(isB?3:4,1));if(isB)enemies[enemies.length-1].boss=true;say(isB?'FREE FLIGHT: Ace Boss flight spawned!':'FREE FLIGHT: 4 bandits spawned!',2.5)}
+ if(e.code===binds.cam){if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.6)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.4)}}if(e.code===binds.missile)fire();if(e.code===binds.flare)flare();if(e.code===binds.nuke)dropNuke();if(e.code===binds.bomb)dropBomb();if(e.code==='KeyL'){ilsOn=!ilsOn;say(ilsOn?'ILS runway guidance ON (green approach boxes)':'ILS runway guidance OFF',2)}if(e.code==='Tab'&&state==='play'){e.preventDefault();tacMap=!tacMap}
+ if(state==='play'&&!MISSIONS[mission].groundCmd){
+  if(e.code==='Digit5'){
+   const d=(len(sub(tanker.pos,P.pos))/1000).toFixed(1),brg=Math.round((Math.atan2(tanker.pos[0]-P.pos[0],tanker.pos[2]-P.pos[2])*180/Math.PI+360)%360);
+   radio('SKYHOOK: Copy '+callsign()+', we are '+d+' km bearing '+String(brg).padStart(3,'0')+'° at 2,350 m — boom is ready!');
+  }else if(e.code==='Digit6'){
+   const n=enemies.length;const nearE=n?enemies.reduce((a,b)=>len(sub(a.pos,P.pos))<len(sub(b.pos,P.pos))?a:b):null;
+   if(nearE){const d=(len(sub(nearE.pos,P.pos))/1000).toFixed(1),brg=Math.round((Math.atan2(nearE.pos[0]-P.pos[0],nearE.pos[2]-P.pos[2])*180/Math.PI+360)%360);
+    radio('OVERLORD: '+n+' hostile'+(n>1?'s':'')+' on scope — closest '+d+' km bearing '+String(brg).padStart(3,'0')+'°.');}
+   else radio('OVERLORD: Scope is clean, '+callsign()+'. Good hunting.');
+  }else if(e.code==='Digit7'){
+   radio('VIPER-2: Weapons hot on your wing, '+callsign()+'! Hull '+Math.round(P.hp)+'% · '+P.ammo+' missiles left.');
+  }
+ }if(e.code==='KeyK'&&freeFlight&&state==='play'){ffWaveN++;const isB=ffWaveN%3===0;enemies.push(...spawnWave(isB?3:4,1));if(isB)enemies[enemies.length-1].boss=true;say(isB?'FREE FLIGHT: Ace Boss flight spawned!':'FREE FLIGHT: 4 bandits spawned!',2.5)}
  if(e.code==='KeyU'&&state==='play'&&!MISSIONS[mission].groundCmd){if(curJet().vtol){vtolOn=!vtolOn;beep(vtolOn?920:620,.12);say(vtolOn?'VTOL HOVER ENGAGED · LIFT FAN ACTIVE':'VTOL HOVER OFF · FORWARD FLIGHT',2)}else say('VTOL Hover requires the F-35B Lightning II (Lv 8)',2)}
  if(e.code==='KeyJ'&&freeFlight&&state==='play'){const sx=P.pos[0]+Math.sin(P.h)*3200,sz=P.pos[2]+Math.cos(P.h)*3200;typhoonSub={pos:[sx,-34,sz],h:P.h+Math.PI*.5,depth:-34,surfaced:false,launchCd:6,obj:null,active:true};say('SONAR CONTACT! Typhoon-Class SSBN surfacing ahead!',3.2);radio('AWACS: Emergency sonar contact! A Typhoon-Class ballistic sub is surfacing off your nose!')}
  if(e.code===binds.look)lookBack=!lookBack;
@@ -2561,6 +2586,15 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
     say('BAY RING RALLY COMPLETE! +250 XP',3.2);radio('TOWER: Clean flying through all 10 Bay Rally rings!');
    }else{
     addScore(150);say('BAY RING '+bayRing+' / '+BAY_RINGS.length+'  +150',1.4);
+   }
+  }
+ }
+ // --- Smith: Crippled Enemy Battle-Damage Smoke & Spark Trails ---
+ if(state==='play'&&Math.random()<dt*22){
+  for(const e of enemies){
+   if(e.hp>0&&e.maxHp&&e.hp<e.maxHp*.45&&!e.levPart&&!e.levCore){
+    part(e.pos,[rnd(-6,6),rnd(4,12),rnd(-6,6)],.9,2.8,11,[.14,.12,.12],false,.65);
+    if(Math.random()<.4)part(e.pos,[rnd(-12,12),rnd(-6,12),rnd(-12,12)],.35,2.2,5,[9,3.8,.8],true,.85);
    }
   }
  }
