@@ -34,6 +34,7 @@ Pull `main` before pushing (or open a branch/PR) and append a short line under *
 - **Menu & Hangar pass (Claude):** For Claude job 1 done: pilot card, hangar glass panel, track icons + 5-pip meters, buy button states (branch `claude/cinematic`).
 
 - **Phase 2 Infinite Replayability (Hoppy):** Custom Skirmish Builder (`#customSkirmishBtn` + `#skirmishModal`), 3 rotating Live Ace Contracts (Hangar `CONTRACTS` tab, `sundown_pilot_v1.contracts`), and this consolidated `## For Claude` section.
+- **Phase 2 Carrier Approach & Records (Hoppy):** automatic ILS glideslope gates + CVN-77 Fresnel Meatball, Hangar `RECORDS` Assault Records dossier (20 entries, `sundown_pilot_v1.records`), and a mobile touch-button layout for portrait/landscape phones.
 
 ## Pilot Progression, XP, Ranks & Hangar Upgrades (Hoppy)
 Storage key: `localStorage['sundown_pilot_v1']`
@@ -219,3 +220,15 @@ Single consolidated design brief (the earlier duplicate `## For Claude` blocks w
 ### New gameplay systems (for reference)
 - **Custom Skirmish:** `customSkirmishCfg` (saved to `localStorage.sundown_custom_skirmish`). Launching appends a temporary mission (`custom:true`) at `customSlot` = end of `MISSIONS`; `dropCustomSlot()` removes it and restores the previous mission/sky when the player picks a campaign mission, Free Flight or instant Skirmish. `setupCustomSkirmish()` (4394) runs at the end of `reset()`; `updateCustomSkirmish()` (4418) decides the win. Generic win checks and the Sky Leviathan kill skip `M.custom`. Grades, `pilot.missions` and mission advance are not touched by custom sorties. Weather map: Golden Hour→SUNDOWN, Overcast→TWILIGHT, Night Ops→NIGHT OPS, Storm→STORM SQUALL.
 - **Ace Contracts:** `CONTRACT_POOL` (4294, 14 contracts), `ensureContracts()`, `contractProgress(id,n)`, `contractsHtml()`. Saved as `sundown_pilot_v1.contracts = {active:[{id,p}×3], done}`. Hooks wrap `killXp`, `noteSunSpoof`, `noteLanding`, `finishSortie`, `applySaveCode`; stunt hooks sit inline next to the BRIDGE/ARCH/WIND SLALOM XP awards.
+
+
+### Phase 2 Carrier Precision Approach, ASSAULT RECORDS & Mobile HUD (Hoppy)
+| Element | Where | Polish goal |
+|---|---|---|
+| ILS glideslope gates + Meatball | `updateIlsGuide()` 4566, `drawIlsGuide()` 4597, state `ilsGuide`; drawn from a wrapper around `hud()` | Canvas HUD. Keep the Meatball readable: datum lights, ball colors (amber on slope, yellow high, red low), `HIGH / ON GLIDESLOPE · CALL THE BALL / LOW`, centerline cue. Smaller Meatball on mobile (118×132 at x=10). |
+| `#recordToast` | created on demand by `recordToast()` 4680 | `RECORD UNLOCKED: … +100 XP` toast, fixed top-center at 28% height, green border. Match `#contractToast`. |
+| Hangar `RECORDS` tab | `.hangarTab[data-tab=records]`, `#hangarRecords`, `#recordsCount`, `.recordCat[data-cat=ace\|boss\|stunt]`, `.recordRow.locked\|.unlocked[data-record]`, `.recordSil` (`recordsHtml()` 4691) | 20 dossier rows in 3 categories with a `RECORDS X/20` counter. Locked rows are dimmed silhouettes with the classified label and a hint; unlocked ace rows show `Times defeated: N`. The tab button is appended by a `renderHangar()` wrapper, like `CONTRACTS`. |
+| Mobile touch layout | `touchLayout()` 4743, `touchLayoutActive()`; used by `touchBtn()` 2501 and the touch draw block 3908 | Buttons are canvas circles. Portrait: 4×3 grid, r=24. Landscape: 6×2 grid, r=21. Keep them clear of the bottom panels, Target Intel card, radio bar, caution strip and Meatball. |
+
+- **Records data:** `ASSAULT_RECORDS` 4653 (20 entries). `pilot.records = {recordId: count}`; `cleanRecords()` sanitizes it on load and after `applySaveCode()`. `unlockRecord(id, countIt)` awards +100 XP only on the first unlock. Unlock hooks: a `killXp` wrapper (ace `call`/`aceName`, `levCore`, `icbm`, `balloon`, `bunkerVent`), a `say()` wrapper (stunt messages BRIDGE RUN / TUNNEL RUN / ARCH RUN / WIND SLALOM / LAUNCH ESCORT / EYE OF THE STORM / BAY RING RALLY COMPLETE / STRATOSPHERE INTERCEPT, plus TYPHOON-CLASS SSBN SUNK), and a `tickPilot` wrapper (sunk SSBN object, destroyed bunker vent).
+- **Note:** the CVN-77 LSO wire grading reads `curRwy.pos`, which `AIRPORTS` entries do not define (`x`/`z` instead). A carrier trap can therefore throw. Left unchanged in this pass; worth a look.

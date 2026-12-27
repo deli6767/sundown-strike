@@ -2498,7 +2498,7 @@ addEventListener('keydown',e=>{if(state==='menu'||state==='menu_end')return;if(b
 addEventListener('keyup',e=>keys[e.code]=false);
 const touch={on:false,id:null,ox:0,oy:0};let tvcTouch=null,gunTouch=null;
 function touchBtn(x,y,id){const w=innerWidth,h=innerHeight;const btns=[['MIS',w-78,h-210,fire],['GUN',w-78,h-150,()=>{gunTouch=id;mouse.l=true}],['FLR',w-150,h-150,flare],['CAM',w-150,h-210,()=>{if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.4)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.2)}}],['AB',w-78,h-270,()=>{keys.KeyB=!keys.KeyB}],['ULT',w-150,h-270,barrage],['NUKE',w-222,h-210,()=>{if(nukeScene())skipNuke();else dropNuke()}],['TVC',w-222,h-270,()=>{tvcTouch=id;keys[binds.tvc]=true}],['SPW',w-222,h-150,fireSpw],['WING',w-294,h-210,cycleWingOrder],['OPTIC',w-294,h-270,cycleOptics],...(curJet().vtol?[['VTOL',w-294,h-150,()=>{vtolOn=!vtolOn;beep(vtolOn?920:620,.12);say(vtolOn?'VTOL HOVER ENGAGED':'VTOL HOVER OFF',1.6)}]]:[])];
- for(const b of btns){if(Math.hypot(x-b[1],y-b[2])<28){b[3]();return true}}return false}
+ const lay=touchLayout();for(const b of btns){const L=lay.find(q=>q.id===b[0]);if(L&&Math.hypot(x-L.x,y-L.y)<L.hit){b[3]();return true}}return false}
 hc.addEventListener('touchstart',e=>{e.preventDefault();if(state!=='play')return;if(photoMode){const t=e.changedTouches[0];if(t){photoDrag=true;photoLX=t.clientX;photoLY=t.clientY}return}for(const t of e.changedTouches){if(touchBtn(t.clientX,t.clientY,t.identifier))continue;if(t.clientX<innerWidth*.55&&touch.id===null){touch.id=t.identifier;touch.ox=t.clientX;touch.oy=t.clientY;touch.on=true;mouse.used=true}}}, {passive:false});
 hc.addEventListener('touchmove',e=>{e.preventDefault();if(photoMode){const t=e.changedTouches[0];if(t&&photoDrag){photoOrbit(t.clientX-photoLX,t.clientY-photoLY);photoLX=t.clientX;photoLY=t.clientY}return}for(const t of e.changedTouches){if(t.identifier===touch.id){mouse.x=clamp((t.clientX-touch.ox)/90,-1,1);mouse.y=clamp((t.clientY-touch.oy)/90,-1,1);mouse.used=true}}}, {passive:false});
 hc.addEventListener('touchcancel',e=>{for(const t of e.changedTouches){if(t.identifier===tvcTouch){tvcTouch=null;keys[binds.tvc]=false}if(t.identifier===gunTouch){gunTouch=null;mouse.l=false}}});
@@ -3905,9 +3905,9 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
     g.save();g.beginPath();g.arc(cx,cy,R-2,0,7);g.clip();g.strokeStyle='rgba(255,90,69,.5)';g.lineWidth=1.3;g.beginPath();g.arc(cx+rx2,cy+ry2,rRad,0,7);g.stroke();g.restore();
    }}
   g.fillStyle=ink;g.beginPath();g.moveTo(cx,cy-6);g.lineTo(cx-4,cy+5);g.lineTo(cx+4,cy+5);g.fill();g.restore()}
- if(state==='play'&&('ontouchstart' in window)){const btns=[['MIS',w-78,h-210],['GUN',w-78,h-150],['FLR',w-150,h-150],['CAM',w-150,h-210],['AB',w-78,h-270],['ULT',w-150,h-270],['NUKE',w-222,h-210],['TVC',w-222,h-270],['SPW',w-222,h-150],['WING',w-294,h-210],['OPTIC',w-294,h-270],...(curJet().vtol?[['VTOL',w-294,h-150]]:[])];
+ if(state==='play'&&('ontouchstart' in window)){const btns=touchLayout().map(L=>[L.id,L.x,L.y,L.r]);
   g.font='700 12px ui-monospace,Consolas,monospace';g.textAlign='center';
-  for(const b of btns){g.strokeStyle='rgba(255,233,207,.7)';g.beginPath();g.arc(b[1],b[2],26,0,7);g.stroke();text(b[0],b[1],b[2]+4)}
+  for(const b of btns){g.strokeStyle='rgba(255,233,207,.7)';g.beginPath();g.arc(b[1],b[2],b[3]||26,0,7);g.stroke();text(b[0],b[1],b[2]+4)}
   if(touch.on){g.strokeStyle='rgba(255,233,207,.35)';g.beginPath();g.arc(touch.ox,touch.oy,70,0,7);g.stroke();g.beginPath();g.arc(touch.ox+mouse.x*70,touch.oy+mouse.y*70,16,0,7);g.stroke()}}
 }
 let last=performance.now();
@@ -4556,6 +4556,214 @@ function paintSkirmishModal(){const c=csValid();const card=document.getElementBy
 function syncCustomEndScreen(){if(customSlot<0||mission!==customSlot||state!=='menu_end')return;const t=document.getElementById('title');if(t)t.textContent=ended==='won'?'Skirmish complete':'You went down';const nb=document.getElementById('nextMissionBtn');if(nb)nb.hidden=true;btn.textContent='FLY AGAIN'}
 {const _tickEnd=tickPilot;tickPilot=function(dt){const r=_tickEnd.apply(this,arguments);syncCustomEndScreen();return r}}
 paintMissions();
+
+// ===== Phase 2 (Hoppy): Carrier Precision Approach (ILS / Meatball), ASSAULT RECORDS dossier, Mobile HUD layout =====
+// ---------- 1. ILS Precision Approach Guide + CVN-77 Fresnel "Meatball" ----------
+const ILS_SLOPE=Math.tan(3.5*Math.PI/180),ILS_GATES=[350,800,1300,1850];
+var ilsGuide={ap:null,dist:0,gsErr:0,lat:0,thr:null,called:{},active:false};
+function ilsHidden(){return !!(photoMode&&photoHideHud)}
+function ilsTouchAlong(ap){return ap.carrier?-90:-ap.len*.5+120}
+function updateIlsGuide(){
+ const prev=ilsGuide.ap;ilsGuide.ap=null;ilsGuide.active=false;
+ if(state!=='play'||!P||onRunway||MISSIONS[mission].groundCmd){ilsGuide.called={};return}
+ const alt=P.pos[1];
+ if(alt>550){return}
+ let best=null,bestD=1e9;
+ for(const ap of AIRPORTS){
+  const d=Math.hypot(ap.x-P.pos[0],ap.z-P.pos[2]);
+  if(d<bestD){bestD=d;best=ap}
+ }
+ if(!best||bestD>3200){ilsGuide.called={};return}
+ const ap=best,ch=Math.cos(ap.h),sh=Math.sin(ap.h);
+ const dx=P.pos[0]-ap.x,dz=P.pos[2]-ap.z;
+ const along=dx*sh+dz*ch,lat=dx*ch-dz*sh;
+ const thrA=ilsTouchAlong(ap);
+ // approach side is the negative-along end (stern of CVN-77); allow a little past the touchdown point
+ if(along>thrA+60)return;
+ const fdot=Math.sin(P.h)*sh+Math.cos(P.h)*ch;
+ if(!(fdot>0.25||P.spd<260))return;
+ if(alt>520&&prev!==ap)return;
+ const dist=Math.max(0,thrA-along);
+ const ideal=ap.y+3.2+dist*ILS_SLOPE;
+ ilsGuide.ap=ap;ilsGuide.dist=dist;ilsGuide.gsErr=alt-ideal;ilsGuide.lat=lat;ilsGuide.active=true;
+ ilsGuide.thr=[ap.x+sh*thrA,ap.y+3.2,ap.z+ch*thrA];
+ if(ap.carrier&&dist<1800&&Math.abs(lat)<Math.max(120,dist*.18)&&!ilsGuide.called[ap.id]){
+  ilsGuide.called[ap.id]=true;
+  radio('LSO: '+pilotCallsign()+', three-quarters of a mile, call the ball.');
+ }
+}
+function ilsGsState(){const tol=Math.max(6,ilsGuide.dist*.012);return ilsGuide.gsErr>tol?'HIGH':ilsGuide.gsErr<-tol?'LOW':'ON'}
+function ilsLatState(){const tol=Math.max(14,ilsGuide.dist*.02);return ilsGuide.lat>tol?'RIGHT':ilsGuide.lat<-tol?'LEFT':'CENTER'}
+function drawIlsGuide(g,w,h){
+ if(!ilsGuide.active||!ilsGuide.ap||ilsHidden()||state!=='play')return;
+ const ap=ilsGuide.ap,ch=Math.cos(ap.h),sh=Math.sin(ap.h),thrA=ilsTouchAlong(ap);
+ const gw=ap.carrier?46:62,gh=ap.carrier?26:34;
+ g.save();g.shadowBlur=0;
+ // 4 translucent 3D rectangular glideslope gates projected onto the HUD canvas
+ for(let i=0;i<ILS_GATES.length;i++){
+  const gd=ILS_GATES[i];if(gd>ilsGuide.dist+120)continue;
+  const a=thrA-gd,gy=ap.y+3.2+gd*ILS_SLOPE,cx=ap.x+sh*a,cz=ap.z+ch*a;
+  const cor=[[-gw,-gh],[gw,-gh],[gw,gh],[-gw,gh]].map(([sx,sy])=>project([cx+ch*sx,gy+sy,cz-sh*sx]));
+  if(cor.some(c=>!c))continue;
+  const passed=ilsGuide.dist<gd;
+  const col=i===0?'255,190,90':'110,255,176';
+  g.beginPath();cor.forEach((c,k)=>k?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1]));g.closePath();
+  g.fillStyle='rgba('+col+','+(passed?.05:.10)+')';g.fill();
+  g.strokeStyle='rgba('+col+','+(passed?.45:.88)+')';g.lineWidth=i===0?2.4:1.8;g.stroke();
+  // corner ticks
+  g.lineWidth=1;g.strokeStyle='rgba('+col+',.55)';
+ }
+ // touchdown aim marker on the 3-wire / threshold
+ const ts=project(ilsGuide.thr);
+ if(ts&&ts[0]>0&&ts[0]<w&&ts[1]>0&&ts[1]<h){g.strokeStyle='rgba(255,210,122,.8)';g.lineWidth=1.4;g.beginPath();g.arc(ts[0],ts[1],7,0,7);g.stroke()}
+ // Cockpit Fresnel Lens "Meatball" indicator (left-center)
+ const mob=touchLayoutActive(),mw=mob?118:150,mh=mob?132:156;
+ const mx=mob?10:Math.round(w*.06),my=Math.round(h*.5-mh/2)+(mob&&h>w?0:0);
+ g.fillStyle='rgba(7,10,18,.62)';g.fillRect(mx,my,mw,mh);
+ g.strokeStyle='rgba(125,255,176,.45)';g.lineWidth=1;g.strokeRect(mx,my,mw,mh);
+ g.font='700 '+(mob?8:9)+'px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#9fe8c0';
+ g.fillText((ap.carrier?'IFLOLS · ':'ILS · ')+ap.id,mx+mw/2,my+12);
+ const lx=mx+(mob?34:44),top=my+24,bot=my+mh-(mob?44:48),mid=(top+bot)/2;
+ // vertical lens column
+ g.strokeStyle='rgba(255,233,207,.28)';g.strokeRect(lx-7,top,14,bot-top);
+ // horizontal green datum lights
+ g.fillStyle='#4dff88';
+ for(let k=1;k<=4;k++){g.fillRect(lx-7-k*(mob?6:8)-3,mid-1.5,5,3);g.fillRect(lx+7+k*(mob?6:8)-2,mid-1.5,5,3)}
+ const gs=ilsGsState(),tol=Math.max(6,ilsGuide.dist*.012);
+ const frac=clamp(ilsGuide.gsErr/(tol*4),-1,1);
+ const byy=mid-frac*(bot-top)/2;
+ const ball=gs==='ON'?'#ffb43a':(gs==='HIGH'?'#ffd24a':'#ff4a3a');
+ g.save();g.shadowBlur=12;g.shadowColor=ball;g.fillStyle=ball;g.beginPath();g.arc(lx,byy,mob?5:6,0,7);g.fill();g.restore();
+ const gsTxt=gs==='ON'?'ON GLIDESLOPE':gs;
+ g.fillStyle=gs==='ON'?'#7dffb0':gs==='HIGH'?'#ffd24a':'#ff6a5a';g.font='800 '+(mob?9:10)+'px ui-monospace,Consolas,monospace';
+ g.fillText(gsTxt,mx+mw/2,bot+(mob?13:15));
+ if(gs==='ON'&&ap.carrier){g.fillStyle='#ffd27a';g.font='700 '+(mob?7:8)+'px ui-monospace,Consolas,monospace';g.fillText('CALL THE BALL',mx+mw/2,bot+(mob?23:26))}
+ // horizontal centerline alignment chevron
+ const ls=ilsLatState(),cyy=my+mh-(mob?16:17);
+ g.fillStyle=ls==='CENTER'?'#7dffb0':'#ffd27a';g.font='700 '+(mob?8:9)+'px ui-monospace,Consolas,monospace';
+ g.fillText(ls==='LEFT'?'◀ LEFT':ls==='RIGHT'?'RIGHT ▶':'◆ CENTER',mx+mw/2,cyy);
+ g.fillStyle='#cfe8ff';g.font='600 '+(mob?8:9)+'px ui-monospace,Consolas,monospace';
+ g.fillText(Math.round(ilsGuide.dist)+' m · '+(P.spd<165?'SPD OK ':'FAST ')+Math.round(P.spd)+' m/s',mx+mw/2,my+mh-(mob?5:5));
+ g.restore();
+}
+{const _tickIls=tickPilot;tickPilot=function(dt){const r=_tickIls.apply(this,arguments);try{updateIlsGuide()}catch(e){}return r}}
+{const _hudIls=hud;hud=function(C){const r=_hudIls.apply(this,arguments);try{if(ilsGuide.active&&!ilsHidden()&&!(introT>.6))drawIlsGuide(H2,innerWidth,innerHeight)}catch(e){}return r}}
+
+// ---------- 2. ASSAULT RECORDS dossier ----------
+const ASSAULT_RECORDS=[
+ {id:'ace_crimson1',cat:'ace',name:'CRIMSON-1',cls:'Su-57 Felon · Rival Ace Leader',bio:'Leader of the Crimson squadron. Treats every Sundown pilot as a rookie until proven otherwise.',hint:'Hint: a crimson ace sometimes hunts high-scoring pilots.'},
+ {id:'ace_vulture',cat:'ace',name:'VULTURE',cls:'F-15EX Eagle II · Rival Ace',bio:'Circles the battlefield from above, waiting for damaged prey to break formation.',hint:'Hint: it circles above, waiting.'},
+ {id:'ace_mirage',cat:'ace',name:'MIRAGE',cls:'YF-23 Black Widow II · Rival Ace',bio:'A ghost on radar. Mirage strikes from the sun and vanishes before the lock tone fades.',hint:'Hint: you will be chasing ghosts.'},
+ {id:'ace_jackal',cat:'ace',name:'JACKAL',cls:'F-16C Fighting Falcon · Rival Ace',bio:'Opportunist of the rival wing. Jackal waits for a kill streak, then cuts it short.',hint:'Hint: it hates a good streak.'},
+ {id:'ace_phantomx',cat:'ace',name:'PHANTOM-X',cls:'F-35C Lightning II · Stealth Rival Ace',bio:'Flies with its transponder dark. No radar warning comes before Phantom-X fires.',hint:'Hint: no radar will warn you.'},
+ {id:'ace_valkyrie',cat:'ace',name:'VALKYRIE',cls:'Eurofighter Typhoon · Rival Ace',bio:'The rival wing’s finest duelist, who challenges the Sundown ace by name.',hint:'Hint: she wants to see why they call you the ace.'},
+ {id:'ace_solprime',cat:'ace',name:'SOL-PRIME',cls:'Su-57 Felon · Sol Command',bio:'Commander of the Sol forces and architect of the Sundown Protocol’s final ambush.',hint:'Hint: a commander waits at the end of the Protocol.'},
+ {id:'ace_crimsonzero',cat:'ace',name:'CRIMSON-ZERO',cls:'Su-57 Felon · Sol Wingman',bio:'Sol-Prime’s silent wingman, flying the black-and-red Zero scheme into the last fight.',hint:'Hint: the commander never flies alone.'},
+ {id:'boss_leviathan',cat:'boss',name:'Sky Leviathan',cls:'140 m Airborne Drone Carrier',bio:'A flying fortress carrying its own interceptor wing. Its core stays shielded until all four engines burn.',hint:'Hint: a giant wing crosses the sky in the Protocol.'},
+ {id:'boss_typhoon',cat:'boss',name:'Typhoon-Class SSBN',cls:'175 m Ballistic Missile Submarine',bio:'Surfaces in Sundown Strait and opens its VLS hatches to launch ballistic cruise missiles.',hint:'Hint: something big surfaces in the strait.'},
+ {id:'boss_zero',cat:'boss',name:'Sundown Zero Bunker',cls:'Underground Reactor Bunker',bio:'Hidden in the east wall of Sundown Canyon beside the hydroelectric dam, venting through an exhaust stack.',hint:'Hint: follow the canyon below the radar ceiling.'},
+ {id:'boss_icbm',cat:'boss',name:'ICBM Stratosphere Booster',cls:'Ballistic ICBM / MIRV Booster',bio:'Climbs for orbit at the edge of space. Every booster that escapes is a city lost.',hint:'Hint: look up, past 3,200 m.'},
+ {id:'stunt_bridge',cat:'stunt',name:'Bridge Run',cls:'Sundown Bay Bridge',bio:'Threading a jet under the span of Sundown Bay Bridge at wave height.',hint:'Hint: fly low, under a bridge.'},
+ {id:'stunt_tunnel',cat:'stunt',name:'Mountain Tunnel Run',cls:'North Mountain Tunnel',bio:'A full-speed transit of the 1,100 m mountain tunnel north of the bay.',hint:'Hint: a tunnel cuts through the northern mountains.'},
+ {id:'stunt_arch',cat:'stunt',name:"Devil's Arch Run",cls:"Devil's Arch Sea Arch",bio:'Shooting the 120 m window of the basalt sea arch off the west coast.',hint:'Hint: a stone arch stands off the west coast.'},
+ {id:'stunt_wind',cat:'stunt',name:'Offshore Wind Slalom',cls:'Offshore Wind Farm',bio:'Weaving between the spinning rotors of the offshore wind turbines west of CVN-77.',hint:'Hint: turbines spin west of the carrier.'},
+ {id:'stunt_launch',cat:'stunt',name:'Cape Rocket Launch Escort',cls:'Sundown Cape Launch Complex',bio:'Flying formation beside a heavy orbital rocket as it climbs from Sundown Cape.',hint:'Hint: a rocket waits on the cape.'},
+ {id:'stunt_vortex',cat:'stunt',name:'Eye of the Storm',cls:'Oceanic Waterspout Vortex',bio:'Punching straight through the calm core of the roaming Sundown Bay waterspout.',hint:'Hint: a funnel roams the bay in storms.'},
+ {id:'stunt_strato',cat:'stunt',name:'STRATO-1 Spy Balloon',cls:'Stratospheric Recon Balloon',bio:'Intercepting the 55 m spy balloon drifting at 3,400 m over Sundown Bay.',hint:'Hint: something drifts very high over the bay.'},
+ {id:'stunt_rings',cat:'stunt',name:'Bay Ring Rally',cls:'Sundown Bay Acrobatics Course',bio:'A clean run through all 10 aerial rings across the bay bridge, CVN-77 and South Port.',hint:'Hint: glowing rings trace a course over the bay.'}
+];
+const RECORD_CATS=[['ace','NAMED RIVAL ACES'],['boss','SUPERWEAPONS & BOSSES'],['stunt','WORLD STUNTS & LANDMARKS']];
+const ACE_RECORD_BY_CALL={'CRIMSON-1':'ace_crimson1','VULTURE':'ace_vulture','MIRAGE':'ace_mirage','JACKAL':'ace_jackal','PHANTOM-X':'ace_phantomx','VALKYRIE':'ace_valkyrie','SOL-PRIME':'ace_solprime','CRIMSON-ZERO':'ace_crimsonzero'};
+function cleanRecords(r){const o={};if(r&&typeof r==='object'&&!Array.isArray(r))for(const d of ASSAULT_RECORDS){const v=r[d.id];if(v)o[d.id]=Math.max(1,Math.min(99999,Math.floor(+v)||1))}return o}
+pilot.records=cleanRecords(pilot.records);savePilot();
+function recordCount(){const r=pilot.records||{};return ASSAULT_RECORDS.filter(d=>r[d.id]).length}
+function recordToast(txt){let t=document.getElementById('recordToast');
+ if(!t){t=document.createElement('div');t.id='recordToast';t.style.cssText='position:fixed;left:50%;top:28%;transform:translateX(-50%);z-index:9;pointer-events:none;padding:9px 16px;border:1px solid rgba(125,255,176,.55);border-radius:10px;background:rgba(13,11,20,.9);color:#7dffb0;letter-spacing:.1em;font:700 12px ui-monospace,Consolas,monospace;transition:opacity .4s;opacity:0';document.body.appendChild(t)}
+ t.textContent=txt;t.style.opacity='1';clearTimeout(recordToast.t);recordToast.t=setTimeout(()=>{t.style.opacity='0'},2800)}
+function unlockRecord(id,countIt){const d=ASSAULT_RECORDS.find(x=>x.id===id);if(!d)return false;if(!pilot.records||typeof pilot.records!=='object')pilot.records={};
+ const had=!!pilot.records[id];
+ if(had){if(countIt){pilot.records[id]=Math.min(99999,pilot.records[id]+1);savePilot()}return false}
+ pilot.records[id]=1;savePilot();
+ grantXp(100,'RECORD UNLOCKED');recordToast('RECORD UNLOCKED: '+d.name.toUpperCase()+' +100 XP');
+ try{tone(880,1320,.16,.08,'triangle')}catch(e){}
+ const hg=document.getElementById('hangar');if(hg&&!hg.hidden&&hangarTab==='records')renderHangar();
+ return true}
+function recordsHtml(){const r=pilot.records||{};
+ let h='<div id="hangarRecords"><p id="recordsCount" style="letter-spacing:.12em"><b>RECORDS '+recordCount()+'/'+ASSAULT_RECORDS.length+'</b> <span style="color:var(--dim)">· each new record awards +100 XP once</span></p>';
+ for(const [cat,label] of RECORD_CATS){const list=ASSAULT_RECORDS.filter(d=>d.cat===cat),got=list.filter(d=>r[d.id]).length;
+  h+='<div class="recordCat" data-cat="'+cat+'" style="margin:12px 0 4px;letter-spacing:.16em;color:#ffd27a;font-size:12px">'+label+' · '+got+'/'+list.length+'</div>';
+  for(const d of list){const n=r[d.id]|0;
+   h+='<div class="recordRow'+(n?' unlocked':' locked')+'" data-record="'+d.id+'" style="display:flex;gap:12px;align-items:flex-start;margin:6px 0;border-top:1px solid rgba(255,190,120,.18);padding-top:6px;opacity:'+(n?'1':'.55')+'">';
+   h+='<div class="recordSil" aria-hidden="true" style="width:34px;height:24px;flex:none;border-radius:4px;margin-top:2px;background:'+(n?'linear-gradient(135deg,rgba(255,194,122,.55),rgba(255,122,61,.35))':'rgba(255,233,207,.08)')+'"></div>';
+   if(n){h+='<div style="flex:1"><b>'+d.name+'</b> <span style="color:var(--dim)">· '+d.cls+'</span><br><span style="color:var(--dim)">'+d.bio+'</span>'+(cat==='ace'?'<br><span style="color:#ffd27a">Times defeated: '+n+'</span>':'')+'</div>'}
+   else{h+='<div style="flex:1"><b>▓▓▓▓▓▓</b> <span style="letter-spacing:.08em">[CLASSIFIED — DEFEAT OR DISCOVER TO UNLOCK]</span><br><span style="color:var(--dim)">'+d.hint+'</span></div>'}
+   h+='</div>'}}
+ return h+'</div>'}
+{const _renderHangarR=renderHangar;
+ renderHangar=function(){_renderHangarR();const box=document.getElementById('hangar');if(!box)return;const tabs=box.querySelector('#hangarTabs');if(!tabs)return;
+  const on=hangarTab==='records';
+  const b=document.createElement('button');b.type='button';b.className='hangarTab'+(on?' active':'');b.setAttribute('data-tab','records');b.style.cssText='padding:8px 12px;letter-spacing:.1em;opacity:'+(on?'1':'.55');b.textContent='RECORDS';
+  b.onclick=()=>{hangarTab='records';renderHangar()};tabs.appendChild(b);
+  if(on){const m=box.querySelector('#hangarMedals');if(m)m.outerHTML=recordsHtml()}}}
+{const _killXpR=killXp;
+ killXp=function(e,kind){const fresh=!!(e&&!e.xpDone);const r=_killXpR.apply(this,arguments);if(!fresh)return r;
+  try{
+   const call=e.call||e.aceName||'';
+   if(ACE_RECORD_BY_CALL[call])unlockRecord(ACE_RECORD_BY_CALL[call],true);
+   if(e.levCore)unlockRecord('boss_leviathan',true);
+   if(e.icbm)unlockRecord('boss_icbm',true);
+   if(e.balloon)unlockRecord('stunt_strato',true);
+   if(e.bunkerVent)unlockRecord('boss_zero',true);
+  }catch(x){}
+  return r}}
+{const _sayR=say;
+ say=function(m,t){const r=_sayR.apply(this,arguments);
+  try{if(typeof m==='string'){
+   if(m.indexOf('BRIDGE RUN!')===0)unlockRecord('stunt_bridge');
+   else if(m.indexOf('TUNNEL RUN!')===0)unlockRecord('stunt_tunnel');
+   else if(m.indexOf('ARCH RUN!')===0)unlockRecord('stunt_arch');
+   else if(m.indexOf('WIND SLALOM!')===0)unlockRecord('stunt_wind');
+   else if(m.indexOf('LAUNCH ESCORT!')===0)unlockRecord('stunt_launch');
+   else if(m.indexOf('EYE OF THE STORM!')===0)unlockRecord('stunt_vortex');
+   else if(m.indexOf('BAY RING RALLY COMPLETE')===0)unlockRecord('stunt_rings');
+   else if(m.indexOf('STRATOSPHERE INTERCEPT!')===0)unlockRecord('stunt_strato');
+   else if(m.indexOf('TYPHOON-CLASS SSBN SUNK')===0)unlockRecord('boss_typhoon',true);
+  }}catch(x){}
+  return r}}
+{const _tickRec=tickPilot;tickPilot=function(dt){const r=_tickRec.apply(this,arguments);
+  try{if(state==='play'){
+   if(typeof typhoonSub!=='undefined'&&typhoonSub&&typhoonSub.obj&&typhoonSub.obj.hp<=0&&!typhoonSub.obj.recDone){typhoonSub.obj.recDone=true;unlockRecord('boss_typhoon',true)}
+   if(typeof zeroOps!=='undefined'&&zeroOps&&zeroOps.vent&&zeroOps.vent.hp<=0)unlockRecord('boss_zero',true);
+  }}catch(x){}
+  return r}}
+{const _applyR=applySaveCode;applySaveCode=function(){const r=_applyR.apply(this,arguments);if(r){pilot.records=cleanRecords(pilot.records);savePilot();renderHangar()}return r}}
+
+// ---------- 3. Mobile touch-button layout (shared by hit-testing & drawing) ----------
+function touchLayoutActive(){return ('ontouchstart' in window)&&Math.min(innerWidth,innerHeight)<=520}
+function touchLayout(){
+ const w=innerWidth,h=innerHeight;
+ const base=[['MIS',w-78,h-210],['GUN',w-78,h-150],['FLR',w-150,h-150],['CAM',w-150,h-210],['AB',w-78,h-270],['ULT',w-150,h-270],['NUKE',w-222,h-210],['TVC',w-222,h-270],['SPW',w-222,h-150],['WING',w-294,h-210],['OPTIC',w-294,h-270],['VTOL',w-294,h-150]];
+ const vtol=!!(typeof curJet==='function'&&curJet().vtol);
+ const list=base.filter(b=>b[0]!=='VTOL'||vtol);
+ if(!touchLayoutActive())return list.map(b=>({id:b[0],x:b[1],y:b[2],r:26,hit:28}));
+ const portrait=h>=w,r=portrait?24:21,gap=portrait?56:50;
+ const pos={};
+ if(portrait){
+  // 4 columns x 3 rows, lifted above the bottom status panels, radio bar and caution strip zone
+  const cols=[w-46,w-46-gap,w-46-2*gap,w-46-3*gap];
+  const low=Math.min(h-300,Math.round(h*.66)-r-6);
+  const rows=[low-2*gap,low-gap,low];
+  Object.assign(pos,{AB:[0,0],ULT:[1,0],TVC:[2,0],OPTIC:[3,0],MIS:[0,1],CAM:[1,1],NUKE:[2,1],WING:[3,1],GUN:[0,2],FLR:[1,2],SPW:[2,2],VTOL:[3,2]});
+  return list.map(b=>{const [c,rw]=pos[b[0]];return {id:b[0],x:cols[c],y:rows[rw],r,hit:r+3}});
+ }
+ // landscape: 6 columns x 2 rows on the right, above the Target Intel card & status panels
+ const cols=[];for(let i=5;i>=0;i--)cols.push(w-40-i*gap);
+ const low=Math.min(h-232,Math.round(h*.5)+r+gap/2);
+ const rows=[low-gap,low];
+ Object.assign(pos,{AB:[0,0],ULT:[1,0],TVC:[2,0],OPTIC:[3,0],WING:[4,0],NUKE:[5,0],MIS:[0,1],CAM:[1,1],GUN:[2,1],FLR:[3,1],SPW:[4,1],VTOL:[5,1]});
+ return list.map(b=>{const [c,rw]=pos[b[0]];return {id:b[0],x:cols[c],y:rows[rw],r,hit:r+3}});
+}
+
 </script>
 
 </body></html>
