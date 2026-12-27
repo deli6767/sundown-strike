@@ -3,6 +3,8 @@
 Play live: https://deli6767.github.io/sundown-strike/
 
 ## Aircraft, Loadouts & Progression
+- **27th & 28th Playable Real-Life Jets — `F-104G Starfighter` (Lv 2) & `Tornado GR.4` (Lv 7):** Custom 3D silhouettes — razor-winged `F-104G` Mach 2+ early speed demon (`+34%` speed at Lv 2, `+22%` M61 Vulcan punch, `+14%` lock) and tall-tailed swing-wing `Tornado GR.4` strike fighter (`+10` precision bombs, `1.50x` blast, `1.30x` hull, `+4` missiles).
+- **20 Total Paint Liveries (`LIVERY` — live in 3D Hangar Showcase):** Added **Starfighter Chrome** (Lv 2) and **Ace of Sundown** (Lv 20 prestige livery).
 - **26th Playable Real-Life Jet — `F-111F Aardvark` (Lv 8):** Mach 2.5 swing-wing low-level strike bomber with custom 3D side-by-side cockpit & deep-swept wing silhouette, `+22%` dash speed, `+12` heavy bombs (`1.55x` blast), and `1.35x` hull.
 - **12th Special Weapon — `PLSL` Pulse Laser Pod (Lv 9):** Rapid-fire 5-bolt hypersonic cyan pulse laser burst (`4,200 m` reach, `325` burst damage, `0.85 s` cd) — shreds fighters, drones, and ships.
 - **18 Total Paint Liveries (`LIVERY` — live in 3D Hangar Showcase):** Added **Aardvark Camo** (Lv 4) and **Solar Flare** (Lv 18).

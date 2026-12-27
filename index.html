@@ -73,7 +73,9 @@ const LIVERIES=[
  {id:'flanker',name:'FLANKER BLUE',lv:9,tint:[.30,.48,.66]},
  {id:'razgriz',name:'RAZGRIZ BLACK',lv:16,tint:[.04,.04,.06]},
  {id:'aardvark',name:'AARDVARK CAMO',lv:4,tint:[.28,.33,.22]},
- {id:'solar',name:'SOLAR FLARE',lv:18,tint:[.88,.42,.10]}
+ {id:'solar',name:'SOLAR FLARE',lv:18,tint:[.88,.42,.10]},
+ {id:'chrome',name:'STARFIGHTER CHROME',lv:2,tint:[.78,.82,.86]},
+ {id:'sundown_ace',name:'ACE OF SUNDOWN',lv:20,tint:[.66,.16,.24]}
 ];
 let liveryIdx=0;try{liveryIdx=+localStorage.getItem('sundownLivery')||0}catch(e){}
 function curLiveryTint(){const lv=LIVERIES[liveryIdx%LIVERIES.length];return lv&&lv.tint?lv.tint:curJet().tint}
@@ -926,6 +928,33 @@ jetMeshes.f111=build(({loft,slab})=>{
   slab([[s*.95,-.06,-5.6],[s*3.9,-.12,-7.6],[s*3.7,-.12,-8.6],[s*.9,-.06,-8.2]],[0,.06,0],0); // large all-moving tailplanes
   loft([[-8.4,.44,.44,0],[-9.5,.36,.36,0]],s*.52,3,14); // twin TF30 nozzles
   loft([[-9.4,.30,.30,0],[-8.7,.06,.06,0]],s*.52,2,10); // dump-and-burn afterburner glow
+ }
+});
+jetMeshes.f104=build(({loft,slab})=>{
+ // F-104G Starfighter: razor-long needle fuselage, tiny stubby straight razor wings with tip tanks & high T-tail
+ loft([[12.4,0,0,0],[9.8,.22,.22,0],[6.4,.54,.52,.02],[1.0,.68,.64,.02],[-5.8,.64,.60,0],[-9.2,.52,.52,0]],0,0,22);
+ loft([[7.6,0,0,.38],[6.0,.32,.36,.52],[4.0,.34,.38,.52],[2.6,.18,.22,.42]],0,1); // sleek Starfighter canopy
+ loft([[-9.1,.46,.46,0],[-10.1,.38,.38,0]],0,3,14); // single J79 nozzle
+ loft([[-10.0,.32,.32,0],[-9.3,.06,.06,0]],0,2,10);
+ slab([[-.13,.42,-5.6],[.13,.42,-5.6],[.1,3.35,-9.0],[-.1,3.35,-9.0]],[.06,0,0],0); // swept vertical fin
+ for(const s of[-1,1]){
+  loft([[3.8,.26,.34,0],[1.2,.32,.38,0],[-.8,.26,.32,0]],s*.64,3,10); // twin shock-cone side intakes
+  slab([[s*.64,0,.4],[s*3.5,-.22,-.2],[s*3.5,-.22,-1.6],[s*.64,0,-2.0]],[0,.05,0],0); // iconic tiny stubby anhedral razor wings
+  loft([[.4,.18,.18,-.22],[-2.0,.18,.18,-.22]],s*3.55,3,10); // wingtip fuel tanks
+  slab([[s*.12,3.15,-7.6],[s*2.2,3.15,-8.8],[s*2.0,3.15,-9.6],[s*.12,3.15,-9.0]],[0,.05,0],0); // iconic high T-tailplane
+ }
+});
+jetMeshes.tornado=build(({loft,slab})=>{
+ // Panavia Tornado GR.4: twin-engine variable-sweep strike fighter with boxy shoulder intakes, swept swing wings & massive tall swept tailfin
+ loft([[10.4,0,0,-.04],[8.2,.38,.36,.02],[4.8,.84,.66,.04],[.6,1.06,.72,.04],[-5.0,1.02,.68,0],[-8.0,.86,.56,0]],0,0,22);
+ loft([[6.6,0,0,.44],[4.8,.44,.46,.58],[2.0,.46,.48,.58],[.4,.26,.28,.46]],0,1); // tandem strike cockpit
+ slab([[-.18,.48,-3.2],[.18,.48,-3.2],[.14,4.05,-8.2],[-.14,4.05,-8.2]],[.08,0,0],0); // iconic massive tall Tornado vertical fin
+ for(const s of[-1,1]){
+  slab([[s*.78,.36,3.6],[s*1.58,.36,2.8],[s*1.58,-.26,2.8],[s*.78,-.26,3.6]],[0,0,-6.4],3); // twin boxy Tornado shoulder intakes
+  slab([[s*1.05,.12,1.6],[s*6.2,-.06,-3.8],[s*5.7,-.06,-5.4],[s*1.15,.12,-3.4]],[0,.09,0],0); // swept variable-geometry wings
+  slab([[s*.88,-.04,-5.0],[s*3.4,-.10,-7.0],[s*3.2,-.10,-8.0],[s*.85,-.04,-7.5]],[0,.06,0],0); // all-moving tailplanes
+  loft([[-7.9,.38,.38,0],[-8.9,.32,.32,0]],s*.46,3,12); // twin RB199 nozzles
+  loft([[-8.8,.26,.26,0],[-8.2,.05,.05,0]],s*.46,2,8);
  }
 });
 const stadiumMesh=build(({quad,slab})=>{
@@ -1815,7 +1844,9 @@ const AIRCRAFT=[
  {id:'su35',name:'Su-35S Flanker-E',lv:10,rcs:.82,spdMul:1.16,turnMul:1.30,gunMul:1.18,hpMul:1.15,lockMul:1.12,spwCdMul:.88,extraAmmo:4,tvc:.38,sun:0,tint:[.30,.48,.66],role:'Super-maneuverable thrust-vectoring Flanker: +30% turn & 0.38 TVC Cobra power, +16% speed, +4 missiles'},
  {id:'mig29',name:'MiG-29SMT Fulcrum',lv:3,rcs:.88,spdMul:1.10,turnMul:1.24,gunMul:1.14,hpMul:1.06,lockMul:1.08,spwCdMul:.92,extraAmmo:2,tvc:.22,sun:0,tint:[.38,.43,.46],role:'Nimble frontline twin-tail dogfighter: +24% turn rate, 0.22 TVC boost, +14% gun punch, +10% speed'},
  {id:'j20',name:'J-20 Mighty Dragon',lv:11,rcs:.44,spdMul:1.22,turnMul:1.18,gunMul:1.1,hpMul:1.12,lockMul:1.18,spwCdMul:.86,extraAmmo:8,tvc:.26,sun:0,tint:[.24,.28,.33],role:'5th-gen canard stealth interceptor: 0.44 stealth RCS, +22% speed, +18% turn & lock, +8 missiles'},
- {id:'f111',name:'F-111F Aardvark',lv:8,rcs:.90,spdMul:1.22,turnMul:.88,gunMul:1.10,hpMul:1.35,lockMul:1.12,spwCdMul:.88,extraAmmo:4,extraBombs:12,bombMul:1.55,tvc:0,sun:.004,tint:[.28,.33,.22],role:'Mach 2.5 swing-wing low-level strike bomber: +22% dash speed, +12 heavy bombs (1.55x blast), 1.35x hull'}];
+ {id:'f111',name:'F-111F Aardvark',lv:8,rcs:.90,spdMul:1.22,turnMul:.88,gunMul:1.10,hpMul:1.35,lockMul:1.12,spwCdMul:.88,extraAmmo:4,extraBombs:12,bombMul:1.55,tvc:0,sun:.004,tint:[.28,.33,.22],role:'Mach 2.5 swing-wing low-level strike bomber: +22% dash speed, +12 heavy bombs (1.55x blast), 1.35x hull'},
+ {id:'f104',name:'F-104G Starfighter',lv:2,rcs:.96,spdMul:1.34,turnMul:.84,gunMul:1.22,hpMul:.96,lockMul:1.14,spwCdMul:.92,extraAmmo:2,tvc:0,sun:0,tint:[.76,.80,.84],role:'Mach 2+ "Missile with a Man in It": blistering +34% speed at Lv 2, +22% M61 Vulcan punch, +14% lock'},
+ {id:'tornado',name:'Tornado GR.4',lv:7,rcs:.92,spdMul:1.14,turnMul:.98,gunMul:1.16,hpMul:1.30,lockMul:1.10,spwCdMul:.88,extraAmmo:4,extraBombs:10,bombMul:1.50,tvc:0,sun:.002,tint:[.35,.38,.36],role:'European swing-wing strike fighter: +10 precision bombs (1.50x blast), 1.30x hull, +16% gun, +4 missiles'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
