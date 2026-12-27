@@ -3,6 +3,10 @@
 Play live: https://deli6767.github.io/sundown-strike/
 
 ## Aircraft, Loadouts & Progression
+- **15 Real-Life Playable Jets (including new `Eurofighter Typhoon` Lv 4 & `Dassault Rafale M` Lv 6):** Custom 3D delta-canard silhouettes live in the 3D Hangar Showcase.
+- **8 Special Weapons (`R` key / mobile `SPW` — added `8AAM` Octo-Salvo & `QAAM` Quick-Turn Agile Missile):** Lock up to 8 targets at once in a Macross swarm (`8AAM`) or shred weaving Rival Aces with 2x homing turn-rate `QAAM` Fox-2s.
+- **In-Flight `TARGET INTEL` HUD Card & Live Killstreak Banner:** Tracking/locking any enemy shows a bottom-right telemetry card (Class/Name, Hull %, Range, Relative Alt, Speed), and chained kills light up a live `DOUBLE KILL / TRIPLE KILL / ACE STREAK xN` banner.
+- **Upgraded `KC-10 SKYHOOK` Refueling:** Wider capture envelope (`185 m` / `380 m/s`), glowing cyan refueling tether line while linked, and full Afterburner Overboost top-off.
 - **5 Real-Life Playable Jets (Hangar → `AIRCRAFT`):**
   - **F-15EX Eagle II** (Lv 2) — undefeated heavy missile truck (+6 starting missiles, 1.16x top speed, strong twin-engine hull)
   - **F/A-18E Super Hornet** (Lv 1 — Top Gun: Maverick icon!) — agile LERX carrier strike fighter (+12% turn, +10% lock & gun, +2 missiles)
