@@ -242,3 +242,17 @@ Single consolidated design brief (the earlier duplicate `## For Claude` blocks w
 | `#fsGradBanner` | created on demand by `fsGradBanner()` (4905) | Gold graduation banner at 18% height on the menu after graduating; auto-hides after 6.5 s. |
 
 - **Flight School flow:** `launchFlightSchool()` (4983) appends a temporary `flightSchool:true` mission at `fsSlot`, snapshots `pilot.grades` / `pilot.missions`, and starts it with the briefing skipped. `fsSetup()` (4920) places the player and the 3 target drones. `updateFlightSchool(dt)` (4946) runs from a `tickPilot` wrapper and advances stages 1→4. Graduation calls `grantXp(500)` and `awardMedal('top_gun_grad')`, then `finishFlightSchool(true)` (4970) returns to the menu and restores the snapshot. A death or other end calls `finishFlightSchool(false)`. Target drones use the `trainDrone` branch in the enemy loop (3303): slow, unarmed. Stage-3 practice missiles carry `practice:true` and deal no damage. Win checks (3379, 3391, 3394) and `rivalAllowed()` skip `M.flightSchool`.
+
+### Phase 2 Post-Sortie Flight-Path Replay, Endless Wave Survival & Dish Buzz Record (Hoppy)
+| Element | Where | Polish goal |
+|---|---|---|
+| `#debriefMap` (canvas 280×150) | appended inside `#sortieDebrief` by `mountDebriefMap()` | Tactical 2D replay: dark radar panel, faint grid, coastline tint, landmark squares, glowing cyan-gold flight line drawn over ~3 s, markers kill `✕` (red), boss `★` (gold), trap `⚓` (cyan), stunt `◆` (green). Keep it readable and compact on mobile; the debrief wraps (`flex-wrap`). |
+| `#survivalBtn` (`SURVIVAL`) | inserted right after `#flightSchoolBtn` | Match the other secondary menu pills. |
+| `#survivalBadge` | created on demand by `svBadge()`, fixed top-center at 52 px | Compact glass badge `SURVIVAL · WAVE X · BEST Y`; hidden in Photo Mode when the HUD is hidden and outside Survival. |
+| `#survivalBoard` > `.survivalRow` | inside `#sortieDebrief` on Survival Run Ended | Top-5 leaderboard list; the current run's row is gold (`data-current="1"`). |
+| `#survivalAgainBtn` (`PLAY AGAIN`) | inside `#sortieDebrief` on Survival Run Ended | Match the primary menu buttons. |
+| `#bestSurvivalWave` | appended to `#careerLog` in the Hangar Medals tab when best > 0 | Inline text `· Best Survival Wave: N`. |
+
+- **Replay data:** `sortie.track` / `sortie.events` are reset in `reset()`. `tickReplay()` samples every 0.8 s from a `tickPilot` wrapper. Events come from `killXp` and `say()` wrappers. `finishSortie()` snapshots them into `debriefTrack` / `debriefEvents`, and the `showDebrief()` wrapper mounts the canvas. `stopDebriefReplay()` cancels the animation.
+- **Survival flow:** `launchSurvival()` drops any Custom Skirmish / Flight School slot, appends the `survival:true` slot, snapshots grades and missions cleared, and launches with the briefing skipped. `svSpawnWave(w)` builds each wave. `updateSurvival(dt)` advances the wave 1.2 s after `svWaveLeft()` reaches 0. `endSurvivalRun()` saves the Top-5 list to `pilot.survival`, restores the campaign snapshot, returns to the menu and calls `showSurvivalDebrief()`. Win checks, the Leviathan-death win, and `rivalAllowed()` skip `M.survival`. The Typhoon SSBN update runs in Survival only for a Survival boss-wave sub (`typhoonSub.svWave`). Medal #23 `endless_ace` is pushed onto `MEDALS`.
+- **Records:** `ASSAULT_RECORDS` now has 23 entries. `stunt_dish` unlocks from the `DISH BUZZ!` message through a `say()` hook.

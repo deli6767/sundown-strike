@@ -1992,7 +1992,7 @@ function fmtTime(t){t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return 
 function gunAcc(hit,fired){return fired>0?Math.round(hit/fired*100):0}
 function tickSortie(dt){if(state!=='play'||!P)return;sortie.sortieTime+=dt;const mach=P.spd/340;if(mach>sortie.maxMach)sortie.maxMach=mach;if(mach>1.5&&mach>(pilot.career.maxMachEver||0)+.08&&!sortie.spdRec){sortie.spdRec=true;pilot.career.maxMachEver=mach;savePilot();grantXp(100,'SPEED RECORD');say('⚡ NEW CAREER SPEED RECORD · MACH '+mach.toFixed(2)+'!',3.0);try{tone(520,1040,.22,.1,'triangle')}catch(e){}}if(combo>sortie.bestStreak)sortie.bestStreak=combo;
  maybeSpawnRival()}
-function rivalAllowed(){const M=MISSIONS[mission];return !freeFlight&&!M.flightSchool&&!M.stealth&&!M.groundCmd&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.nightWatch&&!M.sundownZero}
+function rivalAllowed(){const M=MISSIONS[mission];return !freeFlight&&!M.flightSchool&&!M.survival&&!M.stealth&&!M.groundCmd&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.nightWatch&&!M.sundownZero}
 function maybeSpawnRival(){if(sortie.rivalSpawned||combo<4||state!=='play'||!rivalAllowed())return;
  if(!enemies.some(e=>e.hp>0&&!e.rival))return;
  sortie.rivalSpawned=true;const R=RIVALS[(rivalSeq++)%RIVALS.length],b=basis(P.h,P.p,0);
@@ -2926,7 +2926,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    }
   }
   // Typhoon-Class SSBN Surfacing Submarine Boss (Free Flight & Skirmish)
-  if((freeFlight||MISSIONS[mission].skirmish||MISSIONS[mission].ironArmada)&&state==='play'){
+  if((freeFlight||MISSIONS[mission].skirmish||MISSIONS[mission].ironArmada||(MISSIONS[mission].survival&&typhoonSub.svWave))&&state==='play'){
    const dSub=Math.hypot(P.pos[0]-typhoonSub.pos[0],P.pos[2]-typhoonSub.pos[2]);
    if(!typhoonSub.active&&dSub<7200)typhoonSub.active=true;
    if(typhoonSub.active&&(!typhoonSub.obj||typhoonSub.obj.hp>0)){
@@ -3231,10 +3231,10 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   }
   if(!enemies.some(e=>e.levCore&&e.hp>0)){
    for(let k=0;k<24;k++)part(add(lev.pos,[rnd(-55,55),rnd(-12,12),rnd(-28,28)]),[rnd(-40,40),rnd(10,55),rnd(-40,40)],14,2.2,45,[1,.55,.15],true,.95);
-   boom(1.8,70,1.6);shake=2.4;lev=null;if(MISSIONS[mission].custom)enemies=enemies.filter(q=>!q.levPart&&!q.levCore);else enemies=[];
+   boom(1.8,70,1.6);shake=2.4;lev=null;if(MISSIONS[mission].custom||MISSIONS[mission].survival)enemies=enemies.filter(q=>!q.levPart&&!q.levCore);else enemies=[];
    grantXp(750,'SKY LEVIATHAN SLAIN');addScore(6000);
    if(MISSIONS[mission].protocol){protocolPhase3();}
-   else if(MISSIONS[mission].custom){say('SKY LEVIATHAN DESTROYED! (+6000)',3.5);radio('AWACS: Splash one Sky Leviathan!')}
+   else if(MISSIONS[mission].custom||MISSIONS[mission].survival){say('SKY LEVIATHAN DESTROYED! (+6000)',3.5);radio('AWACS: Splash one Sky Leviathan!')}
    else{state='won';endT=0;cine=true;say('SKY LEVIATHAN DESTROYED! (+6000)',4);
    radio('AWACS: Splash one Sky Leviathan! The entire sky belongs to Viper-1!');}
   }
@@ -3496,7 +3496,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
  missiles=missiles.filter(m=>m.life>0&&(m.foe||!m.tgt||m.tgt.hp>0));
  for(const g of grounds)if(g.hp<=0&&!g.counted){g.counted=true;const isSub=g.kind==='sub';explode(add(g.pos,[0,isSub?18:6,0]),isSub?3.2:(g.kind==='sam'?1.4:2.2));addScore(isSub?1500:(g.kind==='sam'?700:900));if(isSub){if(typeof grantXp==='function')grantXp(350,'TYPHOON SSBN SUNK');say('TYPHOON-CLASS SSBN SUNK! (+1500)',3.8);radio('AWACS: Direct hit! The Typhoon ballistic sub is going down — sea lanes are clear!')}else killXp(g,'ground');if(lock===g)lock=null;
   const left=groundLeft();say(left?`Target destroyed. ${left} left.`:(enemies.length?'Harbor targets down. Finish the escorts.':'Harbor cleared.'),3);
-  if(!left&&!enemies.length&&state==='play'&&!MISSIONS[mission].custom&&!MISSIONS[mission].flightSchool&&!MISSIONS[mission].finale&&!MISSIONS[mission].ironArmada&&!MISSIONS[mission].sundownZero&&!MISSIONS[mission].nightWatch){state='won';endT=0;cine=true;addScore(2500)}}
+  if(!left&&!enemies.length&&state==='play'&&!MISSIONS[mission].custom&&!MISSIONS[mission].flightSchool&&!MISSIONS[mission].survival&&!MISSIONS[mission].finale&&!MISSIONS[mission].ironArmada&&!MISSIONS[mission].sundownZero&&!MISSIONS[mission].nightWatch){state='won';endT=0;cine=true;addScore(2500)}}
  for(const e of enemies.slice())if(e.hp<=0){explode(e.pos,1.6);enemies.splice(enemies.indexOf(e),1);if(lock===e)lock=null;addScore(500);killXp(e,'jet');slowT=e.boss?1.6:.7;popT=1.6;radio(pick(['WINGMAN: Good kill! Good kill!','WINGMAN: Splash! That one is swimming home.','TOWER: Confirmed. Nice shooting, lead.','WINGMAN: Okay, now you are just showing off.']));
   const M=MISSIONS[mission];
   if(!enemies.length&&M.endless){
@@ -3508,10 +3508,10 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    radio(wave%3===0?'AWACS: Wave '+wave+' inbound — ACE BOSS on scope!':'AWACS: Wave '+wave+' inbound. Resupplied +6 missiles, +20 hull.');
    say('WAVE '+wave+(wave%3===0?' — ACE BOSS INBOUND!':'')+' · BEST: '+bestWave,4);
   }else if(!enemies.length&&wave<M.waves){wave++;enemies=spawnWave(M.count,wave);P.ammo+=6;say('Wave '+wave+'. More bandits inbound. +6 missiles resupplied.',3.5)}
-  else if(!enemies.length&&!M.nuke&&M.ground&&!M.custom&&!M.flightSchool&&!M.finale&&!M.ironArmada&&!M.tunnelStrike&&!M.canyonMiracle&&!M.sundownZero&&!M.nightWatch){if(!groundLeft()){state='won';endT=0;cine=true;if(M.stealth&&!stealthAlert){addScore(4000);if(typeof grantXp==='function')grantXp(300,'GHOST BONUS');awardMedal('ghost_pilot');say('GHOST STRIKE! All radars down — ZERO alarms! (+1500)',4);radio('AWACS: Flawless stealth run, Lead! They never even saw you.')}else{addScore(2500);say(M.stealth?'Radar network destroyed.':'Harbor cleared.',3)}}else say(M.stealth?`${groundLeft()} radar domes left. Stay low!`:`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
+  else if(!enemies.length&&!M.nuke&&M.ground&&!M.custom&&!M.flightSchool&&!M.survival&&!M.finale&&!M.ironArmada&&!M.tunnelStrike&&!M.canyonMiracle&&!M.sundownZero&&!M.nightWatch){if(!groundLeft()){state='won';endT=0;cine=true;if(M.stealth&&!stealthAlert){addScore(4000);if(typeof grantXp==='function')grantXp(300,'GHOST BONUS');awardMedal('ghost_pilot');say('GHOST STRIKE! All radars down — ZERO alarms! (+1500)',4);radio('AWACS: Flawless stealth run, Lead! They never even saw you.')}else{addScore(2500);say(M.stealth?'Radar network destroyed.':'Harbor cleared.',3)}}else say(M.stealth?`${groundLeft()} radar domes left. Stay low!`:`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
   else if(!enemies.length&&M.strike&&wave>=M.waves){say('Interceptors down. Watch the strike land.',3)}
   else if(!enemies.length&&M.salvo){say(cruise.filter(c=>c.hp>0).length||salvoLeft?'Escorts down. Keep killing the cruise missiles.':'Sky and salvo cleared.',3)}
-  else if(!freeFlight&&!M.custom&&!M.flightSchool&&!M.finale&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.ironArmada&&!M.nightWatch&&!M.sundownZero&&!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
+  else if(!freeFlight&&!M.custom&&!M.flightSchool&&!M.survival&&!M.finale&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.ironArmada&&!M.nightWatch&&!M.sundownZero&&!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
   else if(!(MISSIONS[mission].stratosphere&&endgame.escaped)){sfxSplash();say(enemies.length?`Splash one. ${enemies.length} to go.`:M.finale?(finalePhase===3?'Twin aces down.':'Sky clear for now. Watch for the next phase.'):'Sky is clear. Fly to the fortress and press N inside 5 km.',enemies.length?2.5:6)}}
  tickSortie(dt);
  comboT-=dt;if(comboT<=0)combo=0;
@@ -4915,7 +4915,8 @@ const ASSAULT_RECORDS=[
  {id:'stunt_strato',cat:'stunt',name:'STRATO-1 Spy Balloon',cls:'Stratospheric Recon Balloon',bio:'Intercepting the 55 m spy balloon drifting at 3,400 m over Sundown Bay.',hint:'Hint: something drifts very high over the bay.'},
  {id:'stunt_glacier',cat:'stunt',name:'Glacier Slalom',cls:'Northern Twin Glacial Iceberg Channel',bio:'Blasting through the ice gap between the twin 240 m glacial sea-icebergs in the open northern ocean.',hint:'Hint: two icebergs stand in the northern ocean.'},
  {id:'stunt_caldera',cat:'stunt',name:'Caldera Skim',cls:'NW Volcanic Caldera',bio:'Skimming low over the rim of the live erupting volcanic caldera beside the NW Radar Outpost.',hint:'Hint: a volcano smokes in the northwest.'},
- {id:'stunt_rings',cat:'stunt',name:'Bay Ring Rally',cls:'Sundown Bay Acrobatics Course',bio:'A clean run through all 10 aerial rings across the bay bridge, CVN-77 and South Port.',hint:'Hint: glowing rings trace a course over the bay.'}
+ {id:'stunt_rings',cat:'stunt',name:'Bay Ring Rally',cls:'Sundown Bay Acrobatics Course',bio:'A clean run through all 10 aerial rings across the bay bridge, CVN-77 and South Port.',hint:'Hint: glowing rings trace a course over the bay.'},
+ {id:'stunt_dish',cat:'stunt',name:'Dish Buzz',cls:'Deep-Space Radio Telescope Array',bio:'Skimming low across the three 105 m parabolic dishes of the Deep-Space Radio Telescope Array on the SE highland ridge.',hint:'Hint: three giant dishes listen on the southeast ridge.'}
 ];
 const RECORD_CATS=[['ace','NAMED RIVAL ACES'],['boss','SUPERWEAPONS & BOSSES'],['stunt','WORLD STUNTS & LANDMARKS']];
 const ACE_RECORD_BY_CALL={'CRIMSON-1':'ace_crimson1','VULTURE':'ace_vulture','MIRAGE':'ace_mirage','JACKAL':'ace_jackal','PHANTOM-X':'ace_phantomx','VALKYRIE':'ace_valkyrie','SOL-PRIME':'ace_solprime','CRIMSON-ZERO':'ace_crimsonzero'};
@@ -5133,6 +5134,257 @@ function launchFlightSchool(){if(customSlot>=0)dropCustomSlot();if(fsSlot>=0)dro
 {const _flareFS=flare;flare=function(){const had=P&&P.flares;const r=_flareFS.apply(this,arguments);if(fsLive&&fsMissionActive()&&fs.stage===3&&had>0)fs.flareUsed=true;return r}}
 {const _hurtFS=hurtP;hurtP=function(d){if(fsLive&&fsMissionActive()&&d<900&&missiles.some(m=>m.practice&&len(sub(m.pos,P.pos))<120))return;return _hurtFS.apply(this,arguments)}}
 {const _sayFS=say;say=function(m,t){const r=_sayFS.apply(this,arguments);try{if(fsLive&&typeof m==='string'&&m.indexOf('LSO GRADE:')===0){fs.grade=m.split(' · ')[0]}}catch(e){}return r}}
+
+
+// ===== Phase 2 (Hoppy): Post-Sortie Flight-Path Replay (#debriefMap), Endless Wave Survival + Top-5 Leaderboard + Medal #23, Dish Buzz record =====
+// ---------- 1. Flight-path breadcrumbs & event markers ----------
+const TRACK_STEP=0.8,TRACK_MAX=320,EVENT_MAX=160;
+let trackT=0,debriefTrack=null,debriefEvents=null,debriefAnim=null,replayCoast=null;
+function replayBlank(){sortie.track=[];sortie.events=[];trackT=0}
+replayBlank();
+function trackSample(force){if(!P||!sortie)return;if(!Array.isArray(sortie.track))sortie.track=[];
+ const tr=sortie.track,x=Math.round(P.pos[0]),z=Math.round(P.pos[2]),alt=Math.round(P.pos[1]);
+ const last=tr[tr.length-1];if(!force&&last&&last.x===x&&last.z===z)return;
+ if(tr.length>=TRACK_MAX){const keep=[tr[0]];for(let i=2;i<tr.length-1;i+=2)keep.push(tr[i]);keep.push(last);sortie.track=keep;tr.length=0;for(const p of keep)tr.push(p)}
+ tr.push({x,z,alt})}
+function noteReplayEvent(kind,pos){if(!sortie||!pos)return;if(!Array.isArray(sortie.events))sortie.events=[];
+ if(sortie.events.length>=EVENT_MAX)return;sortie.events.push({x:Math.round(pos[0]),z:Math.round(pos[2]),kind})}
+function tickReplay(dt){if(state!=='play'||!P)return;trackT+=dt;if(trackT>=TRACK_STEP){trackT%=TRACK_STEP;trackSample(false)}}
+{const _resetRP=reset;reset=function(){const r=_resetRP.apply(this,arguments);replayBlank();try{trackSample(true)}catch(e){}return r};
+ const _tickRP=tickPilot;tickPilot=function(dt){const r=_tickRP.apply(this,arguments);try{tickReplay(dt)}catch(e){}return r};
+ const _killRP=killXp;killXp=function(e,kind){const fresh=!!(e&&!e.xpDone);const r=_killRP.apply(this,arguments);
+  if(fresh&&e&&e.pos){try{const boss=!!(e.boss||e.rival||e.levCore||e.kind==='sub');noteReplayEvent(boss?'boss':'kill',e.pos)}catch(x){}}
+  return r};
+ const _sayRP=say;say=function(m,t){const r=_sayRP.apply(this,arguments);
+  try{if(typeof m==='string'&&P){
+   if(m.indexOf('LSO GRADE:')===0)noteReplayEvent('trap',P.pos);
+   else if(/^(BRIDGE RUN!|TUNNEL RUN!|ARCH RUN!|WIND SLALOM!|LAUNCH ESCORT!|EYE OF THE STORM!|BAY RING RALLY COMPLETE|STRATOSPHERE INTERCEPT!|GLACIER SLALOM!|CALDERA SKIM!|DISH BUZZ!|TOWER BUZZ!|TIGHT FORMATION!)/.test(m))noteReplayEvent('stunt',P.pos);
+  }}catch(x){}
+  return r}}
+function stopDebriefReplay(){if(debriefAnim){cancelAnimationFrame(debriefAnim);debriefAnim=null}}
+function replayCoastGrid(){if(replayCoast)return replayCoast;const g=[];
+ for(let x=-14000;x<=16000;x+=700)for(let z=-14000;z<=20000;z+=700)g.push([x,z,terrainHeight(x,z)>2?1:0]);
+ replayCoast=g;return g}
+function drawDebriefMap(cv,track,events,prog,pulse){const dpr=Math.min(2,window.devicePixelRatio||1),W=280,Hh=150;
+ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=Hh*dpr}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,Hh);
+ g.fillStyle='rgba(6,10,20,.92)';g.fillRect(0,0,W,Hh);
+ let minX=-9000,maxX=9000,minZ=-9000,maxZ=11000;
+ for(const p of track){minX=Math.min(minX,p.x-800);maxX=Math.max(maxX,p.x+800);minZ=Math.min(minZ,p.z-800);maxZ=Math.max(maxZ,p.z+800)}
+ const pad=12,sc=Math.min((W-pad*2)/(maxX-minX),(Hh-pad*2)/(maxZ-minZ));
+ const ox=(W-(maxX-minX)*sc)/2,oz=(Hh-(maxZ-minZ)*sc)/2;
+ const X=x=>ox+(x-minX)*sc,Z=z=>Hh-oz-(z-minZ)*sc;
+ // radar grid
+ g.strokeStyle='rgba(125,200,255,.10)';g.lineWidth=1;g.beginPath();
+ for(let x=Math.ceil(minX/2000)*2000;x<=maxX;x+=2000){g.moveTo(X(x),0);g.lineTo(X(x),Hh)}
+ for(let z=Math.ceil(minZ/2000)*2000;z<=maxZ;z+=2000){g.moveTo(0,Z(z));g.lineTo(W,Z(z))}
+ g.stroke();
+ // coastlines: land cells of the heightmap
+ const cs=Math.max(1.5,700*sc);
+ for(const [x,z,land] of replayCoastGrid()){if(x<minX-700||x>maxX+700||z<minZ-700||z>maxZ+700)continue;
+  g.fillStyle=land?'rgba(150,190,140,.16)':'rgba(60,120,190,.07)';g.fillRect(X(x)-cs/2,Z(z)-cs/2,cs+.3,cs+.3)}
+ // landmarks
+ g.font='600 8px ui-monospace,Consolas,monospace';g.textAlign='left';
+ const marks=AIRPORTS.map(a=>[a.x,a.z,a.carrier?'CVN-77':a.id]).concat([[-2200,3200,'CITY'],[900,9500,'FORTRESS']]);
+ for(const [x,z,nm] of marks){if(x<minX||x>maxX||z<minZ||z>maxZ)continue;const px=X(x),pz=Z(z);
+  g.strokeStyle=nm==='CVN-77'?'rgba(255,210,122,.75)':'rgba(200,220,240,.5)';g.lineWidth=1;g.strokeRect(px-3,pz-3,6,6);
+  g.fillStyle='rgba(220,230,240,.55)';g.fillText(nm,px+5,pz+3)}
+ // flight path traced from start to finish
+ const n=track.length;
+ if(n){const f=Math.max(0,Math.min(1,prog))*(n-1),full=Math.floor(f);
+  g.lineCap='round';g.lineJoin='round';
+  const path=(upto,frac)=>{g.beginPath();g.moveTo(X(track[0].x),Z(track[0].z));for(let i=1;i<=upto;i++)g.lineTo(X(track[i].x),Z(track[i].z));
+   if(frac>0&&upto<n-1){const a=track[upto],b=track[upto+1];g.lineTo(X(a.x+(b.x-a.x)*frac),Z(a.z+(b.z-a.z)*frac))}};
+  path(full,f-full);g.strokeStyle='rgba(80,220,255,.28)';g.lineWidth=5;g.shadowColor='#5fe0ff';g.shadowBlur=8;g.stroke();
+  path(full,f-full);g.strokeStyle='#ffd27a';g.lineWidth=1.8;g.shadowBlur=4;g.stroke();g.shadowBlur=0;
+  g.fillStyle='#7dffb0';g.beginPath();g.arc(X(track[0].x),Z(track[0].z),3,0,6.283);g.fill();
+  const tip=full<n-1?{x:track[full].x+(track[full+1].x-track[full].x)*(f-full),z:track[full].z+(track[full+1].z-track[full].z)*(f-full)}:track[n-1];
+  g.fillStyle='#ffffff';g.beginPath();g.arc(X(tip.x),Z(tip.z),2.6,0,6.283);g.fill();
+ }
+ // event markers appear as the trace reaches them
+ const done=prog>=1;
+ for(const ev of events){let idx=0,bd=1e18;for(let i=0;i<n;i++){const d=(track[i].x-ev.x)**2+(track[i].z-ev.z)**2;if(d<bd){bd=d;idx=i}}
+  if(!done&&n>1&&idx>prog*(n-1))continue;
+  const px=X(ev.x),pz=Z(ev.z),pr=done?1+Math.sin(pulse*4)*.35:1;
+  g.textAlign='center';g.font='800 10px ui-monospace,Consolas,monospace';
+  if(ev.kind==='boss'){g.fillStyle='#ffd27a';g.shadowColor='#ffd27a';g.shadowBlur=6*pr;g.fillText('★',px,pz+3.5)}
+  else if(ev.kind==='trap'){g.fillStyle='#9fd7ff';g.shadowColor='#9fd7ff';g.shadowBlur=6*pr;g.fillText('⚓',px,pz+3.5)}
+  else if(ev.kind==='stunt'){g.fillStyle='#7dffb0';g.shadowBlur=0;g.font='800 8px ui-monospace,Consolas,monospace';g.fillText('◆',px,pz+3)}
+  else{g.fillStyle='#ff6f86';g.shadowColor='#ff5a78';g.shadowBlur=5*pr;g.fillText('✕',px,pz+3.5)}
+  g.shadowBlur=0}
+ g.textAlign='left';g.font='600 8px ui-monospace,Consolas,monospace';g.fillStyle='rgba(255,233,207,.6)';
+ g.fillText('FLIGHT PATH REPLAY',6,10);
+ const kc=events.filter(e=>e.kind==='kill').length,bc=events.filter(e=>e.kind==='boss').length,tc=events.filter(e=>e.kind==='trap').length;
+ g.textAlign='right';g.fillText('✕ '+kc+'   ★ '+bc+'   ⚓ '+tc,W-6,Hh-5);g.textAlign='left'}
+function mountDebriefMap(){const el=document.getElementById('sortieDebrief');stopDebriefReplay();if(!el||el.hidden)return;
+ const track=(debriefTrack&&debriefTrack.length)?debriefTrack:(Array.isArray(sortie.track)?sortie.track:[]);
+ const events=debriefEvents||(Array.isArray(sortie.events)?sortie.events:[]);
+ if(!track.length)return;
+ let cv=el.querySelector('#debriefMap');
+ if(!cv){cv=document.createElement('canvas');cv.id='debriefMap';cv.width=280;cv.height=150;
+  cv.style.cssText='width:280px;height:150px;max-width:100%;flex:none;border:1px solid rgba(125,200,255,.28);border-radius:6px;background:rgba(6,10,20,.9)';
+  cv.setAttribute('aria-label','Flight path replay');el.appendChild(cv)}
+ el.style.flexWrap='wrap';
+ const t0=performance.now();
+ const frame=now=>{if(!cv.isConnected||el.hidden||menu.hidden){debriefAnim=null;return}
+  const t=(now-t0)/1000,prog=Math.min(1,t/3);
+  try{drawDebriefMap(cv,track,events,prog,t)}catch(e){debriefAnim=null;return}
+  debriefAnim=requestAnimationFrame(frame)};
+ debriefAnim=requestAnimationFrame(frame)}
+function snapshotReplay(){try{trackSample(true)}catch(e){}
+ debriefTrack=Array.isArray(sortie.track)?sortie.track.map(p=>({x:p.x,z:p.z,alt:p.alt})):[];
+ debriefEvents=Array.isArray(sortie.events)?sortie.events.map(e=>({x:e.x,z:e.z,kind:e.kind})):[]}
+{const _finRP=finishSortie;finishSortie=function(won){snapshotReplay();return _finRP.apply(this,arguments)};
+ const _showRP=showDebrief;showDebrief=function(){const r=_showRP.apply(this,arguments);mountDebriefMap();return r}}
+
+// ---------- 2. Endless Wave Survival ----------
+MEDALS.push({id:'endless_ace',name:'Endless Ace',desc:'Reach Wave 10 in Endless Survival'});
+function cleanSurvival(list){if(!Array.isArray(list))return [];
+ return list.filter(r=>r&&typeof r==='object').map(r=>({wave:Math.max(1,Math.min(9999,Math.floor(+r.wave)||1)),kills:Math.max(0,Math.floor(+r.kills)||0),score:Math.max(0,Math.floor(+r.score)||0),
+  jet:String(r.jet||'').slice(0,40),callsign:String(r.callsign||'').slice(0,24),date:String(r.date||'').slice(0,10)}))
+  .sort((a,b)=>b.wave-a.wave||b.score-a.score).slice(0,5)}
+pilot.survival=cleanSurvival(pilot.survival);
+function bestSurvivalWave(){const l=cleanSurvival(pilot.survival);return l.length?l[0].wave:0}
+let svSlot=-1,svReturn=null,svLive=false,svLaunching=false,svEnded=false,svResult=null;
+let sv={wave:1,kills0:0,spawned:false,clearT:0,cleared:0};
+function svActive(){return svSlot>=0&&mission===svSlot&&!!(MISSIONS[mission]&&MISSIONS[mission].survival)}
+function buildSurvivalMission(){return {name:'ENDLESS SURVIVAL',blurb:'ENDLESS WAVE SURVIVAL · escalating waves over Sundown Bay · boss wave every 5th wave · no effect on campaign progress',count:0,waves:1,nuke:false,ammo:30,survival:true}}
+function installSurvivalSlot(){if(svSlot<0){svReturn={mission:mission,ended:ended,freeFlight:freeFlight};MISSIONS.push(buildSurvivalMission());svSlot=MISSIONS.length-1}
+ mission=svSlot;ended=''}
+function dropSurvivalSlot(){if(svSlot<0)return;const wasCur=mission===svSlot;MISSIONS.splice(svSlot,1);svSlot=-1;
+ if(wasCur&&svReturn){mission=Math.min(svReturn.mission,MISSIONS.length-1);ended=svReturn.ended;freeFlight=svReturn.freeFlight}
+ svReturn=null;svLive=false}
+function svDropOthers(){if(typeof customSlot!=='undefined'&&customSlot>=0)dropCustomSlot();if(typeof fsSlot!=='undefined'&&fsSlot>=0)dropFlightSchoolSlot()}
+function svAhead(dist,side,alt){const f=dirOf(P.h,0);return [P.pos[0]+f[0]*dist+Math.cos(P.h)*side,alt,P.pos[2]+f[2]*dist-Math.sin(P.h)*side]}
+function svFighter(i,n,o){const side=(i-(n-1)/2)*540,dist=5000+(i%3)*520;const pos=svAhead(dist,side,0);pos[1]=Math.max(P.pos[1]+((o&&o.dy)||0)+(i%3)*110,Math.max(0,terrainHeight(pos[0],pos[2]))+320);
+ return Object.assign({pos,h:Math.atan2(P.pos[0]-pos[0],P.pos[2]-pos[2]),p:0,roll:0,spd:285,hp:100,maxHp:100,cd:rnd(4,9),t:rnd(0,9),id:2400+sv.wave*20+i,svUnit:true},o||{})}
+function svShip(i,n,hp){let pos=svAhead(4200+(i%3)*800,(i-(n-1)/2)*760,1.2);
+ if(terrainHeight(pos[0],pos[2])>0){let best=null,bd=1e9;for(const [sx,sz] of [[-1800,6400],[2400,5200],[-3600,4000],[600,7600],[-4200,7200],[3000,-5200],[5200,-3600],[-6000,-2000]]){const d=Math.hypot(sx-P.pos[0],sz-P.pos[2]);if(d<bd&&terrainHeight(sx,sz)<0){bd=d;best=[sx,sz]}}
+  if(best)pos=[best[0]+(i-(n-1)/2)*520,1.2,best[1]+(i%2)*480]}
+ return {pos,hp,maxHp:hp,cd:rnd(2.5,5.5),kind:'ship',h:rnd(-1,1),svUnit:true,fleetName:'NAVAL ESCORT'}}
+function svScale(w){return 1+Math.max(0,w-15)*.05+(w>20?.25:0)}
+function svSpawnWave(w){const sc=svScale(w);sv.spawned=true;sv.clearT=0;
+ enemies=enemies.filter(e=>e.hp>0&&!e.svUnit);grounds=grounds.filter(g=>g.hp>0&&!g.svUnit);
+ if(typhoonSub&&typhoonSub.svWave)typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};
+ lev=null;lock=null;
+ const hpF=Math.round((100+Math.min(60,w*4))*sc);
+ if(w%5===0){const kind=((w/5)-1)%3,esc=kind===0?3:4;
+  if(kind===0){[['CRIMSON-1',-1],['VALKYRIE',1]].forEach(([nm,s],i)=>{const e=svFighter(i,2,{ace:true,rival:true,squad:true,call:nm,aceName:nm,hp:Math.round(300*sc),maxHp:Math.round(300*sc),flareCd:1.6+i*.4,cd:2.6,dy:160,spd:320});enemies.push(e)});
+   for(let i=0;i<esc;i++)enemies.push(svFighter(i,esc,{hp:hpF,maxHp:hpF,dy:-120}));
+   sortie.rivalSpawned=true;say('WAVE '+w+' · BOSS WAVE: TWIN RIVAL ACES CRIMSON-1 & VALKYRIE + '+esc+' ESCORTS',4.2);radio('AWACS: Boss wave '+w+'! Twin Rival Aces CRIMSON-1 and VALKYRIE inbound with escorts!')}
+  else if(kind===1){const lp=svAhead(6400,0,0);lev={pos:[lp[0],Math.max(2350,P.pos[1]+250),lp[2]],h:Math.PI,ang:0,droneCd:9,coreOpen:false};
+   const offs=[[-50,-16],[-26,-6],[26,-6],[50,-16]];
+   offs.forEach((o,i)=>enemies.push({pos:[lev.pos[0]+o[0],lev.pos[1],lev.pos[2]+o[1]],h:0,p:0,roll:0,spd:90,hp:Math.round(140*sc),maxHp:Math.round(140*sc),cd:rnd(2,4),levPart:true,ox:o[0],oz:o[1],aceName:'ENG-'+(i+1),svUnit:true}));
+   enemies.push({pos:lev.pos.slice(),h:0,p:0,roll:0,spd:90,hp:Math.round(420*sc),maxHp:Math.round(420*sc),cd:3,boss:true,levCore:true,ox:0,oz:0,aceName:'LEVIATHAN CORE',svUnit:true});
+   for(let i=0;i<esc;i++)enemies.push(svFighter(i,esc,{hp:hpF,maxHp:hpF}));
+   say('WAVE '+w+' · BOSS WAVE: SKY LEVIATHAN + '+esc+' ESCORTS',4.2);radio('OVERLORD: Boss wave '+w+' — the Sky Leviathan is crossing the bay with escorts!')}
+  else{const sp=svShip(0,1,Math.round(420*sc));
+   typhoonSub={pos:[sp.pos[0],-34,sp.pos[2]+500],h:0.45,depth:-34,surfaced:false,launchCd:8,obj:null,active:true,svWave:true};
+   const ns=2+Math.min(2,Math.floor(w/20));for(let i=0;i<ns;i++)grounds.push(svShip(i,ns,Math.round(110*sc)));
+   for(let i=0;i<esc;i++)enemies.push(svFighter(i,esc,{hp:hpF,maxHp:hpF,dy:-400}));
+   say('WAVE '+w+' · BOSS WAVE: TYPHOON-CLASS SSBN + NAVAL ESCORTS + '+esc+' FIGHTERS',4.2);radio('AWACS: Boss wave '+w+'! Sonar contact — Typhoon SSBN and naval escorts in the strait!')}
+ }else{
+  const n=Math.min(12,4+Math.floor((w-1)*0.8));
+  for(let i=0;i<n;i++){const m=w<3?0:i%3;
+   if(m===1&&w>=3)enemies.push(svFighter(i,n,{ace:true,spd:335,hp:Math.round(hpF*1.25),maxHp:Math.round(hpF*1.25),aceName:'INTERCEPTOR'}));
+   else if(m===2&&w>=4)enemies.push(svFighter(i,n,{bomber:true,spd:200,hp:Math.round(hpF*2.2),maxHp:Math.round(hpF*2.2),dy:320,aceName:'STRIKE BOMBER'}));
+   else enemies.push(svFighter(i,n,{hp:hpF,maxHp:hpF}))}
+  say('SURVIVAL · WAVE '+w+' · '+n+' HOSTILES INBOUND',3.4);radio('AWACS: Survival wave '+w+' inbound, '+pilotCallsign()+'. Hold the bay!')}
+ if(w>=10)awardMedal('endless_ace');
+ svPaintBadge()}
+function svWaveLeft(){let n=enemies.filter(e=>e.hp>0).length+grounds.filter(g=>g.hp>0&&g.svUnit).length;
+ if(typhoonSub&&typhoonSub.svWave&&!(typhoonSub.obj&&typhoonSub.obj.hp<=0))n++;
+ if(lev&&enemies.some(e=>e.levCore&&e.hp>0))n+=0;
+ return n}
+function svDropSupply(){const b0=basis(P.h,P.p,0),sp=add(P.pos,add(mul(b0.f,1800),[0,60,0]));sp[1]=Math.max(sp[1],400);supplies.push({pos:sp,life:90,ph:rnd(0,6)})}
+function svClearWave(){const w=sv.wave;
+ P.hp=Math.min(P.maxHp||100,P.hp+(P.maxHp||100)*.25);
+ P.ammo+=4;spwAmmo=Math.min(spwAmmo+1,curSpw().ammo+upg('ord'));
+ svDropSupply();grantXp(120*w,'SURVIVAL WAVE '+w+' CLEARED');addScore(300*w);
+ sv.cleared=w;sv.wave=w+1;wave=sv.wave;
+ svSpawnWave(sv.wave);
+ say('WAVE '+w+' CLEARED · +25% HULL · +4 MSL · +1 SPW · SUPPLY CRATE · +'+(120*w)+' XP',3.6)}
+function updateSurvival(dt){if(!svLive||!svActive()||state!=='play')return;
+ if(!sv.spawned)svSpawnWave(sv.wave);
+ if(svWaveLeft()===0){sv.clearT+=dt;if(sv.clearT>=1.2)svClearWave()}else sv.clearT=0;
+ svPaintBadge()}
+function svBadge(){let el=document.getElementById('survivalBadge');
+ if(!el){el=document.createElement('div');el.id='survivalBadge';el.style.cssText='position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:4;pointer-events:none;padding:4px 12px;border:1px solid rgba(255,190,120,.4);border-radius:8px;background:rgba(13,11,20,.6);color:#ffd27a;letter-spacing:.14em;font:700 12px ui-monospace,Consolas,monospace';document.body.appendChild(el)}
+ return el}
+function svPaintBadge(){const el=svBadge();const show=svLive&&svActive()&&(state==='play'||state==='won'||state==='dead')&&!(photoMode&&photoHideHud);
+ el.hidden=!show;if(show)el.textContent='SURVIVAL · WAVE '+sv.wave+' · BEST '+Math.max(bestSurvivalWave(),sv.wave)}
+function svSetup(){if(!svActive())return;svLive=true;svEnded=false;svResult=null;
+ sv={wave:1,kills0:0,spawned:false,clearT:0,cleared:0};wave=1;
+ onRunway=null;vtolOn=false;freeFlight=false;
+ P.pos=[0,1500,600];P.h=0;P.p=0;P.roll=0;P.spd=320;P.thr=.72;
+ enemies=[];grounds=[];aa=[];cruise=[];drones=[];lev=null;missiles=[];
+ P.ammo=Math.max(P.ammo,30);P.bombs=Math.max(P.bombs||0,8);refillSpw();introT=0;
+ svSpawnWave(1)}
+function survivalLeaderboardHtml(hl){const l=cleanSurvival(pilot.survival);
+ let h='<div id="survivalBoard" style="font:600 11px ui-monospace,Consolas,monospace;letter-spacing:.06em;min-width:230px"><div style="color:var(--dim);letter-spacing:.14em;font-size:10px;margin-bottom:4px">TOP 5 SURVIVAL RUNS</div>';
+ if(!l.length)h+='<div style="color:var(--dim)">No runs yet</div>';
+ l.forEach((r,i)=>{const me=hl&&r===hl;h+='<div class="survivalRow"'+(me?' data-current="1"':'')+' style="display:flex;gap:8px;justify-content:space-between;'+(me?'color:#ffd27a':'')+'"><span>'+(i+1)+'. WAVE '+r.wave+'</span><span>'+r.score.toLocaleString()+' PTS</span><span style="color:var(--dim)">'+r.kills+' K · '+r.jet+'</span></div>'});
+ return h+'</div>'}
+function showSurvivalDebrief(){const el=document.getElementById('sortieDebrief');if(!el||!svResult)return;
+ const r=svResult,cell=(k,v)=>'<div class="debriefCell"><span>'+k+'</span>'+v+'</div>';
+ el.innerHTML='<div class="debriefGrade" id="debriefGrade" style="color:#ffd27a;font-size:34px">W'+r.wave+'</div><div class="debriefGrid" id="debriefGrid">'
+  +cell('SURVIVAL','RUN ENDED')+cell('WAVE REACHED',r.wave)+cell('WAVES CLEARED',r.cleared)+cell('KILLS',r.kills)
+  +cell('SCORE',r.score.toLocaleString())+cell('TIME',fmtTime(r.time))+cell('BEST WAVE',bestSurvivalWave())+cell('JET',r.jet)
+  +'<div class="debriefNote">'+(r.newBest?'NEW BEST SURVIVAL WAVE!  ·  ':'')+(r.medal?'ACE MEDAL: ENDLESS ACE  ·  ':'')+'DIFFICULTY '+curDiff().name+'  ·  '+pilotCallsign()+'</div></div>'
+  +survivalLeaderboardHtml(r.entry)
+  +'<button type="button" id="survivalAgainBtn" style="padding:10px 16px;letter-spacing:.1em">PLAY AGAIN</button>';
+ el.hidden=false;
+ const ab=el.querySelector('#survivalAgainBtn');if(ab)ab.onclick=ev=>{ev.stopPropagation();launchSurvival()};
+ mountDebriefMap()}
+function endSurvivalRun(){if(svEnded||svSlot<0)return;svEnded=true;
+ const reached=sv.wave,prevBest=bestSurvivalWave();
+ snapshotReplay();
+ const entry={wave:reached,kills:Math.max(0,sortie.kills|0),score:Math.max(0,Math.floor(score)||0),jet:curJet().name,callsign:pilotCallsign(),date:new Date().toISOString().slice(0,10)};
+ pilot.survival=cleanSurvival((pilot.survival||[]).concat([entry]));
+ const medalBefore=!!(pilot.medals&&pilot.medals.endless_ace);
+ if(reached>=10)awardMedal('endless_ace');
+ if(svReturn){pilot.grades=JSON.parse(JSON.stringify(svReturn.grades||{}));pilot.missions=svReturn.missions}
+ savePilot();
+ svResult={wave:reached,cleared:sv.cleared,kills:entry.kills,score:entry.score,jet:entry.jet,time:sortie.sortieTime,newBest:reached>prevBest,medal:!medalBefore&&!!(pilot.medals&&pilot.medals.endless_ace),entry:pilot.survival.find(x=>x.wave===entry.wave&&x.score===entry.score&&x.date===entry.date)||null};
+ state='menu';paused=false;cine=false;onRunway=null;photoMode=false;debrief=null;
+ dropSurvivalSlot();
+ menu.hidden=false;
+ const t=document.getElementById('title'),sub=document.getElementById('sub');
+ if(t)t.textContent='Survival run ended';if(sub)sub.textContent='Endless Survival · reached wave '+reached+' · '+entry.kills+' kills · score '+entry.score+' · campaign progress unchanged';
+ const nb=document.getElementById('nextMissionBtn');if(nb)nb.hidden=true;btn.textContent='TAKE OFF';
+ svPaintBadge();paintMissions();paintPilot();showSurvivalDebrief()}
+function launchSurvival(){svDropOthers();if(svSlot>=0)dropSurvivalSlot();
+ const db=document.getElementById('sortieDebrief');if(db){db.hidden=true;stopDebriefReplay()}
+ freeFlight=false;skirmishActive=false;installSurvivalSlot();
+ svReturn.grades=JSON.parse(JSON.stringify(pilot.grades||{}));svReturn.missions=pilot.missions;
+ briefBypass=true;svLaunching=true;try{btn.click()}finally{svLaunching=false}}
+{const b=document.createElement('button');b.type='button';b.id='survivalBtn';b.textContent='SURVIVAL';
+ const anchor=document.getElementById('flightSchoolBtn');
+ if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(b,anchor.nextSibling);else menu.appendChild(b);
+ b.onclick=ev=>{ev.stopPropagation();launchSurvival()}}
+{const _resetSV=reset;reset=function(){const r=_resetSV.apply(this,arguments);if(svActive())svSetup();else if(svSlot>=0&&mission!==svSlot)dropSurvivalSlot();svPaintBadge();return r}}
+{const _btnSV=btn.onclick;btn.onclick=function(ev){if(svSlot>=0){if(mission===svSlot&&svLaunching){ended='';briefBypass=true;freeFlight=false}else if(mission!==svSlot)dropSurvivalSlot()}return _btnSV.apply(this,arguments)}}
+{const _paintSV=paintMissions;paintMissions=function(){if(svSlot>=0&&mission!==svSlot&&state!=='play')dropSurvivalSlot();_paintSV.apply(this,arguments);if(svSlot>=0){const box=document.getElementById('missions');if(box&&box.children[svSlot])box.children[svSlot].remove()}}}
+{const _predSV=predictedMission;predictedMission=function(){if(svSlot>=0&&mission===svSlot)return svReturn?Math.min(svReturn.mission,MISSIONS.length-1):0;return _predSV.apply(this,arguments)}}
+{const _actSV=actFor;actFor=function(m){if(MISSIONS[m]&&MISSIONS[m].survival)return 'ENDLESS WAVE SURVIVAL';return _actSV.apply(this,arguments)}}
+{const _statsSV=campaignStats;campaignStats=function(){const s=_statsSV.apply(this,arguments);if(svSlot>=0){s.total--;if(pilot.grades&&pilot.grades[svSlot])s.cleared--;s.pct=Math.round(((s.cleared/Math.max(1,s.total))*.5+(s.sRanks/Math.max(1,s.total))*.2+(s.medals/Math.max(1,MEDALS.length))*.2+(s.jets/Math.max(1,AIRCRAFT.length))*.1)*100)}return s}}
+{const _finSV=finishSortie;finishSortie=function(won){const sm=svActive();const snap=sm&&svReturn?{grades:JSON.parse(JSON.stringify(svReturn.grades||{})),missions:svReturn.missions}:null;
+ const r=_finSV.apply(this,arguments);if(snap){pilot.grades=snap.grades;pilot.missions=snap.missions;savePilot()}return r}}
+{const _tickSV=tickPilot;tickPilot=function(dt){const sm=svActive();const before=pilot.missions;const r=_tickSV.apply(this,arguments);
+ if(sm){if(pilot.missions>before){pilot.missions=before;savePilot()}
+  try{updateSurvival(dt)}catch(e){console.error('survival',e)}
+  if(svLive&&!svEnded&&state==='menu_end')endSurvivalRun();
+  if(svLive&&!svEnded&&state==='menu')endSurvivalRun();}
+ svPaintBadge();
+ return r}}
+{const _applySV=applySaveCode;applySaveCode=function(){const r=_applySV.apply(this,arguments);if(r){pilot.survival=cleanSurvival(pilot.survival);savePilot()}return r}}
+{const _renderSV=renderHangar;renderHangar=function(){_renderSV.apply(this,arguments);const bw=bestSurvivalWave();if(!(bw>0))return;
+  const log=document.getElementById('careerLog');if(log&&!document.getElementById('bestSurvivalWave')){const s=document.createElement('span');s.id='bestSurvivalWave';s.textContent='   ·   Best Survival Wave: '+bw;log.appendChild(s)}
+  const card=document.getElementById('hangarCard');if(card&&!log){const ps=card.querySelectorAll('p');if(ps[1]){const s=document.createElement('span');s.id='bestSurvivalWave';s.textContent=' · Best Survival Wave: '+bw;ps[1].appendChild(s)}}}}
+
+// ---------- 3. DISH BUZZ! -> ASSAULT RECORDS ----------
+pilot.records=cleanRecords(pilot.records);savePilot();
+{const _sayDR=say;say=function(m,t){const r=_sayDR.apply(this,arguments);try{if(typeof m==='string'&&m.indexOf('DISH BUZZ!')===0)unlockRecord('stunt_dish')}catch(x){}return r}}
 
 </script>
 
