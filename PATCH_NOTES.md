@@ -3,6 +3,9 @@
 Play live: https://deli6767.github.io/sundown-strike/
 
 ## Aircraft, Loadouts & Progression
+- **23rd Playable Real-Life Jet — `Su-35S Flanker-E` (Lv 10):** Russian super-maneuverable thrust-vectoring Flanker with custom 3D silhouette, `+30%` turn & `0.38` TVC Cobra power, `+16%` speed, and `+4` missiles.
+- **10th Special Weapon — `HVAA` Hyper-Velocity Air-to-Air Missile (Lv 7):** Mach 5+ long-range sniper missile (`1,450 m/s`, `9.5 km` forward-cone reach, `145` dmg) built for sniping ICBMs, bombers, and Rival Aces at range.
+- **16 Total Paint Liveries (`LIVERY` — live in 3D Hangar Showcase):** Added **Flanker Blue** (Lv 9) and **Razgriz Black** (Lv 16).
 - **22nd Playable Real-Life Jet — `F-4E Phantom II` (Lv 3):** Legendary twin-engine supersonic interceptor with custom 3D upturned dihedral wingtips & drooped tailplanes, `+15%` speed, `+20%` gun punch, `+22%` heavy hull, and `+6` missiles.
 - **9th Special Weapon — `MPBM` Multi-Purpose Burst Missile (Lv 12):** Ace Combat-style super-missile that detonates in a `260 m` crimson plasma shockwave sphere dealing `320` AoE damage to air & surface clusters; `Missile Cam` (`C`) now tracks your newest active `MPBM` / `LASM` / `QAAM` straight to impact.
 - **20th Playable Real-Life Jet — `B-1B Lancer` ("Bone", Lv 12):** Supersonic variable-sweep strategic bomber with custom 3D swing-wing & cruciform-tail silhouette, `+16` heavy bombs (`1.75x` blast), `1.55x` hull, `1.18x` dash speed, and `+4` missiles.
