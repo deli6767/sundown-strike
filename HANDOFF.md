@@ -210,3 +210,22 @@ Sortie grade / debrief / career / rival hooks (minimal inline + canvas styling o
 - Added **6th playable jet `SR-72 Darkstar`** (`jetMeshes.darkstar`, Lv 16, `1.48x` speed, `0.42x` RCS).
 - Added **Tower Buzz Stunt** (`ATC_TOWERS` at `SUN-INTL`, `NOR-AFB`, `CVN-77` Island): high-speed flyby triggers `+250` / `+150 XP` and `"Negative, Ghost Rider, the pattern is full!!"` radio callout.
 - Added **Mission 23 (`23  Canyon Miracle`)**: `2:15` timed canyon run with live `420 m` SAM ceiling enforcement, Dam Ventilation Shaft target, and 4-bandit 5th-gen egress ambush.
+
+## For Claude
+### Hoppy — Tactical Briefings, Difficulty Modes & Pilot Callsign
+Gameplay hooks are done; markup uses minimal inline glass styles. Restyle freely, but don't rename these ids (JS looks them up).
+
+| Element | Where | Job |
+|---|---|---|
+| `#briefingModal` | created in JS near the end of the script (around line 2961), appended inside `#menu` | Full-screen dim + blur backdrop. Clicking the backdrop closes it. |
+| `#briefingCard` | inside `#briefingModal` | Glass card matching `#hangarCard`. |
+| `#briefAct`, `#briefTitle`, `#briefText`, `#briefLoadout` | inside `#briefingCard` | Act banner + mission count, mission title, OVERLORD briefing text, callsign/jet/SPW/difficulty/par readout. |
+| `#briefMap` | 260×180 canvas inside `#briefingCard` | 2D tactical map drawn by `drawBriefMap()` (around line 3006), animated threat pulse via `briefLoop()`. It is `position:static` so it doesn't inherit the full-screen canvas rule. |
+| `#briefLaunch`, `#briefHangar`, `#briefDiff`, `#briefBack` | briefing footer | Launch (also `Enter`), open Hangar and return to briefing, cycle difficulty, back (`Esc`). |
+| `#diffBtn` (class `diffBtn`) | menu button row after `#freeFlightBtn` | Cycles ROOKIE / PILOT / ACE / SUNDOWN; text color follows the difficulty. |
+| `#skipBriefBtn` | menu button row after `#diffBtn` | Toggles `sundown_pilot_v1.skipBrief`. |
+| `#callsignRow`, `#callsignInput`, `#pilotCardCall` | inserted under the `HANGAR` heading in `renderHangar()` (around line 3068) | Callsign input (uppercase, max 12) and `CALLSIGN · LV X RANK` pilot card label. |
+| `#debriefDiff` | appended to `.debriefNote` in the debrief | Difficulty badge on Mission Complete. |
+| HUD difficulty + callsign line | `drawPilotHud()` wrapper, top center at y 44 | Small colored `DIFFICULTY · CALLSIGN` text under the XP bar. |
+
+`sundown_pilot_v1` additions: `"diff": "pilot"`, `"skipBrief": false`, `"callsign": "MAVERICK"`. Difficulty tuning lives in `DIFFS` (damage, enemy cooldown, XP, turn, speed, rival flare multipliers). New medal `sundown_survivor` uses optional `xp:300` on its `MEDALS` entry. `GRADE_PAR` now covers all 24 missions.

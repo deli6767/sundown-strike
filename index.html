@@ -74,7 +74,7 @@ if(liveryBtn)liveryBtn.onclick=ev=>{
 let freeFlight=false,wasMach=false,machT=0,ffWaveN=0,gateIdx=0,gateT=0,gateRun=false,gateBest=+(localStorage.getItem('sundown_canyon_best')||0);
 const CANYON_GATES=[[8400,480,5200],[9400,410,5250],[10400,350,5180],[11200,310,5200],[11800,330,5200],[12600,380,5220],[13500,460,5150],[14500,560,5200]];
 const nextMissionBtn=document.getElementById('nextMissionBtn');
-if(nextMissionBtn)nextMissionBtn.onclick=ev=>{ev.stopPropagation();if(mission+1<MISSIONS.length){mission++;freeFlight=false;btn.click()}};
+if(nextMissionBtn)nextMissionBtn.onclick=ev=>{ev.stopPropagation();if(mission+1<MISSIONS.length){freeFlight=false;btn.click()}};
 function actFor(m){return m<4?'ACT I · SUNDOWN BAY':m<8?'ACT II · SEA FORTRESS':m<12?'ACT III · ALPINE FRONT':m<16?'ACT IV · SPECIAL OPS':'ACT V · FINAL SORTIE'}
 const freeFlightBtn=document.getElementById('freeFlightBtn');
 if(freeFlightBtn)freeFlightBtn.onclick=ev=>{ev.stopPropagation();freeFlight=true;mission=0;btn.click()};
@@ -1317,7 +1317,7 @@ let mission=0, score=0, combo=0, comboT=0, wave=1, ended='', best=0;
 try{best=+localStorage.getItem('sundownBest')||0}catch(e){}
 function paintMissions(){const box=document.getElementById('missions');if(!box)return;box.innerHTML='';
  MISSIONS.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.name;let bg=null;try{bg=pilot.grades?pilot.grades[i]:null}catch(e){}if(bg){const gb=document.createElement('span');gb.className='gradeBadge grade'+bg;gb.textContent='['+bg+']';gb.title='Best sortie grade';b.appendChild(gb)}b.style.opacity=i===mission?'1':'.55';b.style.padding='10px 14px';b.style.letterSpacing='.08em';
-  b.onclick=ev=>{ev.stopPropagation();mission=i;document.getElementById('sub').textContent=m.blurb;paintMissions()};box.appendChild(b)})}
+  b.onclick=ev=>{ev.stopPropagation();mission=i;ended='';document.getElementById('sub').textContent=m.blurb;paintMissions()};box.appendChild(b)})}
 paintMissions();
 function spawnWave(n,waveNo){return Array.from({length:n},(_,i)=>({pos:[(i-(n-1)/2)*620,1900+i*90,2400+waveNo*700+i*420],h:Math.PI+rnd(-.8,.8),p:0,roll:0,hp:100,cd:rnd(4,10),t:rnd(0,9),id:i+waveNo*10}))}
 // ---------- Hoppy: pilot leveling, XP, ranks & hangar upgrades (localStorage sundown_pilot_v1) ----------
@@ -1453,7 +1453,8 @@ const MEDALS=[
  {id:'sky_legend',name:'Sky Legend',desc:'Reach Pilot Level 10'},
  {id:'ghost_pilot',name:'Ghost Pilot',desc:'Clear Mission 13 (Ghost Corridor) with zero radar alarms'},
  {id:'sundown_ace',name:'Sundown Ace',desc:'Complete Mission 16 (Operation Sundown) and defeat the Twin-Ace squadron'},
- {id:'ace_hunter',name:'Ace Hunter',desc:'Shoot down a Named Rival Ace'}];
+ {id:'ace_hunter',name:'Ace Hunter',desc:'Shoot down a Named Rival Ace'},
+ {id:'sundown_survivor',name:'Sundown Survivor',desc:'Clear any mission on SUNDOWN difficulty',xp:300}];
 function acUnlocked(a){return !!pilot.cheatAll||pilot.level>=a.lv}
 function spwUnlocked(s){return !!pilot.cheatAll||pilot.level>=s.lv}
 function curJet(){const a=AIRCRAFT.find(x=>x.id===pilot.aircraft);return a&&acUnlocked(a)?a:AIRCRAFT[0]}
@@ -1471,7 +1472,7 @@ const RIVALS=[
  {call:'PHANTOM-X',taunt:'No radar will warn you about me.'},
  {call:'VALKYRIE',taunt:'Show me why they call you the Sundown ace.'}];
 const GRADE_RANK={S:4,A:3,B:2,C:1};
-const GRADE_PAR=[150,170,180,210,170,200,190,260,150,230,190,210,220,420,210,300,220,230];
+const GRADE_PAR=[150,170,180,210,170,200,190,260,150,230,190,210,220,420,210,300,220,230,240,340,300,280,520,130];
 let debrief=null,rivalSeq=0;
 function fmtTime(t){t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)}
 function gunAcc(hit,fired){return fired>0?Math.round(hit/fired*100):0}
@@ -1483,7 +1484,7 @@ function maybeSpawnRival(){if(sortie.rivalSpawned||combo<4||state!=='play'||!riv
  sortie.rivalSpawned=true;const R=RIVALS[(rivalSeq++)%RIVALS.length],b=basis(P.h,P.p,0);
  const pos=add(P.pos,add(mul(b.f,2600),mul(b.r,rnd(-500,500))));pos[1]=Math.max(pos[1]+rnd(-150,250),Math.max(400,terrainHeight(pos[0],pos[2])+350));
  const e={pos,h:Math.atan2(P.pos[0]-pos[0],P.pos[2]-pos[2]),p:0,roll:0,hp:260,maxHp:260,cd:rnd(3,5),t:rnd(0,9),id:700+rivalSeq,ace:true,rival:true,call:R.call,flareCd:2.5};
- enemies.push(e);radio(R.call+': '+R.taunt);say('NAMED RIVAL ACE '+R.call+' INBOUND!  +350 XP BOUNTY',3.5);
+ enemies.push(e);radio(R.call+' to '+pilotCallsign()+': '+R.taunt);say('NAMED RIVAL ACE '+R.call+' INBOUND!  +350 XP BOUNTY',3.5);
  killFeed.push({txt:'⚠  '+R.call+'  ▸  RIVAL ACE ON SCOPE',t:4.8,boss:true});if(killFeed.length>4)killFeed.shift()}
 function computeGrade(){const hull=P&&P.maxHp?clamp(P.hp/P.maxHp,0,1):0;
  const acc=sortie.shotsFired>0?sortie.shotsHit/sortie.shotsFired:null;
@@ -1526,7 +1527,7 @@ function drawRivalHud(g,w,h){if(state!=='play'&&state!=='won')return;
   g.restore()}}
 let spwAmmo=0,spwCd=0,ecmT=0,railBeams=[],faebs=[],multiLocks=[],spwFlash=0;
 function awardMedal(id){if(!pilot.medals||pilot.medals[id])return;const m=MEDALS.find(x=>x.id===id);if(!m)return;
- pilot.medals[id]=true;medalBanner={t:4.2,txt:'MEDAL UNLOCKED: '+m.name.toUpperCase()+'  +250 XP'};savePilot();grantXp(250,'MEDAL '+m.name.toUpperCase());
+ pilot.medals[id]=true;medalBanner={t:4.2,txt:'MEDAL UNLOCKED: '+m.name.toUpperCase()+'  +'+(m.xp||250)+' XP'};savePilot();grantXp(m.xp||250,'MEDAL '+m.name.toUpperCase());
  try{tone(880,1320,.2,.1,'triangle');tone(1320,1760,.3,.08,'triangle',.18)}catch(e){}}
 function noteKill(e){if(!e)return;sortie.kills++;
  if(e.lastHit==='gun'){sortie.gun++;if(sortie.gun>=5)awardMedal('gunslinger')}
@@ -1721,7 +1722,7 @@ function updateFinale(dt){const M=MISSIONS[mission];if(!M.finale)return;finaleT+
 }
 function updateAceFlares(e,dt){if(!e.ace)return;e.flareCd-=dt;
  const m=missiles.find(m=>!m.foe&&m.tgt===e&&len(sub(m.pos,e.pos))<1100);
- if(m&&e.flareCd<=0){e.flareCd=rnd(3.4,5.2);m.tgt=null;m.life=Math.min(m.life,1.6);
+ if(m&&e.flareCd<=0){e.flareCd=rnd(3.4,5.2)*(freeFlight||!e.rival?1:curDiff().flare);m.tgt=null;m.life=Math.min(m.life,1.6);
   for(let k=0;k<10;k++)part(add(e.pos,[rnd(-20,20),rnd(-10,10),rnd(-20,20)]),[rnd(-30,30),rnd(-20,10),rnd(-30,30)],1.2,.8,7,[22,14,4],true);
   radio(e.call+': Flares out! You will have to do better.');}}
 function drawFinaleHud(g,w,h){if(!MISSIONS[mission].finale||state!=='play'||cine)return;
@@ -2322,11 +2323,11 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
      part([P.pos[0]+rnd(-3,3),curRwy.y+.8,P.pos[2]-6],[rnd(-8,8),rnd(2,9),-25],.7,1.4,6,[.92,.94,.98],false,.45);
     }
     if(keys[binds.brake]||P.thr<.2)P.spd=Math.max(0,P.spd-(curRwy.carrier?190:110)*dt);
-    if(P.spd>105&&iy<-.18){onRunway=null;P.p=.16;P.pos[1]=curRwy.y+6;say(curRwy.carrier?'Catapult launch!':'Airborne!',1.6)}
+    if(P.spd>105&&iy<-.18){onRunway=null;P.p=.16;P.pos[1]=curRwy.y+6;say(curRwy.carrier?'Catapult launch!':'Airborne!',1.6);if(curRwy.carrier)radio('PRI-FLY: '+pilotCallsign()+', catapult shot complete. Good hunting!')}
     else P.p=Math.max(0,P.p*.5);
    }
   } else {
-   if(onRunway&&onRunway.carrier&&P.spd>95){P.p=.14;P.pos[1]+=3;say('Catapult launch!',1.6)}
+   if(onRunway&&onRunway.carrier&&P.spd>95){P.p=.14;P.pos[1]+=3;say('Catapult launch!',1.6);radio('PRI-FLY: '+pilotCallsign()+', catapult shot complete. Good hunting!')}
    onRunway=null
   }
   const gH=Math.max(0,terrainHeight(P.pos[0],P.pos[2]));
@@ -2367,8 +2368,8 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
  }
  for(const e of enemies){e.t+=dt;const prev=e.pos.slice();const to=sub(P.pos,e.pos),d=len(to);
   let want=Math.atan2(to[0],to[2])+Math.sin(e.t*.4+e.id*2)*1.3;if(d<700)want+=Math.PI*.7;if(d>3800)want=Math.atan2(to[0],to[2]);
-  let dh=Math.atan2(Math.sin(want-e.h),Math.cos(want-e.h));const tr=e.rival?.95:e.ace?.78:.42;dh=clamp(dh,-tr,tr);e.h+=dh*dt;e.roll=mix(e.roll,-dh*2.4,dt*3);
-  e.p=clamp((P.pos[1]+Math.sin(e.t*.6)*300-e.pos[1])*.0009,-.35,.35);if(e.pos[1]<1650)e.p=.3;e.pos=add(e.pos,mul(dirOf(e.h,e.p),(e.ace?(d>2500?350:320):e.boss?(d>2500?310:270):(d>2500?280:240))*dt));e.vel=mul(sub(e.pos,prev),1/Math.max(dt,1e-4));
+  let dh=Math.atan2(Math.sin(want-e.h),Math.cos(want-e.h));const tr=(e.rival?.95:e.ace?.78:.42)*(freeFlight?1:curDiff().turn);dh=clamp(dh,-tr,tr);e.h+=dh*dt;e.roll=mix(e.roll,-dh*2.4,dt*3);
+  e.p=clamp((P.pos[1]+Math.sin(e.t*.6)*300-e.pos[1])*.0009,-.35,.35);if(e.pos[1]<1650)e.p=.3;e.pos=add(e.pos,mul(dirOf(e.h,e.p),(e.ace?(d>2500?350:320):e.boss?(d>2500?310:270):(d>2500?280:240))*(freeFlight?1:curDiff().spd)*dt));e.vel=mul(sub(e.pos,prev),1/Math.max(dt,1e-4));
   if(Math.abs(e.roll)>.3||Math.abs(dh)>.22){const eb=basis(e.h,e.p,e.roll),sp=e.boss?25:7.3,vg=Math.min(1,Math.abs(e.roll)*1.3);
     for(const s of[-sp,sp]){const wt=add(e.pos,add(mul(eb.r,s),mul(eb.f,e.boss?-14:-4.2)));
      part(wt,mul(eb.f,-14),1.35,.28*vg+.12,1.7*vg+.5,[.96,.95,1.],false,.34*vg+.12);
@@ -2376,7 +2377,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    if(e.pos[1]>2400){const eb=basis(e.h,e.p,e.roll);for(const s of[-.8,.8])part(add(e.pos,add(mul(eb.r,s),mul(eb.f,-9))),[0,0,0],6,.6,6,[.7,.6,.58],false,.18)}
   if(e.hp<55&&Math.random()<dt*25)part(e.pos,[0,0,0],1.6,2,9,[.05,.04,.04],false,.6);
   updateAceFlares(e,dt);
-  e.cd-=dt*(ecmT>0?.3:1);if(state==='play'&&e.cd<0&&d<3200&&d>500&&dot(dirOf(e.h,e.p),norm(to))>.8&&!missiles.some(m=>m.foe&&m.tgt)){e.cd=rnd(8,14);missiles.push({pos:e.pos.slice(),dir:norm(to),spd:300,tgt:P,life:9,foe:true});sfxWarn();say('Missile inbound! Flares (F), roll (Q/E), or pull into the SUN!',2.6)}}
+  e.cd-=dt*(ecmT>0?.3:1);if(state==='play'&&e.cd<0&&d<3200&&d>500&&dot(dirOf(e.h,e.p),norm(to))>.8&&!missiles.some(m=>m.foe&&m.tgt)){e.cd=rnd(8,14)*(freeFlight?1:curDiff().cd);missiles.push({pos:e.pos.slice(),dir:norm(to),spd:300,tgt:P,life:9,foe:true});sfxWarn();say('Missile inbound! Flares (F), roll (Q/E), or pull into the SUN!',2.6)}}
  bombCd-=dt;
  if(MISSIONS[mission].stealth&&state==='play'){
   let pingRate=0;stealthMasked=false;
@@ -2407,7 +2408,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   }
  }
  for(const g of grounds){if(g.hp<=0||g.kind!=='sam'||state!=='play')continue;g.cd-=dt*(ecmT>0?.3:1);const d=len(sub(P.pos,g.pos));
-  if(g.cd<0&&d<4200&&d>350){g.cd=rnd(5,9);missiles.push({pos:add(g.pos,[0,8,0]),dir:norm(sub(P.pos,g.pos)),spd:260,tgt:P,life:10,foe:true});say('SAM launch from the harbor! Flares (F) or barrel roll.',2.2);boom(.4,1600,.5)}}
+  if(g.cd<0&&d<4200&&d>350){g.cd=rnd(5,9)*(freeFlight?1:curDiff().cd);missiles.push({pos:add(g.pos,[0,8,0]),dir:norm(sub(P.pos,g.pos)),spd:260,tgt:P,life:10,foe:true});say('SAM launch from the harbor! Flares (F) or barrel roll.',2.2);boom(.4,1600,.5)}}
  for(const bm of bombs){bm.vel[1]-=9.8*dt*3.2;bm.pos=add(bm.pos,mul(bm.vel,dt));
   if(Math.random()<dt*30)part(bm.pos,[0,0,0],.6,.6,2,[.6,.5,.45],false,.3);
   let boomHit=bm.pos[1]<=4;
@@ -2517,7 +2518,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   if(!droneDone&&droneLeft<=0&&!drones.length&&state==='play'){droneDone=true;state='won';endT=0;cine=true;addScore(3500);say('Drone swarm destroyed. '+droneKills+' down, '+droneLeaks+' leaked.',4)}
  }
  if(state==='play')for(const g of aa){if(g.hp<=0)continue;g.cd-=dt*(ecmT>0?.3:1);const d=len(sub(P.pos,g.pos));
-  if(g.cd<=0&&d<4600&&P.pos[1]<3000){g.cd=rnd(2.2,3.8);const n=2+(Math.random()<.5?1:0);
+  if(g.cd<=0&&d<4600&&P.pos[1]<3000){g.cd=rnd(2.2,3.8)*(freeFlight?1:curDiff().cd);const n=2+(Math.random()<.5?1:0);
    for(let k=0;k<n;k++){const tf=d/1250,lead=add(P.pos,mul(dirOf(P.h,P.p),P.spd*tf*.8));const bp=add(lead,[rnd(-170,170),rnd(-110,110),rnd(-170,170)]);
     flakShots.push({from:add(g.pos,[0,10,0]),pos:add(g.pos,[0,10,0]),bp,t:0,tf:Math.max(.6,len(sub(bp,g.pos))/1250)})}
    for(let i=0;i<4;i++)part(add(g.pos,[0,11,0]),[rnd(-8,8),rnd(10,30),rnd(-8,8)],rnd(.4,.9),2,7,[.35,.32,.3],false,.5);
@@ -2917,6 +2918,169 @@ function frame(now){const raw=(now-last)/1000;last=now;const dt=clamp(raw,0,.05)
  avg=mix(avg,Math.min(raw,.2),.05);adj+=raw;if(adj>1.5&&state!=='menu_end'){adj=0;if(avg>.024&&scale>.5)scale=Math.max(.5,scale-.12);else if(avg<.0172&&scale<Math.min(devicePixelRatio||1,1.5))scale+=.08}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+
+// ---------- Hoppy: Tactical Briefings, Difficulty Modes & Pilot Callsign ----------
+const DIFFS=[
+ {id:'rookie',name:'ROOKIE',dmg:.65,cd:1.3,xp:.85,turn:1,spd:1,flare:1,col:'#7dffb0',desc:'0.65x damage taken · slower enemy fire · 0.85x XP'},
+ {id:'pilot',name:'PILOT',dmg:1,cd:1,xp:1,turn:1,spd:1,flare:1,col:'#ffd27a',desc:'Standard balanced combat · 1.0x XP'},
+ {id:'ace',name:'ACE',dmg:1.35,cd:.8,xp:1.4,turn:1.18,spd:1.06,flare:.7,col:'#ff9a4d',desc:'1.35x damage taken · sharper enemies · ace flares more often · 1.4x XP'},
+ {id:'sundown',name:'SUNDOWN',dmg:1.85,cd:.66,xp:2,turn:1.32,spd:1.14,flare:.6,col:'#ff4c5e',desc:'1.85x damage taken · aggressive enemies · 2.0x XP · Sundown Survivor medal'}];
+function cleanCallsign(s){s=String(s==null?'':s).toUpperCase().replace(/[^A-Z0-9\- ]/g,'').replace(/\s+/g,' ').slice(0,12);return s.trim()?s:'MAVERICK'}
+if(!DIFFS.some(d=>d.id===pilot.diff))pilot.diff='pilot';
+pilot.skipBrief=!!pilot.skipBrief;
+pilot.callsign=cleanCallsign(pilot.callsign);
+function curDiff(){return DIFFS.find(d=>d.id===pilot.diff)||DIFFS[1]}
+function pilotCallsign(){return cleanCallsign(pilot.callsign).trim()}
+function diffXpMul(){return freeFlight?1:curDiff().xp}
+const _grantXpDiff=grantXp;
+grantXp=function(n,label){return _grantXpDiff(n>0?Math.max(1,Math.round(n*diffXpMul())):n,label)};
+const _hurtPDiff=hurtP;
+hurtP=function(d){if(d<900&&!freeFlight)d*=curDiff().dmg;return _hurtPDiff(d)};
+const _radioCs=radio;
+radio=function(m){const cs=pilotCallsign();if(typeof m==='string')m=m.replace(/\bLead\b/g,cs).replace(/\bV[Ii][Pp][Ee][Rr]-1\b/g,cs);return _radioCs(m)};
+const _awardMedalDiff=awardMedal;
+awardMedal=function(id){const had=pilot.medals&&pilot.medals[id];const r=_awardMedalDiff(id);const m=MEDALS.find(x=>x.id===id);
+ if(!had&&m&&m.xp&&pilot.medals[id]){medalBanner={t:4.2,txt:'MEDAL UNLOCKED: '+m.name.toUpperCase()+'  +'+m.xp+' XP'};grantXp(m.xp-250,'MEDAL BONUS '+m.name.toUpperCase())}return r};
+const _checkMedalsDiff=checkMedals;
+checkMedals=function(){_checkMedalsDiff();if(state==='won'&&!freeFlight&&pilot.diff==='sundown')awardMedal('sundown_survivor')};
+const _showDebriefDiff=showDebrief;
+showDebrief=function(){_showDebriefDiff();const el=document.getElementById('sortieDebrief');if(debrief&&el&&!el.hidden){const n=el.querySelector('.debriefNote');if(n)n.innerHTML+='  ·  <span id="debriefDiff" style="color:'+curDiff().col+'">DIFFICULTY '+curDiff().name+'</span>  ·  '+pilotCallsign()}};
+function paintDiffBtns(){document.querySelectorAll('.diffBtn').forEach(b=>{b.textContent='DIFFICULTY: '+curDiff().name;b.style.color=curDiff().col;b.title=curDiff().desc});
+ const sb=document.getElementById('skipBriefBtn');if(sb){sb.textContent='SKIP BRIEFINGS: '+(pilot.skipBrief?'ON':'OFF');sb.setAttribute('aria-pressed',pilot.skipBrief?'true':'false')}}
+function cycleDiff(){const i=DIFFS.findIndex(d=>d.id===pilot.diff);pilot.diff=DIFFS[(i+1)%DIFFS.length].id;savePilot();paintDiffBtns();paintPilot();if(briefingOpen)paintBriefing()}
+const _paintPilotCs=paintPilot;
+paintPilot=function(){_paintPilotCs();const el=document.getElementById('pilotLine');if(el)el.textContent=pilotCallsign()+'  ·  '+el.textContent.replace(/^PILOT  /,'')+'   DIFFICULTY '+curDiff().name};
+// menu controls
+(function(){const row=document.getElementById('freeFlightBtn')&&document.getElementById('freeFlightBtn').parentNode;if(!row)return;
+ const mk=(id,cls)=>{const b=document.createElement('button');b.type='button';b.id=id;if(cls)b.className=cls;b.onclick=ev=>{ev.stopPropagation()};row.appendChild(b);return b};
+ const d=mk('diffBtn','diffBtn');d.onclick=ev=>{ev.stopPropagation();cycleDiff()};
+ const s=mk('skipBriefBtn');s.onclick=ev=>{ev.stopPropagation();pilot.skipBrief=!pilot.skipBrief;savePilot();paintDiffBtns()};
+})();
+// briefing modal
+let briefingOpen=false,briefMission=0,briefReturn=false;
+(function(){const m=document.createElement('div');m.id='briefingModal';m.hidden=true;
+ m.style.cssText='position:fixed;inset:0;background:rgba(7,6,13,.72);display:flex;align-items:center;justify-content:center;z-index:6;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)';
+ m.innerHTML='<div id="briefingCard" style="background:linear-gradient(160deg,rgba(42,24,40,.95),rgba(13,11,20,.96));border:1px solid rgba(255,190,120,.35);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.55),0 0 40px rgba(255,122,61,.18);padding:20px 24px;max-width:760px;width:94%;max-height:92vh;overflow:auto;box-sizing:border-box">'
+ +'<div id="briefAct" style="letter-spacing:.22em;font-size:12px;color:var(--hot)"></div>'
+ +'<h2 id="briefTitle" style="margin:4px 0 8px;letter-spacing:.14em;font-weight:300;font-size:26px"></h2>'
+ +'<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">'
+ +'<canvas id="briefMap" width="260" height="180" style="position:static;width:260px;height:180px;flex:0 0 auto;border:1px solid rgba(255,190,120,.3);border-radius:8px;background:#08101a"></canvas>'
+ +'<div style="flex:1 1 300px;min-width:240px"><div style="font-size:11px;letter-spacing:.2em;color:#7affd4;margin-bottom:4px">AWACS OVERLORD · MISSION BRIEFING</div>'
+ +'<p id="briefText" style="color:var(--ink);max-width:none"></p>'
+ +'<div id="briefLoadout" style="margin-top:10px;font:600 12px ui-monospace,Consolas,monospace;letter-spacing:.06em;color:var(--dim);line-height:1.8"></div></div></div>'
+ +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center">'
+ +'<button type="button" id="briefLaunch" style="background:linear-gradient(135deg,#ffc27a,#ff7a3d);color:#1a0b04;border-color:transparent;padding:12px 34px">LAUNCH SORTIE</button>'
+ +'<button type="button" id="briefHangar" style="padding:12px 20px">HANGAR</button>'
+ +'<button type="button" id="briefDiff" class="diffBtn" style="padding:12px 20px">DIFFICULTY: PILOT</button>'
+ +'<button type="button" id="briefBack" style="padding:12px 20px">BACK</button>'
+ +'<span style="color:var(--dim);font-size:11px;letter-spacing:.1em">ENTER to launch · ESC to go back</span></div></div>';
+ menu.appendChild(m);
+ m.addEventListener('click',ev=>{if(ev.target===m)closeBriefing()});
+})();
+const BRIEFINGS=[
+ {t:['Four bandits are prowling Sundown Bay, and the sea fortress is feeding them targeting data. Splash every bandit, then finish the fortress with the big one.','OVERLORD'],th:[[0,4200]],rt:[[0,0],[0,4200],[900,9500]]},
+ {t:['Two waves of hostile fighters are diving on the city from the north. Break both waves before they reach the skyline.'],th:[[0,5200],[600,7000]],rt:[[0,0],[300,6000]]},
+ {t:['Six enemy aces are flying a tight combat patrol with the fortress behind them, and your missile load is light. Down all six, then erase the fortress.'],th:[[0,4500]],rt:[[0,0],[0,4500],[900,9500]]},
+ {t:['Warships and SAM sites have turned the harbor into a kill zone, screened by escort fighters. Clear the escorts, then sink the ships and silence the SAMs.'],th:[[-1200,3600],[900,4200]],rt:[[0,0],[-600,3800]]},
+ {t:['A heavy boss aircraft and its escorts are holding over the east ridge. Punch through the escorts and bring the boss down.'],th:[[12800,1800]],rt:[[0,0],[12800,1800]]},
+ {t:['The north airbase is launching a wall of cruise missiles straight at the city. Shoot down more than 75 of them before they arrive.'],th:[[1800,16800]],rt:[[1800,16800],[0,3000]]},
+ {t:['VIPER flight is on your wing for a full squadron engagement. Fight as a team and clear every bandit in the sector.'],th:[[0,4800]],rt:[[0,0],[0,4800]]},
+ {t:['Our city batteries are sending 80 cruise missiles at the sea fortress while enemy interceptors hunt them. Keep at least 45 missiles alive to level the fortress.'],th:[[900,9500]],rt:[[-2100,3200],[900,9500]]},
+ {t:['You have command of the north airbase launchers from the ground. Launch cruise missiles and drones until the sea fortress is leveled.'],th:[[900,9500]],rt:[[1800,16800],[900,9500]]},
+ {t:['Drone waves are launching from the east ridge and the south port toward the city. Destroy them before 12 reach the city; bombs on the launch pads help.'],th:[[12800,3000],[-3600,-9200]],rt:[[12800,3000],[-2100,3200]]},
+ {t:['Thread the East Alpine canyon past the hydroelectric dam, low and fast. Six mountain interceptors are waiting in the canyon.'],th:[[11000,5200]],rt:[[6200,4800],[12800,5200],[14500,5200]]},
+ {t:['You will catapult straight off USS Sundown with the strike group around you. Defend the carrier against two waves of naval attackers.'],th:[[4800,-5200],[3000,-6000]],rt:[[4800,-2400],[4200,-5500]]},
+ {t:['This is a stealth strike on three early-warning radar domes. Stay below 280 m or behind the ridges, keep the afterburner off, and stay off their scopes.'],th:[[-6200,5200],[-4000,6400]],rt:[[-6200,2600],[-5000,6000]]},
+ {t:['Endless survival: waves keep escalating, and an Ace Boss joins every third wave. Rearm at the airfields or the KC-10 Skyhook between waves.'],th:[[0,4500]],rt:[[0,0],[0,4500]]},
+ {t:['Night raid on South Port: five fuel depots and the channel bridge pylons are the targets. Hit them under cover of darkness and dodge the defending fighters.'],th:[[-3600,-9200],[-3600,-6800]],rt:[[0,0],[-3600,-8500]]},
+ {t:['Operation Sundown has three phases: the coastal batteries and destroyers, then cruise missiles over the bay, then the Twin-Ace squadron SOL-1 and SOL-2. Bring everyone home.'],th:[[8400,5200],[4800,-2400],[3000,5000]],rt:[[4800,-2400],[8400,5200],[0,3000]]},
+ {t:['Four heavy strategic bombers and four escorts are inbound at high altitude toward Sundown International. Intercept every bomber before it crosses the bay.'],th:[[0,12000],[-1500,13000]],rt:[[0,12000],[2600,2400]]},
+ {t:['Enemy destroyers and SAM platforms have seized the Offshore Oil Rig and are pushing toward Sundown Bay Bridge. Neutralize the rig defenses and clear the escorts.'],th:[[-4600,8200],[200,2800]],rt:[[0,0],[-4600,8200]]},
+ {t:['Fly below 150 m over the waves to stay under the long-range naval SAMs. Sink six hostile destroyers and their four fleet interceptors.'],th:[[-2000,-3000],[1500,-4500]],rt:[[0,0],[-1000,-3800]]},
+ {t:['Air Force One is flying from South Port to North AFB, and three ambush waves are waiting on the route. Keep the VIP hull intact until touchdown.'],th:[[-1000,2000],[500,8000]],rt:[[-3600,-9200],[1800,16800]]},
+ {t:['The 140 m Sky Leviathan flying-wing drone carrier is orbiting the bay with a shield over its core. Destroy its four wing engines, then shatter the core.'],th:[[0,4000]],rt:[[0,0],[0,4000]]},
+ {t:['Clear the outer mountain SAMs and escorts, then dive into the Mountain Tunnel and destroy the underground Reactor Core. When it blows, outrun the 12-second collapse through the North Portal.'],th:[[-200,13600],[-200,14800]],rt:[[0,0],[-200,14250],[-200,15350]]},
+ {t:['Five Ace squadrons are waiting in the Ace Gauntlet, one escalating duel after another. Your hull and weapons top off between rounds, so survive all five.'],th:[[0,4500]],rt:[[0,0],[0,4500]]},
+ {t:['A timed 2:15 low-altitude canyon strike: stay below the 420 m canyon SAM ceiling and destroy the Dam Ventilation Shaft. Then survive the 5th-gen ambush on the way out.'],th:[[12800,1400],[11000,5200]],rt:[[6200,4800],[12800,1400],[9000,5200]]}];
+const BRIEF_X=15000,BRIEF_Z0=-16000,BRIEF_Z1=24000;
+function drawBriefMap(mi){const c=document.getElementById('briefMap');if(!c)return;const g=c.getContext('2d'),w=c.width,h=c.height;
+ const toM=(x,z)=>[(x+BRIEF_X)/(2*BRIEF_X)*w,(BRIEF_Z1-z)/(BRIEF_Z1-BRIEF_Z0)*h];
+ g.clearRect(0,0,w,h);g.fillStyle='#0a2236';g.fillRect(0,0,w,h);
+ const step=5;for(let py=0;py<h;py+=step)for(let px=0;px<w;px+=step){const wx=px/w*2*BRIEF_X-BRIEF_X,wz=BRIEF_Z1-py/h*(BRIEF_Z1-BRIEF_Z0);const e=terrainHeight(wx,wz);
+  if(e>1){g.fillStyle=e>650?'#d8d2c8':e>260?'#6d6252':e>60?'#4f5a3a':'#3d5236';g.fillRect(px,py,step,step)}}
+ g.strokeStyle='rgba(110,210,255,.10)';g.lineWidth=1;for(let i=1;i<5;i++){g.beginPath();g.moveTo(w*i/5,0);g.lineTo(w*i/5,h);g.stroke();g.beginPath();g.moveTo(0,h*i/5);g.lineTo(w,h*i/5);g.stroke()}
+ const lab=(x,z,col,txt,r=3)=>{const [px,py]=toM(x,z);g.fillStyle=col;g.beginPath();g.arc(px,py,r,0,7);g.fill();if(txt){g.font='600 8px ui-monospace,Consolas,monospace';g.textAlign='left';g.fillStyle=col;g.fillText(txt,px+r+2,py+3)}};
+ g.strokeStyle='#ff6a5a';g.lineWidth=2;for(const b of BRIDGES){const [ax,ay]=toM(b.x,b.z-b.halfSpan),[bx,by]=toM(b.x,b.z+b.halfSpan);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}
+ lab(BRIDGES[0].x,BRIDGES[0].z,'#ff9a8a','BRIDGE',1.5);
+ g.strokeStyle='#ffd27a';g.lineWidth=3;{const [ax,ay]=toM(TUNNEL.x,TUNNEL.z0),[bx,by]=toM(TUNNEL.x,TUNNEL.z1);g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}
+ lab(TUNNEL.x,TUNNEL.z1,'#ffd27a','TUNNEL',1.5);
+ lab(OIL_RIG[0],OIL_RIG[2],'#ff9838','OIL RIG',3);
+ lab(FORT[0],FORT[2],'#c9b6a8','FORTRESS',3);
+ lab(12800,1400,'#c9b6a8','DAM',2.5);
+ for(const ap of AIRPORTS){const [px,py]=toM(ap.x,ap.z);g.fillStyle=ap.carrier?'#6ad4ff':'#9fd7ff';if(ap.carrier){g.fillRect(px-4,py-2,8,4)}else{g.fillRect(px-3,py-3,6,6)}g.font='600 8px ui-monospace,Consolas,monospace';g.textAlign='left';g.fillStyle='#cfeeff';g.fillText(ap.id,px+5,py+3)}
+ const B=BRIEFINGS[mi]||{th:[],rt:[]};
+ if(B.rt&&B.rt.length>1){g.save();g.strokeStyle='#7dffb0';g.lineWidth=1.6;g.setLineDash([5,4]);g.beginPath();B.rt.forEach(([x,z],i)=>{const [px,py]=toM(x,z);i?g.lineTo(px,py):g.moveTo(px,py)});g.stroke();g.setLineDash([]);
+  const a=toM(...B.rt[B.rt.length-2]),b=toM(...B.rt[B.rt.length-1]),ang=Math.atan2(b[1]-a[1],b[0]-a[0]);g.translate(b[0],b[1]);g.rotate(ang);g.fillStyle='#7dffb0';g.beginPath();g.moveTo(0,0);g.lineTo(-8,-4);g.lineTo(-8,4);g.closePath();g.fill();g.restore()}
+ const pulse=.55+.45*Math.sin(performance.now()/260);
+ for(const [x,z] of B.th||[]){const [px,py]=toM(x,z);g.strokeStyle='rgba(255,60,80,'+pulse.toFixed(2)+')';g.lineWidth=2;g.beginPath();g.arc(px,py,5+pulse*5,0,7);g.stroke();
+  g.fillStyle='#ff3c50';g.save();g.translate(px,py);g.rotate(Math.PI/4);g.fillRect(-3.5,-3.5,7,7);g.restore()}
+ g.font='700 9px ui-monospace,Consolas,monospace';g.textAlign='left';g.fillStyle='rgba(255,233,207,.75)';g.fillText('N ▲',6,12);
+ g.fillStyle='#ff3c50';g.fillText('◆ THREAT',w-58,h-6);g.fillStyle='#7dffb0';g.fillText('ROUTE',w-104,h-6);
+}
+function briefLoop(){if(!briefingOpen)return;drawBriefMap(briefMission);requestAnimationFrame(briefLoop)}
+function predictedMission(){let m=mission;if(ended==='won')m=m<MISSIONS.length-1?m+1:0;return m}
+function paintBriefing(){const mi=briefMission,M=MISSIONS[mi];if(!M)return;const B=BRIEFINGS[mi];
+ document.getElementById('briefAct').textContent=actFor(mi)+'   ·   MISSION '+(mi+1)+' OF '+MISSIONS.length;
+ document.getElementById('briefTitle').textContent=M.name.replace(/^\d+\s+/,'');
+ document.getElementById('briefText').textContent=B?B.t[0]:M.blurb;
+ const par=GRADE_PAR[mi]||200;
+ document.getElementById('briefLoadout').innerHTML='PILOT <b style="color:var(--ink)">'+pilotCallsign()+'</b><br>JET <b style="color:var(--ink)">'+curJet().name.toUpperCase()+'</b><br>SPW <b style="color:var(--ink)">'+curSpw().name.toUpperCase()+'</b><br>DIFFICULTY <b style="color:'+curDiff().col+'">'+curDiff().name+'</b> <span style="font-weight:400">('+curDiff().desc+')</span><br>PAR TIME <b style="color:var(--ink)">'+fmtTime(par)+'</b>'+(pilot.grades&&pilot.grades[mi]?'   ·   BEST GRADE ['+pilot.grades[mi]+']':'');
+ paintDiffBtns();drawBriefMap(mi)}
+function openBriefing(mi){briefMission=clamp(mi|0,0,MISSIONS.length-1);briefingOpen=true;document.getElementById('briefingModal').hidden=false;paintBriefing();requestAnimationFrame(briefLoop)}
+function closeBriefing(){briefingOpen=false;const m=document.getElementById('briefingModal');if(m)m.hidden=true}
+function launchFromBriefing(){if(!briefingOpen)return;closeBriefing();briefBypass=true;btn.click()}
+let briefBypass=false;
+{const launchSortie=btn.onclick;
+ btn.onclick=function(ev){const ff=freeFlight&&!(ev&&ev.isTrusted);
+  if(!briefBypass&&!ff&&!pilot.skipBrief){if(ev&&ev.isTrusted)freeFlight=false;openBriefing(predictedMission());return}
+  briefBypass=false;closeBriefing();return launchSortie.call(this,ev)};
+}
+document.getElementById('briefLaunch').onclick=ev=>{ev.stopPropagation();launchFromBriefing()};
+document.getElementById('briefBack').onclick=ev=>{ev.stopPropagation();closeBriefing()};
+document.getElementById('briefDiff').onclick=ev=>{ev.stopPropagation();cycleDiff()};
+document.getElementById('briefHangar').onclick=ev=>{ev.stopPropagation();briefReturn=true;document.getElementById('briefingModal').hidden=true;openHangar()};
+function hangarClosed(){if(briefReturn){briefReturn=false;if(briefingOpen){document.getElementById('briefingModal').hidden=false;paintBriefing()}}}
+{const hb=document.getElementById('hangar');
+ new MutationObserver(()=>{if(hb.hidden)hangarClosed()}).observe(hb,{attributes:true,attributeFilter:['hidden']});
+}
+addEventListener('keydown',e=>{if(!briefingOpen)return;const hb=document.getElementById('hangar');if(hb&&!hb.hidden)return;
+ if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();e.stopPropagation();launchFromBriefing()}
+ else if(e.code==='Escape'){e.preventDefault();e.stopPropagation();closeBriefing()}},true);
+// mission list opens the briefing unless skipped
+const _paintMissionsBrief=paintMissions;
+paintMissions=function(){_paintMissionsBrief();const box=document.getElementById('missions');if(!box)return;
+ Array.from(box.children).forEach((b,i)=>{const prev=b.onclick;b.onclick=ev=>{prev&&prev(ev);freeFlight=false;if(!pilot.skipBrief)openBriefing(i)}})};
+paintMissions();
+// hangar callsign input
+const _renderHangarCs=renderHangar;
+renderHangar=function(){_renderHangarCs();const card=document.getElementById('hangarCard');if(!card)return;const h2=card.querySelector('h2');
+ const row=document.createElement('div');row.id='callsignRow';row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 4px;letter-spacing:.14em;font-size:12px';
+ row.innerHTML='<label for="callsignInput" style="color:var(--dim)">CALLSIGN:</label><input id="callsignInput" maxlength="12" autocomplete="off" spellcheck="false" value="'+pilotCallsign()+'" style="font:600 13px ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;width:140px;padding:5px 8px;border-radius:6px;border:1px solid rgba(255,190,120,.4);background:rgba(7,6,13,.6);color:var(--ink)">'
+ +'<span id="pilotCardCall" style="margin-left:auto;color:var(--hot)">'+pilotCallsign()+' · LV '+pilot.level+' '+rankFor(pilot.level).toUpperCase()+'</span>';
+ if(h2&&h2.nextSibling)card.insertBefore(row,h2.nextSibling);else card.appendChild(row);
+ const inp=row.querySelector('#callsignInput');
+ const commit=()=>{const v=inp.value.toUpperCase().replace(/[^A-Z0-9\- ]/g,'').slice(0,12);if(v!==inp.value)inp.value=v;pilot.callsign=v.trim()?v:'MAVERICK';savePilot();paintPilot();row.querySelector('#pilotCardCall').textContent=pilotCallsign()+' · LV '+pilot.level+' '+rankFor(pilot.level).toUpperCase()};
+ inp.addEventListener('input',commit);
+ inp.addEventListener('blur',()=>{inp.value=pilotCallsign();});
+ inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.code==='Enter')inp.blur()});
+ inp.addEventListener('keyup',ev=>ev.stopPropagation());
+};
+// HUD difficulty badge
+const _drawPilotHudDiff=drawPilotHud;
+drawPilotHud=function(g,w,h){_drawPilotHudDiff(g,w,h);if(freeFlight||(state!=='play'&&state!=='won'&&state!=='dead'))return;
+ g.save();g.shadowBlur=0;g.textAlign='center';g.font='700 11px ui-monospace,Consolas,monospace';g.fillStyle=curDiff().col;g.fillText(curDiff().name+'  ·  '+pilotCallsign(),w/2,44);g.restore()};
+paintDiffBtns();paintPilot();
+
 </script>
 
 </body></html>

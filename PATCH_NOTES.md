@@ -51,3 +51,20 @@ Play live: https://deli6767.github.io/sundown-strike/
 - **6th Playable Jet — `SR-72 Darkstar` (Lv 16 or Chaos Unlock All):** Custom 3D hypersonic razor-delta stealth scramjet (`1.48x` speed past Mach 2.3–3.0+, ultra-low `0.42x` stealth RCS, rapid lock-on).
 - **"Negative, Ghost Rider" Tower Buzz Stunt:** Screaming past `SUN-INTL` Tower, `NOR-AFB` Tower, or the `CVN-77` Carrier Island above `860 km/h` triggers a camera shockwave, `+250` score / `+150 XP`, and `"TOWER: Negative, Ghost Rider, the pattern is full!! Whoa — my coffee!!"`.
 - **Mission 23 — `23  Canyon Miracle`:** Strict `2:15` timed low-altitude canyon strike! Stay under the `420 m` canyon SAM ceiling, strike the hardened Dam Ventilation Shaft, and survive the 4-bandit 5th-gen egress ambush (`+5,000` score / `+800 XP`).
+
+## Campaign Feel: Tactical Briefings, Difficulty Modes & Pilot Callsign
+- **Pre-Mission Tactical Briefing (`#briefingModal`):** Click any campaign mission to open a glass briefing before launch.
+  - Shows the Campaign Act banner, mission number & title, and a 2-sentence **AWACS OVERLORD** briefing written for every mission (1–24).
+  - A live **2D Tactical Map** (`#briefMap`) draws Sundown Bay's coastline and mountains, all 4 airfields + `CVN-77`, both bridges, the Mountain Tunnel, the Oil Rig, the Fortress and the Dam, plus pulsing red threat markers and a green flight-route arrow for the selected mission.
+  - Readout of your **Callsign, Jet, Special Weapon, Difficulty, Par Time** and best grade. **`HANGAR`** lets you swap jets, SPW and upgrades and drops you right back into the briefing. **`LAUNCH SORTIE`** (or **`Enter`**) starts the mission; **`BACK`** / **`Esc`** returns to the menu.
+  - **`SKIP BRIEFINGS: ON/OFF`** switch on the menu (saved). **Free Flight** always launches straight in.
+  - Picking a mission on the Mission Complete screen now launches that mission (before, the win auto-advance could bump you one mission further).
+- **4 Difficulty Modes (`DIFFICULTY` button on the menu and in the briefing, saved):**
+  - **ROOKIE** — 0.65x damage taken, enemies fire slower (1.3x cooldown), 0.85x XP.
+  - **PILOT** — standard balanced combat, 1.0x XP (default).
+  - **ACE** — 1.35x damage taken, sharper-turning and faster-firing enemies, rival aces flare more often, **1.4x XP**.
+  - **SUNDOWN** — 1.85x damage taken (missiles really hurt!), faster and more aggressive enemies, **2.0x XP**, and unlocks the new 16th medal **Sundown Survivor** (clear any mission on SUNDOWN, +300 XP).
+  - Your difficulty shows on the HUD under the level bar and on the Mission Complete debrief.
+- **Custom Pilot Callsign:** Set it in the Hangar header (`CALLSIGN: [MAVERICK]`, uppercase, up to 12 characters). It appears on the Pilot Card (`CALLSIGN · LV X RANK`), the HUD and the briefing, and the radio uses it: Tower's takeoff clearance, PRI-FLY's catapult call, rival ace arrivals, VIPER-2's tunnel-run call and mission-clear chatter.
+- **Par Times for the whole campaign:** Missions 19–24 (Sea Skimmer, Air Force One, Sky Leviathan, Tunnel Strike, Ace Gauntlet, Canyon Miracle) now have tuned par times, so S/A/B/C sortie grades are fair across all 24 missions.
+- **Fix — `NEXT MISSION →` skipped a mission:** After a win, the button advanced the mission and the launch advanced it again, so Mission 1 went to Mission 3. It now goes to the very next mission, and its briefing matches what launches.
