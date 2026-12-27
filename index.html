@@ -821,6 +821,33 @@ jetMeshes.gripen=build(({loft,slab})=>{
   slab([[s*4.9,-.04,-3.0],[s*5.2,-.04,-3.0],[s*5.2,-.04,-5.6],[s*4.9,-.04,-5.6]],[0,.1,0],3); // IRIS-T wingtip rails
  }
 });
+jetMeshes.sr71=build(({loft,slab})=>{
+ // SR-71A Blackbird: razor-long blended chine fuselage, wide mid-wing J58 shock-cone nacelles, inward-canted twin tails & delta wings
+ loft([[13.4,0,0,0],[10.4,.32,.24,.02],[6.2,.68,.46,.04],[1.0,.92,.54,.04],[-5.4,.96,.52,.02],[-9.8,.62,.36,0]],0,0,22);
+ loft([[7.8,0,0,.38],[6.2,.34,.36,.52],[3.6,.36,.38,.52],[2.0,.18,.22,.42]],0,1); // narrow tandem Blackbird canopy
+ for(const s of[-1,1]){
+  slab([[s*.65,0,10.2],[s*1.45,0,6.2],[s*3.4,0,1.2],[s*3.4,0,-7.8],[s*.8,0,-8.6]],[0,.08,0],0); // blended fuselage chines
+  slab([[s*3.8,0,1.2],[s*7.6,-.06,-5.8],[s*7.2,-.06,-8.0],[s*3.8,0,-8.0]],[0,.08,0],0); // sleek outer delta wings
+  loft([[2.8,0,0,0],[1.4,.52,.52,0],[-7.8,.64,.64,0],[-9.0,.56,.56,0]],s*3.8,3,16); // huge mid-wing J58 engine nacelles + shock cone
+  loft([[-8.8,.48,.48,0],[-8.1,.08,.08,0]],s*3.8,2,12); // glowing J58 turboramjet exhaust
+  slab([[s*3.72,.46,-4.2],[s*3.90,.46,-4.2],[s*3.22,3.15,-8.2],[s*3.04,3.15,-8.2]],[.06*s,0,0],0); // iconic inward-canted twin tails
+ }
+});
+const icebergMesh=build(({quad})=>{
+ // Towering 240m jagged glacial sea-iceberg spire (true Y-axis vertical crystal prism)
+ const rings=[[0,135,0,0],[55,108,14,-10],[130,72,-12,16],[195,38,8,-8],[242,6,0,0]];
+ const N=8;
+ for(let r=0;r<rings.length-1;r++){
+  const [y0,r0,ox0,oz0]=rings[r],[y1,r1,ox1,oz1]=rings[r+1];
+  for(let i=0;i<N;i++){
+   const a0=i/N*6.28318+r*.22,a1=(i+1)/N*6.28318+r*.22;
+   const b0=i/N*6.28318+(r+1)*.22,b1=(i+1)/N*6.28318+(r+1)*.22;
+   const j0=1+((i*3+r)%3)*.12,j1=1+(((i+1)*3+r)%3)*.12;
+   const k0=1+((i*3+r+1)%3)*.12,k1=1+(((i+1)*3+r+1)%3)*.12;
+   quad([ox0+Math.cos(a0)*r0*j0,y0,oz0+Math.sin(a0)*r0*j0],[ox0+Math.cos(a1)*r0*j1,y0,oz0+Math.sin(a1)*r0*j1],[ox1+Math.cos(b1)*r1*k1,y1,oz1+Math.sin(b1)*r1*k1],[ox1+Math.cos(b0)*r1*k0,y1,oz1+Math.sin(b0)*r1*k0],0);
+  }
+ }
+});
 const waterspoutMesh=build(({quad})=>{
  // Towering 820m twisting oceanic waterspout / supercell tornado funnel (true Y-axis vertical vortex rings)
  const rings=[[0,115,0,0],[32,62,6,0],[110,30,14,10],[220,24,22,18],[350,32,16,-14],[490,48,-12,-22],[630,86,-20,-8],[740,165,-10,12],[820,275,0,0]];
@@ -1472,6 +1499,8 @@ const LIGHTHOUSE=[4200,104,6200];
 const CAPE_PAD=[7600,24,-6800];
 let bridgeCd=0,flarePt=0,archCd=0,windCd=0,vortexCd=0,vortexWarn=false,balloonRespawnT=0,vtolOn=false,ejectSeq=null,smokeMode=0,gLoadLive=1,gBlackout=0;
 let waterspout={pos:[-3200,0,-1400],ang:0,active:false};
+const ICE_CHANNEL={x:4600,z:14800,sep:210};
+let glacierCd=0,calderaCd=0,machTier=0;
 let capeRocket={y:24,vy:0,phase:0,cd:0,escortAwarded:false};
 let typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};
 const FORT=[900,0,9500];
@@ -1615,7 +1644,8 @@ const AIRCRAFT=[
  {id:'rafale',name:'Dassault Rafale M',lv:6,rcs:.74,spdMul:1.12,turnMul:1.20,gunMul:1.10,hpMul:1.10,lockMul:1.15,spwCdMul:.85,extraAmmo:4,tvc:.18,sun:.003,tint:[.38,.41,.45],role:'French carrier omnirole delta-canard: +20% turn, +15% faster lock & SPW cooldown, +4 missiles'},
  {id:'mig31',name:'MiG-31BM Foxhound',lv:7,rcs:1.10,spdMul:1.32,turnMul:.90,gunMul:1.15,hpMul:1.22,lockMul:1.35,spwCdMul:.88,extraAmmo:4,tvc:0,sun:.004,tint:[.42,.44,.47],role:'Mach 2.83 stratospheric interceptor: +32% top speed, +35% fastest long-range radar lock, +22% hull, +4 missiles'},
  {id:'f117',name:'F-117A Nighthawk',lv:9,rcs:.30,spdMul:.96,turnMul:.98,gunMul:1.05,hpMul:1.18,lockMul:1.25,spwCdMul:.88,extraAmmo:2,extraBombs:8,bombMul:1.45,tvc:0,sun:.008,tint:[.08,.09,.11],role:'Faceted stealth strike icon: lowest 0.30x RCS, +8 precision bombs (1.45x blast), +25% faster lock-on'},
- {id:'gripen',name:'Saab JAS 39E Gripen',lv:5,rcs:.70,spdMul:1.10,turnMul:1.26,gunMul:1.12,hpMul:1.05,lockMul:1.16,spwCdMul:.85,extraAmmo:2,tvc:.20,sun:.002,tint:[.45,.48,.51],role:'Agile Swedish delta-canard fighter: +26% turn, +16% faster lock, -15% SPW cooldown, 0.70x low RCS'}];
+ {id:'gripen',name:'Saab JAS 39E Gripen',lv:5,rcs:.70,spdMul:1.10,turnMul:1.26,gunMul:1.12,hpMul:1.05,lockMul:1.16,spwCdMul:.85,extraAmmo:2,tvc:.20,sun:.002,tint:[.45,.48,.51],role:'Agile Swedish delta-canard fighter: +26% turn, +16% faster lock, -15% SPW cooldown, 0.70x low RCS'},
+ {id:'sr71',name:'SR-71A Blackbird',lv:14,rcs:.48,spdMul:1.44,turnMul:.92,gunMul:1.10,hpMul:1.12,lockMul:1.28,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.008,tint:[.07,.07,.09],role:'Mach 3.2+ titanium spy plane: extreme 1.44x supercruise speed, 0.48x stealth RCS, +28% lock-on, thermal plasma shimmer'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
@@ -2268,7 +2298,7 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=(M0.stratosphere||M0.c
  else if(M0.finale){P={pos:[4800,760,-900],h:0.62,p:0,roll:0,spd:320,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
  else if(M0.stealth){P={pos:[-6200,190,2600],h:-0.42,p:0,roll:0,spd:260,thr:.52,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
  else{P={pos:[0,2100,0],h:0,p:0,roll:0,spd:340,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
- rearmCd=0;terrainWarn=false;archCd=0;windCd=0;vortexCd=0;vortexWarn=false;balloonRespawnT=0;waterspout={pos:[-3200,0,-1400],ang:0,active:false};vtolOn=false;ejectSeq=null;gLoadLive=1;gBlackout=0;capeRocket={y:24,vy:0,phase:0,cd:0,escortAwarded:false};typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};sortie=sortieBlank();debrief=null;showDebrief();ecmT=0;faebs=[];railBeams=[];multiLocks=[];tlsBeam=null;lasms=[];lasmLock=null;photoMode=false;photoHideHud=false;photoDrag=false;
+ rearmCd=0;terrainWarn=false;archCd=0;windCd=0;vortexCd=0;vortexWarn=false;balloonRespawnT=0;glacierCd=0;calderaCd=0;machTier=0;waterspout={pos:[-3200,0,-1400],ang:0,active:false};vtolOn=false;ejectSeq=null;gLoadLive=1;gBlackout=0;capeRocket={y:24,vy:0,phase:0,cd:0,escortAwarded:false};typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};sortie=sortieBlank();debrief=null;showDebrief();ecmT=0;faebs=[];railBeams=[];multiLocks=[];tlsBeam=null;lasms=[];lasmLock=null;photoMode=false;photoHideHud=false;photoDrag=false;
  const M=MISSIONS[mission];wave=1;score=0;combo=0;comboT=0;enemies=spawnWave(M.count,1);P.ammo=M.ammo;P.bombs=(M.ground?10:0)+(curJet().extraBombs||0);bombs=[];bombCd=0;supplies=[];supplyT=14;supplyN=0;secondaries=[];gunShots=[];allies=[];cruise=[];salvoLeft=0;leaks=0;ultCd=0;ultQ=[];bossSpawned=false;
  if(M.boss){const b0=spawnWave(1,1)[0];b0.pos=[12800,2300,1800];b0.hp=900;b0.boss=true;b0.cd=3;enemies.push(b0);bossSpawned=true}
  wingOrder=1;wingStandby=!!M.stealth;allies=(M.groundCmd||M.stealth)?[]:makeWingmen();
@@ -2600,8 +2630,14 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
     part(add(P.pos,mul(bm.f,-2)),add(rv,mul(bm.f,P.spd*.2)),.55,1.1,9.5,[.94,.96,1],false,.42)}
   }
   wasMach=isMach;machT=Math.max(0,machT-dt);
+  const mVal=P.spd/340;
+  if(state==='play'&&!onRunway){
+   if(mVal>=3.0&&machTier<3){machTier=3;shake=Math.max(shake,.55);boom(.85,72,.5);say('◈ MACH 3.0+ · HYPERSONIC REGIME ENGAGED!',2.6);radio('AWACS: '+pilotCallsign()+' just punched past Mach 3.0! Airframe thermal glow is off the charts!')}
+   else if(mVal>=2.0&&machTier<2){machTier=2;shake=Math.max(shake,.35);beep(1380,.12);say('◈ MACH 2.0+ · SUPERCRUISE ACTIVE',2.2)}
+   else if(mVal<1.85&&machTier>=2){machTier=1}
+  }
   // Real Fly-Under Bridge Stunt (BRIDGE RUN!)
-  bridgeCd=Math.max(0,bridgeCd-dt);tunnelCd=Math.max(0,tunnelCd-dt);csgCd=Math.max(0,csgCd-dt);buzzCd=Math.max(0,buzzCd-dt);archCd=Math.max(0,archCd-dt);windCd=Math.max(0,windCd-dt);vortexCd=Math.max(0,vortexCd-dt);
+  bridgeCd=Math.max(0,bridgeCd-dt);tunnelCd=Math.max(0,tunnelCd-dt);csgCd=Math.max(0,csgCd-dt);buzzCd=Math.max(0,buzzCd-dt);archCd=Math.max(0,archCd-dt);windCd=Math.max(0,windCd-dt);vortexCd=Math.max(0,vortexCd-dt);glacierCd=Math.max(0,glacierCd-dt);calderaCd=Math.max(0,calderaCd-dt);
   // Live G-Force Meter & High-G Tunnel-Vision Simulation
   const rawG=onRunway?1:(1+Math.min(10.2,(Math.abs(ix)*2.8+Math.abs(iy)*4.4+(P.barrel>0?3.2:0)+(psmActive?4.5:0))*(P.spd/280)));
   gLoadLive=mix(gLoadLive,rawG,1-Math.exp(-dt*5));
@@ -2820,6 +2856,29 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    if(len(sub(P.pos,[vx,vy,vz]))<14000){
     part([vx,vy,vz],[rnd(-10,10),rnd(35,75),rnd(-10,10)],1.6,9,24,[1,.38,.1],true,.75);
     part([vx,vy+24,vz],[rnd(-14,14),rnd(45,85),rnd(-14,14)],3.8,18,52,[.16,.14,.15],false,.42);
+   }
+  }
+  // Ballistic Volcanic Lava Bombs & CALDERA SKIM! Stunt
+  if(state==='play'&&!onRunway){
+   const dvx=P.pos[0]-(-10480),dvz=P.pos[2]-9120,dVolc=Math.hypot(dvx,dvz);
+   if(dVolc<6500&&Math.random()<dt*3.2){
+    const vy0=Math.max(55,terrainHeight(-10480,9120))+14;
+    part([-10480+rnd(-40,40),vy0,9120+rnd(-40,40)],[rnd(-65,65),rnd(130,220),rnd(-65,65)],2.2,6,18,[1,.46,.08],true,.92);
+   }
+   const vAgl=P.pos[1]-Math.max(45,terrainHeight(-10480,9120));
+   if(dVolc<420&&vAgl>20&&vAgl<360){
+    P.pos[1]+=32*dt;shake=Math.max(shake,.28);
+    if(calderaCd<=0&&P.spd>=230){
+     calderaCd=12;addScore(350);if(typeof grantXp==='function')grantXp(200,'CALDERA SKIM');
+     beep(1480,.15);say('CALDERA SKIM! Threaded the Live Volcano Eruption (+350)',3.2);
+     radio('VIPER-2: You are insane, '+pilotCallsign()+'! You just skimmed right through active lava plumes!');
+    }
+   }
+   // Northern Twin Mega-Iceberg Channel (GLACIER SLALOM! Stunt)
+   if(glacierCd<=0&&P.spd>=220&&Math.abs(P.pos[0]-ICE_CHANNEL.x)<125&&Math.abs(P.pos[2]-ICE_CHANNEL.z)<110&&P.pos[1]>30&&P.pos[1]<225){
+    glacierCd=10;shake=Math.max(shake,.32);addScore(300);if(typeof grantXp==='function')grantXp(180,'GLACIER SLALOM');
+    beep(1440,.14);say('GLACIER SLALOM! Threaded the Northern Twin Icebergs (+300)',3.0);
+    radio('VIPER-2: Ice-cold flying, Lead! Barely missed those glacial walls!');
    }
   }
   // Live Offshore Oil Rig burning gas flare particles
@@ -3386,6 +3445,8 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  for(let wi=0;wi<WIND_FARM.length;wi++)drawMesh(turbineBladeMesh,mat(WIND_FARM[wi],basis(0,0,time*1.35+wi*1.1),1),[.88,.9,.92],.2,0);
  if(capeRocket.phase<3)drawMesh(orbitalRocketMesh,mat([CAPE_PAD[0],capeRocket.y,CAPE_PAD[2]],{r:[1,0,0],u:[0,1,0],f:[0,0,1]},1),[.92,.93,.95],capeRocket.phase===2?1.2:.15,0);
  if(waterspout.active)drawMesh(waterspoutMesh,mat(waterspout.pos,basis(time*2.2,0,0),1),[.62,.72,.82],.32,0);
+ drawMesh(icebergMesh,mat([ICE_CHANNEL.x-ICE_CHANNEL.sep,0,ICE_CHANNEL.z],basis(.4,0,0),1),[.78,.91,.98],.22,0);
+ drawMesh(icebergMesh,mat([ICE_CHANNEL.x+ICE_CHANNEL.sep,0,ICE_CHANNEL.z+30],basis(2.1,0,0),1.08),[.74,.88,.97],.22,0);
  if(ejectSeq){
   if(!ejectSeq.jetCrashed)drawMesh(jetMeshFor(curJet()),mat(ejectSeq.jetPos,basis(ejectSeq.jetH,ejectSeq.jetP,ejectSeq.jetRoll)),curLiveryTint(),.2,1);
   if(ejectSeq.t>=0.45)drawMesh(chuteMesh,mat(ejectSeq.pos,basis(0,0,Math.sin(ejectSeq.t*1.8)*.12),1),[.95,.42,.15],.4,0);
@@ -3419,6 +3480,16 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
    for(let i=0;i<16;i++){const ang=i/16*6.28318+time*4,rad=3.2+vA*2.2;
     const vp=add(P.pos,add(mul(b.f,-2.4),add(mul(b.r,Math.cos(ang)*rad),mul(b.u,Math.sin(ang)*rad))));
     fx.push({pos:vp,s:1.5+vA*1.3,c:[.95*vA,.92*vA,.98*vA,.26*vA]})}}
+  // Supersonic Mach 1.85+ Kinetic Thermal Airframe Glow (amber-orange leading-edge plasma shimmer)
+  if(P.spd>=630&&state==='play'&&!onRunway&&camMode!==1&&camMode!==4){
+   const ht=clamp((P.spd-630)/360,.25,1);
+   const np=add(P.pos,mul(b.f,10.5));
+   fx.push({pos:np,s:1.4+ht*1.2,c:[12*ht,4.8*ht,1.2*ht,0]});
+   for(const hs of[-4.2,4.2]){
+    const hp=add(P.pos,add(mul(b.r,hs),mul(b.f,-1.8)));
+    fx.push({pos:hp,s:1.1+ht*.9,c:[10*ht,3.8*ht,.9*ht,0]});
+   }
+  }
   // High-G Wingtip Aerodynamic Condensation Ribbons when pulling > 4.2G at high speed
   if(gLoadLive>4.2&&P.spd>=240&&state==='play'&&!onRunway){
    const ga=clamp((gLoadLive-4.2)/4.5,.15,.62);
@@ -3793,6 +3864,8 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   dot(CAPE_PAD[0],CAPE_PAD[2],'#ff9838',3.8,'CAPE LAUNCHPAD');
   if(typhoonSub.obj&&typhoonSub.obj.hp>0)dot(typhoonSub.obj.pos[0],typhoonSub.obj.pos[2],'#ff4258',5,'TYPHOON SSBN');
   if(waterspout.active)dot(waterspout.pos[0],waterspout.pos[2],'#5ef2ff',5,'WATERSPOUT');
+  dot(ICE_CHANNEL.x,ICE_CHANNEL.z,'#b8ecff',3.6,'GLACIER CHANNEL');
+  dot(-10480,9120,'#ff6a38',3.8,'VOLCANO CALDERA');
   // Support aircraft & bosses
   dot(tanker.pos[0],tanker.pos[2],'#5ef2ff',4,'KC-10');
   dot(awacs.pos[0],awacs.pos[2],'#7affd4',4,'AWACS');
