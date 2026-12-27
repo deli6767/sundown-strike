@@ -3,7 +3,7 @@
 Play live: https://deli6767.github.io/sundown-strike/
 
 ## Aircraft, Loadouts & Progression
-- **21st Playable Real-Life Jet — `F-4E Phantom II` (Lv 3):** Legendary twin-engine supersonic interceptor with custom 3D upturned dihedral wingtips & drooped tailplanes, `+15%` speed, `+20%` gun punch, `+22%` heavy hull, and `+6` missiles.
+- **22nd Playable Real-Life Jet — `F-4E Phantom II` (Lv 3):** Legendary twin-engine supersonic interceptor with custom 3D upturned dihedral wingtips & drooped tailplanes, `+15%` speed, `+20%` gun punch, `+22%` heavy hull, and `+6` missiles.
 - **9th Special Weapon — `MPBM` Multi-Purpose Burst Missile (Lv 12):** Ace Combat-style super-missile that detonates in a `260 m` crimson plasma shockwave sphere dealing `320` AoE damage to air & surface clusters; `Missile Cam` (`C`) now tracks your newest active `MPBM` / `LASM` / `QAAM` straight to impact.
 - **20th Playable Real-Life Jet — `B-1B Lancer` ("Bone", Lv 12):** Supersonic variable-sweep strategic bomber with custom 3D swing-wing & cruciform-tail silhouette, `+16` heavy bombs (`1.75x` blast), `1.55x` hull, `1.18x` dash speed, and `+4` missiles.
 - **14 Total Paint Liveries (`LIVERY` — live in 3D Hangar Showcase):** Added **Jolly Rogers** (Lv 7) and **Sakura Sunset** (Lv 15).
@@ -195,3 +195,9 @@ Play live: https://deli6767.github.io/sundown-strike/
   - **World Stunts & Landmarks (8):** Bridge Run, Mountain Tunnel Run, Devil's Arch Run, Offshore Wind Slalom, Cape Rocket Launch Escort, Eye of the Storm, STRATO-1 Spy Balloon, Bay Ring Rally.
   - Locked entries appear as classified silhouettes (`[CLASSIFIED — DEFEAT OR DISCOVER TO UNLOCK]`) with a subtle hint. The first unlock of any entry shows a `RECORD UNLOCKED: … +100 XP` toast and awards **+100 XP**. A `RECORDS X/20` counter sits at the top. Saved in `sundown_pilot_v1.records` and carried through Save Code Export/Import.
 - **Mobile HUD polish:** on touch devices with a short side of 520 px or less, the touch buttons use a new shared layout (`touchLayout()`) for both hit-testing and drawing. Portrait (390×844) uses 4 columns × 3 rows, lifted above the bottom status panels, radio bar and caution strip. Landscape (844×390) uses 6 columns × 2 rows at the upper right, above the Target Intel card and status panels. Checked at both sizes with all 12 buttons (including `VTOL`): no button overlaps another button or a HUD panel, and none sits off-screen. Desktop and large touch screens keep the original positions.
+
+### AV-8B Harrier II (2nd VTOL Jump-Jet), 3D Deep-Space Radio Telescope Array, Space-Edge Aurora Borealis & Tight Formation Bonus (Greg)
+- **22nd Playable Real-Life Jet — `AV-8B Harrier II` (Lv 6 / Chaos Unlock All):** Custom 3D Marine Corps STOVL jump-jet (bulbous side intakes, high anhedral swept wings, outrigger gear pods & 4 Pegasus vectoring nozzles) with full **VTOL Hover Mode (`U` / mobile `VTOL`)**, `+6` precision bombs, `+30%` gun, `+25%` hull, `+18%` turn, and `+4` missiles.
+- **3D Deep-Space Radio Telescope Array (`[9350..9850, y, -3400]`) + `DISH BUZZ!` Stunt:** Three towering 105 m rotating parabolic satellite dishes seated on the SE highland ridge (marked `RADIO ARRAY` on Tactical Map `Tab`); buzzing low across the array awards **`DISH BUZZ! +250` (`+150 XP`)**.
+- **Live 3D Space-Edge Aurora Borealis Sky Curtains:** Undulating emerald-cyan & violet northern light veils wave high across the northern stars (`3,850–4,350 m`) during **Night Ops** and high-altitude climbs (`> 1,800 m`).
+- **Live `TIGHT FORMATION!` Escort Bonus:** Holding close formation (`< 180 m`) with your wingmen, `E-767 OVERLORD`, or `AIR FORCE ONE` for 3.5 s awards **`TIGHT FORMATION! +200` (`+120 XP`)**.
