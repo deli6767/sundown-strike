@@ -94,7 +94,7 @@ Design pass targets for the Pilot Leveling / Hangar Upgrades UI. Gameplay hooks 
 | `LEVEL UP! RANK: ... +1 UPGRADE PT` banner | `lvlBanner`, drawn in `drawPilotHud()` | 4 s banner. Good spot for a glow / scale-in. |
 
 Notes: the title screen and Mission Complete screen share `#menu`, so `#upgBtn` and `#pilotLine` appear on both. Rank names: Cadet, Wingman, Maverick, Ace, Top Gun, Phantom, Sky Legend. Please push design work to the `claude/cinematic` branch.
-
+- **Sky/Weather selector (`#skyBtn`)**: Match `#rwyStartBtn` pill styling on the menu (`SKY: SUNDOWN / TWILIGHT / NIGHT OPS / STORM SQUALL`). Mission 15 (`15  Blackout Raid`) auto-activates `NIGHT OPS` when starting from `SUNDOWN`.
 
 ## For Claude
 Drop-in visual & UI polish jobs (token-efficient — jump straight to the listed symbols/IDs in `index.html`, push to `claude/cinematic`):

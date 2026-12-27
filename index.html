@@ -31,7 +31,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <p id="sub">Four bandits stand between you and the sea fortress. Clear the sky, then end it with the big one.</p>
 <div id="keys" hidden><span><b>Mouse</b> or <b>WASD</b> steer</span><span><b>Shift / Z</b> throttle</span><span><b>Space / right click</b> missile</span><span><b>Left click</b> guns</span><span><b>F</b> flares</span><span><b>Q / E</b> barrel roll</span><span><b>N</b> nuke</span><span><b>G</b> bomb</span><span><b>C</b> cycle cameras</span><span><b>B</b> afterburner</span><span><b>V</b> look back</span><span><b>X</b> airbrake</span><span><b>T</b> hold for thrust vectoring</span><span><b>H</b> missile barrage</span><span><b>L</b> ILS runway guidance</span><span><b>Touch</b> drag to steer, buttons to fire</span><span><b>P</b> pause</span><span><b>M</b> mute</span></div>
 <div id="missions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="bindsBtn" type="button">KEYBINDS</button><button type="button" onclick="const k=document.getElementById('keys');k.hidden=!k.hidden">CONTROLS</button><button id="upgBtn" type="button">UPGRADES</button><button id="rwyStartBtn" type="button">RUNWAY START: OFF</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="bindsBtn" type="button">KEYBINDS</button><button type="button" onclick="const k=document.getElementById('keys');k.hidden=!k.hidden">CONTROLS</button><button id="upgBtn" type="button">UPGRADES</button><button id="rwyStartBtn" type="button">RUNWAY START: OFF</button><button id="skyBtn" type="button">SKY: SUNDOWN</button></div>
 <div id="pilotLine" style="color:var(--dim);letter-spacing:.08em"></div>
 <div id="hangar" hidden style="position:fixed;inset:0;background:rgba(7,6,13,.9);display:flex;align-items:center;justify-content:center;z-index:7"></div>
 <div id="bindPanel" hidden style="position:fixed;inset:0;background:rgba(7,6,13,.88);display:flex;align-items:center;justify-content:center;z-index:5"></div>
@@ -39,7 +39,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </div>
 <script>
 "use strict";
-const cv=document.getElementById('gl'),hc=document.getElementById('hud'),H2=hc.getContext('2d'),menu=document.getElementById('menu'),btn=document.getElementById('go'),rwyStartBtn=document.getElementById('rwyStartBtn');let rwyMode=0;const RWY_MODES=['OFF','SUNDOWN INTL','CVN-77 CARRIER','NORTH AFB','SOUTH PORT NAS'];rwyStartBtn.onclick=()=>{rwyMode=(rwyMode+1)%RWY_MODES.length;rwyStart=rwyMode>0;rwyStartBtn.textContent='RUNWAY START: '+RWY_MODES[rwyMode]};
+const cv=document.getElementById('gl'),hc=document.getElementById('hud'),H2=hc.getContext('2d'),menu=document.getElementById('menu'),btn=document.getElementById('go'),rwyStartBtn=document.getElementById('rwyStartBtn');let rwyMode=0;const RWY_MODES=['OFF','SUNDOWN INTL','CVN-77 CARRIER','NORTH AFB','SOUTH PORT NAS'];rwyStartBtn.onclick=()=>{rwyMode=(rwyMode+1)%RWY_MODES.length;rwyStart=rwyMode>0;rwyStartBtn.textContent='RUNWAY START: '+RWY_MODES[rwyMode]};const SKY_MODES=['SUNDOWN','TWILIGHT','NIGHT OPS','STORM SQUALL'];let skyMode=0,bolt=0,boltT=4;const skyBtn=document.getElementById('skyBtn');if(skyBtn)skyBtn.onclick=ev=>{ev.stopPropagation();skyMode=(skyMode+1)%SKY_MODES.length;skyBtn.textContent='SKY: '+SKY_MODES[skyMode]};
 const gl=cv.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
 function fail(m){document.getElementById('sub').textContent=m;btn.hidden=true;throw new Error(m)}
 if(!gl||!gl.getExtension('EXT_color_buffer_float'))fail('This game needs WebGL2. Open it in an up-to-date Chrome or Edge with hardware acceleration turned on.');
@@ -453,7 +453,7 @@ void main(){vec3 c=texture(t,v).rgb*.25;for(int i=0;i<4;i++)c+=texture(t,v+px*(v
  if(th>0.){float l=max(c.r,max(c.g,c.b));c*=max(l-th,0.)/(l+1e-4);c=min(c,vec3(20));}o=vec4(c,1);}`);
 const upP=prog(QV,`in vec2 v;out vec4 o;uniform sampler2D t;uniform vec2 px;
 void main(){vec3 c=vec3(0);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)c+=texture(t,v+px*vec2(x,y)).rgb*float((2-abs(x))*(2-abs(y)))/16.;o=vec4(c*.8,1);}`);
-const postP=prog(QV,`in vec2 v;out vec4 o;uniform sampler2D s,b,st;uniform float time,flash,hurt,bars,sunVis,aspect,spd;uniform vec2 sunUV;
+const postP=prog(QV,`in vec2 v;out vec4 o;uniform sampler2D s,b,st;uniform float time,flash,hurt,bars,sunVis,aspect,spd,skyMode,bolt;uniform vec2 sunUV;
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 c=v-.5;vec2 ab=c*dot(c,c)*.006;
  vec3 col=vec3(texture(s,v-ab).r,texture(s,v).g,texture(s,v+ab).b);
@@ -482,6 +482,9 @@ void main(){vec2 c=v-.5;vec2 ab=c*dot(c,c)*.006;
   float ang=atan(c.y,c.x*aspect);float ln=fract(sin(floor(ang*90.)) *43758.5);float mv=fract(ln*7.3+time*2.2+rr*.6);
   float streak=step(.93,ln)*smoothstep(.35,.9,rr)*smoothstep(.0,.35,mv)*smoothstep(1.,.6,mv);
   col+=vec3(.9,.92,1.)*streak*spd*.55;}
+ if(skyMode>0.5&&skyMode<1.5)col*=vec3(.70,.74,1.06);
+ else if(skyMode>=1.5&&skyMode<2.5)col=col*vec3(.30,.38,.60)+max(col-1.2,0.)*vec3(.9,.85,.7);
+ else if(skyMode>=2.5)col=col*vec3(.56,.64,.76)+bolt*vec3(1.5,1.7,2.1);
  col=aces(col*.76+flash*vec3(5,4.2,3));
  col=pow(col,vec3(1./2.2));col*=1.-dot(c,c)*.55;
  col=mix(col,vec3(.5,0,0),hurt*smoothstep(.15,.7,length(c)));
@@ -1041,7 +1044,8 @@ const MISSIONS=[
  {name:'11  Canyon Run', blurb:'Thread the East Alpine canyon past the hydroelectric dam and clear six mountain interceptors.', count:6, waves:1, nuke:false, ammo:22, canyon:true},
  {name:'12  Carrier Ops', blurb:'Catapult straight off USS Sundown (CVN-77) and defend the carrier strike group against two naval attack waves.', count:6, waves:2, nuke:false, ammo:24, carrierStart:true},
  {name:'13  Ghost Corridor', blurb:'Stealth strike! Stay below 280 m or behind mountain ridges with afterburner OFF to destroy 3 Early-Warning Radar Domes before interceptors scramble.', count:0, waves:1, nuke:false, ammo:18, ground:true, stealth:true},
- {name:'14  Endless Ace', blurb:'ENDLESS SURVIVAL: Infinite escalating waves with an Ace Boss every 3rd wave. Use airfields or the KC-10 Skyhook tanker to rearm between waves.', count:4, waves:999, nuke:false, ammo:24, endless:true}
+ {name:'14  Endless Ace', blurb:'ENDLESS SURVIVAL: Infinite escalating waves with an Ace Boss every 3rd wave. Use airfields or the KC-10 Skyhook tanker to rearm between waves.', count:4, waves:999, nuke:false, ammo:24, endless:true},
+ {name:'15  Blackout Raid', blurb:'NIGHT OPS RAID: Hit 5 South Port fuel depots & channel bridge pylons under cover of darkness while dodging defending fighters.', count:5, waves:1, nuke:false, ammo:22, ground:true, blackout:true}
 ];
 let grounds=[],bombs=[],bombCd=0,stealthDet=0,stealthAlert=false,stealthMasked=false;
 const radarDomeMesh=build(({loft,slab})=>{
@@ -1183,6 +1187,12 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.carrierStart?AIRPOR
   grounds.push({pos:[-3400,12,11800],hp:95,cd:0,kind:'radar',rad:4600,name:'BAY EARLY-WARNING'});
   grounds.push({pos:[1800,12,16200],hp:95,cd:0,kind:'radar',rad:4600,name:'NORTH AFB RADAR'});
   aa=[];
+ }else if(M.blackout){
+  if(skyMode===0){skyMode=2;if(skyBtn)skyBtn.textContent='SKY: NIGHT OPS'}
+  P.pos=[-3600,1450,-3200];P.h=Math.PI;P.bombs=12;
+  const bPts=[[-4000,-8940],[-3720,-8940],[-3440,-8940],[-3160,-8940],[-2900,-9100]];
+  for(const[bx,bz] of bPts)grounds.push({pos:[bx,28,bz],hp:85,cd:rnd(2.5,6),kind:'sam'});
+  enemies.forEach((e,i)=>{e.pos=[-3600+(i-2)*620,1250+i*110,-9400+(i%2?500:-500)];e.h=0});
  }else if(M.ground){
   const spots=[[CITY[0]-300,CITY[2]-2440],[CITY[0]+700,CITY[2]-2310],[CITY[0]-1300,CITY[2]-2100],[CITY[0]+1750,CITY[2]+1360],[CITY[0]+4550,CITY[2]+4150]];
   for(const[x,z] of spots)grounds.push({pos:[x,12,z],hp:70,cd:rnd(3,7),kind:'sam'});
@@ -1407,6 +1417,15 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
    }else tanker.refuelT=Math.max(0,tanker.refuelT-dt*1.5);
   }else tanker.refuelT=0;
  }
+ // --- Smith: Storm Squall crosswind turbulence & distant lightning ---
+ if(skyMode===3){
+  bolt=Math.max(0,bolt-dt*3.8);boltT-=dt;
+  if(boltT<=0){bolt=1;boltT=rnd(5.5,13);if(state==='play')boom(.22,65,.85)}
+  if(state==='play'&&!onRunway&&!MISSIONS[mission].groundCmd){
+   const gust=Math.sin(time*1.7)*Math.cos(time*2.9);
+   P.roll+=gust*.09*dt;P.p+=Math.sin(time*2.3)*.025*dt;
+  }
+ }else bolt=0;
  // --- Smith: Update ambient civilian airliners & nav strobes ---
  for(const af of airTraffic){
   af.t+=af.spd*af.dir*dt;
@@ -1766,7 +1785,7 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  downP.use();gl.uniform1i(downP.u('t'),0);let src=sceneT;mips.forEach((m,i)=>{bind(m);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform2f(downP.u('px'),1/src.w,1/src.h);gl.uniform1f(downP.u('th'),i?0:1.1);quad();src=m});
  upP.use();gl.uniform1i(upP.u('t'),0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);for(let i=mips.length-2;i>=0;i--){bind(mips[i]);gl.bindTexture(gl.TEXTURE_2D,mips[i+1].t);gl.uniform2f(upP.u('px'),1/mips[i+1].w,1/mips[i+1].h);quad()}gl.disable(gl.BLEND);
  bind(null);postP.use();[sceneT,mips[0],mips[1]].forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+[0,2,3][i]);gl.bindTexture(gl.TEXTURE_2D,t.t)});gl.activeTexture(gl.TEXTURE0);
- gl.uniform1i(postP.u('s'),0);gl.uniform1i(postP.u('b'),2);gl.uniform1i(postP.u('st'),3);gl.uniform1f(postP.u('time'),time%10);gl.uniform1f(postP.u('flash'),nuke?Math.exp(-nuke.t*3):0);gl.uniform1f(postP.u('hurt'),hurt*.7);gl.uniform1f(postP.u('spd'),state==='play'&&!cine?Math.min(1.,spdK):0.);
+ gl.uniform1i(postP.u('s'),0);gl.uniform1i(postP.u('b'),2);gl.uniform1i(postP.u('st'),3);gl.uniform1f(postP.u('time'),time%10);gl.uniform1f(postP.u('flash'),nuke?Math.exp(-nuke.t*3):0);gl.uniform1f(postP.u('hurt'),hurt*.7);gl.uniform1f(postP.u('skyMode'),skyMode);gl.uniform1f(postP.u('bolt'),bolt);gl.uniform1f(postP.u('spd'),state==='play'&&!cine?Math.min(1.,spdK):0.);
  {const sw=[C.eye[0]+SUN[0]*30000,C.eye[1]+SUN[1]*30000,C.eye[2]+SUN[2]*30000,1];const cp=[0,0,0,0];
   for(let r=0;r<4;r++)cp[r]=VP[r]*sw[0]+VP[4+r]*sw[1]+VP[8+r]*sw[2]+VP[12+r];
   let vis=0,su=.5,sv=.5;if(cp[3]>0){su=cp[0]/cp[3]*.5+.5;sv=cp[1]/cp[3]*.5+.5;const off=Math.max(Math.abs(su-.5),Math.abs(sv-.5));vis=(1-Math.min(1,Math.max(0,(off-.5)/.35)))*(nuke?Math.exp(-nuke.t):1)}
@@ -1831,6 +1850,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
    if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){const is=e===lock;g.strokeStyle=red;g.beginPath();g.moveTo(s[0],s[1]-20);g.lineTo(s[0]-6,s[1]-30);g.lineTo(s[0]+6,s[1]-30);g.closePath();g.stroke();text(dist,s[0],s[1]+30,red);
     if(is){const r=44-Math.min(lockT,1)*26;g.save();g.translate(s[0],s[1]);g.rotate(lockT>=1?.785:time*4);g.strokeStyle=lockT>=1?red:ink;g.strokeRect(-r,-r,r*2,r*2);g.restore();const maxHp=e.boss?520:100,hf=clamp(e.hp/maxHp,0,1);g.save();g.shadowBlur=0;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(s[0]-22,s[1]-32,44,4);g.fillStyle=hf<.35?red:'#7dffb0';g.fillRect(s[0]-22,s[1]-32,44*hf,4);g.restore();if(lockT>=1)text('LOCK',s[0],s[1]+46,red)}}
    else{const v=sub(e.pos,C.eye),x=dot(v,C.r),y=dot(v,C.u),a=Math.atan2(-y,x),rr=Math.min(w,h)*.4;g.save();g.translate(w/2+Math.cos(a)*rr,h/2+Math.sin(a)*rr);g.rotate(a);g.fillStyle=red;g.beginPath();g.moveTo(14,0);g.lineTo(-6,8);g.lineTo(-6,-8);g.fill();g.restore()}}
+  {if(skyMode===3&&state==='play'){g.save();g.strokeStyle='rgba(195,220,255,.22)';g.lineWidth=1;g.beginPath();for(let i=0;i<36;i++){const rx=((i*197+time*420)%w),ry=((i*131+time*980)%h);g.moveTo(rx,ry);g.lineTo(rx-8,ry+24)}g.stroke();g.restore()}}
   {if(state==='play'&&!MISSIONS[mission].groundCmd){
    const dTk=len(sub(tanker.pos,P.pos));
    if(dTk<7500||P.ammo<4||P.hp<50){
