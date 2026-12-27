@@ -271,3 +271,26 @@ Single consolidated design brief (the earlier duplicate `## For Claude` blocks w
 - **Time trial flow:** `TRIALS` holds the 3 circuits (`gates` are `[x, y, z]`; `ttGatePos()` raises any gate below `terrainHeight + 55`). `launchTrial(i)` drops other temporary slots, appends the `timeTrial:true` slot, snapshots grades and missions cleared, and launches with the briefing skipped. `ttSetup()` (from the `reset()` wrapper) places the jet at the circuit start, facing Gate 1, and clears enemies. `updateTrial(dt)` runs the timer and checks gate passes with a segment-to-gate distance under `TRIAL_RADIUS` (125 m). `drawTrialGates()` draws the rings and chevron from a `hud()` wrapper. `finishTrial(finished)` saves `pilot.trials[id] = {best, tier}` when the time improves, pays the tier XP, checks Medal #24 `mach_legend`, restores the campaign snapshot, returns to the menu and calls `showTrialDebrief()`. A death or exit before Gate 10 ends the run as DNF. Win checks and `rivalAllowed()` skip `M.timeTrial`. `cleanTrials()` sanitizes `pilot.trials` on load and after Save Code import.
 - **Patch notes reader:** `loadPatchNotes()` fetches `./PATCH_NOTES.md` (skipped on `file://`) and falls back to `NOTES_FALLBACK`. `notesToHtml()` escapes everything with `notesEsc()` before adding formatting tags.
 - **Records:** `ASSAULT_RECORDS` now has 24 entries. `stunt_stadium` unlocks from the `STADIUM FLYOVER!` message through a `say()` hook.
+
+### Phase 2 Boss Rush (ACE GAUNTLET), Medal #25 & Newest Stunt Records (Hoppy)
+Current `index.html` element index (line numbers at this commit, after rebasing onto `3b59b56`):
+
+| Element | Where (line) | Polish goal |
+|---|---|---|
+| `#menu`, `#title`, `#sub`, `#keys` / `#missions` / `#pilotLine` / `#sortieDebrief` / `#hangar` (Hangar modal; there is no `#hangarModal`) | 43–46 / 47 / 49 / 50 / 51 | Title, mission list, pilot line, debrief, Hangar. |
+| `#briefingModal` > `#briefingCard` | created 4434, `openBriefing()` 4518 | Glass briefing card. |
+| `#skirmishModal` > `#skirmishCard` | created 5014, `paintSkirmishModal()` 5005 | Custom Skirmish Builder. |
+| `#trialModal` > `#trialCard` | created 5768 | Time Trial circuit picker. |
+| `#gauntletModal` > `#gauntletCard` | created 6003 | **New.** Boss Rush picker: 5 `.gauntletRow[data-stage]` rows (cleared stages show a green `✓`), `#gauntletBests` (`BEST STAGE: N/5 · BEST CLEAR TIME: M:SS.S · FULL CLEARS: N`), `#gauntletLaunchBtn` (`LAUNCH GAUNTLET`, red-gold gradient) and `#gauntletBack`. BACK, `Esc` or a backdrop click closes it. |
+| `#notesModal` > `#notesCard` | created 5829 | Patch notes reader. |
+| `#debriefMap` (canvas 280×150) | created 5457 by `mountDebriefMap()` inside `#sortieDebrief` | Flight-path replay, also shown on Boss Rush results. |
+| `#survivalBadge` / `#trialBadge` | created on demand 5545 / 5685 | Top-center mode pills at 52 px. |
+| `#gauntletHud` | created on demand 5936 by `brHud()` | **New.** Top-center pill at 52 px: `BOSS RUSH · STAGE X/5 · M:SS.S · BOSSES LEFT: N`. Salmon text on dark glass with a red border. Hidden in Photo Mode when the HUD is hidden. |
+| `#survivalBtn` / `#trialBtn` / `#gauntletBtn` (`BOSS RUSH`) / `#notesBtn` | 5594 / 5773 / 6009 / 5838 | Title button row order: … `SURVIVAL`, `TIME TRIAL`, `BOSS RUSH`, … `PATCH NOTES`. |
+| `#gauntletAgainBtn` (`RUN AGAIN`) | inside `#sortieDebrief` after a Boss Rush run, 5955 | Match the primary menu buttons. |
+| `#gauntletCareer` | appended to `#careerLog`, 6033 | Inline text `· Boss Rush Best: N/5 · M:SS.S`. |
+| Hangar `RECORDS` tab: `#hangarRecords`, `#recordsCount` | 5171, `recordsHtml()` 5170 | 28 dossier rows, counter `RECORDS X/28`. |
+
+- **Boss Rush flow:** `BR_STAGES` lists the 5 stages. `launchBossRush()` (5982) drops other temporary slots, appends the `bossRush:true` slot, snapshots grades and missions cleared, and launches with the briefing skipped. `brSetup()` (from the `reset()` wrapper) places the jet over the bay. `brSpawnStage(s)` (5882) builds each stage from existing boss pieces (Rival Aces, Iron Armada ships + Typhoon SSBN, Sky Leviathan, ICBMs, the 6-ace squadron). `updateBossRush(dt)` (5929) runs the timer, and 1.2 s after `brLeft()` reaches 0 it calls `brClearStage()`. That pays +200 XP, then waits 2.6 s before `brNextStage()` applies the rearm and 50% hull repair. `finishBossRush(won)` (5959) saves `pilot.gauntlet`, pays the +1,200 XP bonus and awards Medal #25 `gauntlet_king` on a 5/5 clear, restores the campaign snapshot, returns to the menu and calls `showBossRushDebrief()`. Win checks, the Leviathan kill handler, the Typhoon surfacing update and `rivalAllowed()` all account for `M.bossRush`. `cleanGauntlet()` sanitizes `pilot.gauntlet` on load and after Save Code import. Campaign Mission 23 `Ace Gauntlet` (`M.gauntlet`) is unchanged and separate.
+- **Records:** `ASSAULT_RECORDS` (5129, plus later pushes) now has 28 entries. `stunt_lighthouse`, `stunt_spiral`, `stunt_wheel` and `stunt_deck` unlock from the `LIGHTHOUSE CLIMB!`, `ORBITAL SPIRAL!`, `WHEEL BUZZ!` and `DECK SKIMMER!` messages through a `say()` hook (6035+).
+- **Counts at this commit:** 33 jets, 25 Ace Medals, 28 Assault Records, 30 campaign missions.

@@ -2181,7 +2181,7 @@ function fmtTime(t){t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return 
 function gunAcc(hit,fired){return fired>0?Math.round(hit/fired*100):0}
 function tickSortie(dt){if(state!=='play'||!P)return;sortie.sortieTime+=dt;const mach=P.spd/340;if(mach>sortie.maxMach)sortie.maxMach=mach;if(mach>1.5&&mach>(pilot.career.maxMachEver||0)+.08&&!sortie.spdRec){sortie.spdRec=true;pilot.career.maxMachEver=mach;savePilot();grantXp(100,'SPEED RECORD');say('⚡ NEW CAREER SPEED RECORD · MACH '+mach.toFixed(2)+'!',3.0);try{tone(520,1040,.22,.1,'triangle')}catch(e){}}if(combo>sortie.bestStreak)sortie.bestStreak=combo;
  maybeSpawnRival()}
-function rivalAllowed(){const M=MISSIONS[mission];return !freeFlight&&!M.flightSchool&&!M.survival&&!M.timeTrial&&!M.timeTrial&&!M.stealth&&!M.groundCmd&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.nightWatch&&!M.sundownZero}
+function rivalAllowed(){const M=MISSIONS[mission];return !freeFlight&&!M.flightSchool&&!M.survival&&!M.timeTrial&&!M.timeTrial&&!M.bossRush&&!M.stealth&&!M.groundCmd&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.nightWatch&&!M.sundownZero}
 function maybeSpawnRival(){if(sortie.rivalSpawned||combo<4||state!=='play'||!rivalAllowed())return;
  if(!enemies.some(e=>e.hp>0&&!e.rival))return;
  sortie.rivalSpawned=true;const R=RIVALS[(rivalSeq++)%RIVALS.length],b=basis(P.h,P.p,0);
@@ -3122,7 +3122,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    }
   }
   // Typhoon-Class SSBN Surfacing Submarine Boss (Free Flight & Skirmish)
-  if((freeFlight||MISSIONS[mission].skirmish||MISSIONS[mission].ironArmada||(MISSIONS[mission].survival&&typhoonSub.svWave))&&state==='play'){
+  if((freeFlight||MISSIONS[mission].skirmish||MISSIONS[mission].ironArmada||(MISSIONS[mission].survival&&typhoonSub.svWave)||(MISSIONS[mission].bossRush&&typhoonSub.brStage))&&state==='play'){
    const dSub=Math.hypot(P.pos[0]-typhoonSub.pos[0],P.pos[2]-typhoonSub.pos[2]);
    if(!typhoonSub.active&&dSub<7200)typhoonSub.active=true;
    if(typhoonSub.active&&(!typhoonSub.obj||typhoonSub.obj.hp>0)){
@@ -3456,10 +3456,10 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   }
   if(!enemies.some(e=>e.levCore&&e.hp>0)){
    for(let k=0;k<24;k++)part(add(lev.pos,[rnd(-55,55),rnd(-12,12),rnd(-28,28)]),[rnd(-40,40),rnd(10,55),rnd(-40,40)],14,2.2,45,[1,.55,.15],true,.95);
-   boom(1.8,70,1.6);shake=2.4;lev=null;if(MISSIONS[mission].custom||MISSIONS[mission].survival)enemies=enemies.filter(q=>!q.levPart&&!q.levCore);else enemies=[];
+   boom(1.8,70,1.6);shake=2.4;lev=null;if(MISSIONS[mission].custom||MISSIONS[mission].survival||MISSIONS[mission].bossRush)enemies=enemies.filter(q=>!q.levPart&&!q.levCore);else enemies=[];
    grantXp(750,'SKY LEVIATHAN SLAIN');addScore(6000);
    if(MISSIONS[mission].protocol){protocolPhase3();}
-   else if(MISSIONS[mission].custom||MISSIONS[mission].survival){say('SKY LEVIATHAN DESTROYED! (+6000)',3.5);radio('AWACS: Splash one Sky Leviathan!')}
+   else if(MISSIONS[mission].custom||MISSIONS[mission].survival||MISSIONS[mission].bossRush){say('SKY LEVIATHAN DESTROYED! (+6000)',3.5);radio('AWACS: Splash one Sky Leviathan!')}
    else{state='won';endT=0;cine=true;say('SKY LEVIATHAN DESTROYED! (+6000)',4);
    radio('AWACS: Splash one Sky Leviathan! The entire sky belongs to Viper-1!');}
   }
@@ -3721,7 +3721,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
  missiles=missiles.filter(m=>m.life>0&&(m.foe||!m.tgt||m.tgt.hp>0));
  for(const g of grounds)if(g.hp<=0&&!g.counted){g.counted=true;const isSub=g.kind==='sub';explode(add(g.pos,[0,isSub?18:6,0]),isSub?3.2:(g.kind==='sam'?1.4:2.2));addScore(isSub?1500:(g.kind==='sam'?700:900));if(isSub){if(typeof grantXp==='function')grantXp(350,'TYPHOON SSBN SUNK');say('TYPHOON-CLASS SSBN SUNK! (+1500)',3.8);radio('AWACS: Direct hit! The Typhoon ballistic sub is going down — sea lanes are clear!')}else killXp(g,'ground');if(lock===g)lock=null;
   const left=groundLeft();say(left?`Target destroyed. ${left} left.`:(enemies.length?'Harbor targets down. Finish the escorts.':'Harbor cleared.'),3);
-  if(!left&&!enemies.length&&state==='play'&&!MISSIONS[mission].custom&&!MISSIONS[mission].flightSchool&&!MISSIONS[mission].survival&&!MISSIONS[mission].timeTrial&&!MISSIONS[mission].finale&&!MISSIONS[mission].ironArmada&&!MISSIONS[mission].sundownZero&&!MISSIONS[mission].nightWatch){state='won';endT=0;cine=true;addScore(2500)}}
+  if(!left&&!enemies.length&&state==='play'&&!MISSIONS[mission].custom&&!MISSIONS[mission].flightSchool&&!MISSIONS[mission].survival&&!MISSIONS[mission].timeTrial&&!MISSIONS[mission].bossRush&&!MISSIONS[mission].finale&&!MISSIONS[mission].ironArmada&&!MISSIONS[mission].sundownZero&&!MISSIONS[mission].nightWatch){state='won';endT=0;cine=true;addScore(2500)}}
  for(const e of enemies.slice())if(e.hp<=0){explode(e.pos,1.6);enemies.splice(enemies.indexOf(e),1);if(lock===e)lock=null;addScore(500);killXp(e,'jet');slowT=e.boss?1.6:.7;popT=1.6;radio(pick(['WINGMAN: Good kill! Good kill!','WINGMAN: Splash! That one is swimming home.','TOWER: Confirmed. Nice shooting, lead.','WINGMAN: Okay, now you are just showing off.']));
   const M=MISSIONS[mission];
   if(!enemies.length&&M.endless){
@@ -3733,10 +3733,10 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    radio(wave%3===0?'AWACS: Wave '+wave+' inbound — ACE BOSS on scope!':'AWACS: Wave '+wave+' inbound. Resupplied +6 missiles, +20 hull.');
    say('WAVE '+wave+(wave%3===0?' — ACE BOSS INBOUND!':'')+' · BEST: '+bestWave,4);
   }else if(!enemies.length&&wave<M.waves){wave++;enemies=spawnWave(M.count,wave);P.ammo+=6;say('Wave '+wave+'. More bandits inbound. +6 missiles resupplied.',3.5)}
-  else if(!enemies.length&&!M.nuke&&M.ground&&!M.custom&&!M.flightSchool&&!M.survival&&!M.timeTrial&&!M.finale&&!M.ironArmada&&!M.tunnelStrike&&!M.canyonMiracle&&!M.sundownZero&&!M.nightWatch){if(!groundLeft()){state='won';endT=0;cine=true;if(M.stealth&&!stealthAlert){addScore(4000);if(typeof grantXp==='function')grantXp(300,'GHOST BONUS');awardMedal('ghost_pilot');say('GHOST STRIKE! All radars down — ZERO alarms! (+1500)',4);radio('AWACS: Flawless stealth run, Lead! They never even saw you.')}else{addScore(2500);say(M.stealth?'Radar network destroyed.':'Harbor cleared.',3)}}else say(M.stealth?`${groundLeft()} radar domes left. Stay low!`:`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
+  else if(!enemies.length&&!M.nuke&&M.ground&&!M.custom&&!M.flightSchool&&!M.survival&&!M.timeTrial&&!M.bossRush&&!M.finale&&!M.ironArmada&&!M.tunnelStrike&&!M.canyonMiracle&&!M.sundownZero&&!M.nightWatch){if(!groundLeft()){state='won';endT=0;cine=true;if(M.stealth&&!stealthAlert){addScore(4000);if(typeof grantXp==='function')grantXp(300,'GHOST BONUS');awardMedal('ghost_pilot');say('GHOST STRIKE! All radars down — ZERO alarms! (+1500)',4);radio('AWACS: Flawless stealth run, Lead! They never even saw you.')}else{addScore(2500);say(M.stealth?'Radar network destroyed.':'Harbor cleared.',3)}}else say(M.stealth?`${groundLeft()} radar domes left. Stay low!`:`Escorts down. ${groundLeft()} harbor targets left. Bombs on G.`,4)}
   else if(!enemies.length&&M.strike&&wave>=M.waves){say('Interceptors down. Watch the strike land.',3)}
   else if(!enemies.length&&M.salvo){say(cruise.filter(c=>c.hp>0).length||salvoLeft?'Escorts down. Keep killing the cruise missiles.':'Sky and salvo cleared.',3)}
-  else if(!freeFlight&&!M.custom&&!M.flightSchool&&!M.survival&&!M.timeTrial&&!M.finale&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.ironArmada&&!M.nightWatch&&!M.sundownZero&&!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
+  else if(!freeFlight&&!M.custom&&!M.flightSchool&&!M.survival&&!M.timeTrial&&!M.bossRush&&!M.finale&&!M.protocol&&!M.stratosphere&&!M.aceSquad&&!M.ironArmada&&!M.nightWatch&&!M.sundownZero&&!enemies.length&&!M.nuke&&!M.strike&&!M.swarm){state='won';endT=0;cine=true;addScore(2000);say(M.boss?'Boss down.':M.team?'Squadron clear.':'City is safe.',3)}
   else if(!(MISSIONS[mission].stratosphere&&endgame.escaped)){sfxSplash();say(enemies.length?`Splash one. ${enemies.length} to go.`:M.finale?(finalePhase===3?'Twin aces down.':'Sky clear for now. Watch for the next phase.'):'Sky is clear. Fly to the fortress and press N inside 5 km.',enemies.length?2.5:6)}}
  tickSortie(dt);
  comboT-=dt;if(comboT<=0)combo=0;
@@ -5845,6 +5845,207 @@ function closeNotesModal(){const m=document.getElementById('notesModal');if(m)m.
 ASSAULT_RECORDS.push({id:'stunt_stadium',cat:'stunt',name:'Stadium Flyover',cls:'Downtown Sundown Arena Stadium',bio:'Roaring low over the emerald turf of the open-air Sundown Arena in the heart of Main City while the crowd goes wild.',hint:'Hint: a stadium sits among the downtown towers.'});
 pilot.records=cleanRecords(pilot.records);savePilot();
 {const _sayST=say;say=function(m,t){const r=_sayST.apply(this,arguments);try{if(typeof m==='string'&&m.indexOf('STADIUM FLYOVER!')===0)unlockRecord('stunt_stadium')}catch(x){}return r}}
+
+
+// ===== Phase 2 (Hoppy): 5-Stage BOSS RUSH (ACE GAUNTLET) + Medal #25 Gauntlet King, Lighthouse / Orbital / Wheel / Deck Assault Records =====
+// ---------- 1. Boss Rush ----------
+MEDALS.push({id:'gauntlet_king',name:'Gauntlet King',desc:'Clear all 5 stages of Boss Rush (Ace Gauntlet)'});
+const BR_STAGES=[
+ {name:'Twin Rival Aces',desc:'Duel 2 Named Rival Aces, CRIMSON-1 & VALKYRIE, over Sundown Bay.'},
+ {name:'Iron Armada & Typhoon SSBN',desc:'Sink the enemy carrier and escort warships, plus the surfacing Typhoon-Class SSBN.'},
+ {name:'Sky Leviathan',desc:'Break the 140 m Aerial Command Fortress: 4 wing engines, then the core, through its drone escorts.'},
+ {name:'Stratosphere Intercept',desc:'Climb to the edge of space and destroy 2 climbing ballistic boosters and their elite escorts.'},
+ {name:'Sundown Zero Showdown',desc:'Finale: the full 6-jet Named Rival Ace Squadron, all at once.'}
+];
+function cleanGauntlet(g){const o={bestStage:0,bestTime:0,clears:0};
+ if(g&&typeof g==='object'&&!Array.isArray(g)){o.bestStage=clamp(Math.floor(+g.bestStage)||0,0,5);const t=+g.bestTime;if(t>0&&isFinite(t))o.bestTime=Math.round(Math.min(99999,t)*100)/100;o.clears=Math.max(0,Math.min(99999,Math.floor(+g.clears)||0))}
+ return o}
+pilot.gauntlet=cleanGauntlet(pilot.gauntlet);savePilot();
+function brFmt(t){t=Math.max(0,+t||0);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)}
+let brSlot=-1,brReturn=null,brLive=false,brLaunching=false,brEnded=false,brResult=null;
+let br={stage:1,cleared:0,t:0,spawned:false,clearT:0,gap:0,xp:0};
+function brActive(){return brSlot>=0&&mission===brSlot&&!!(MISSIONS[mission]&&MISSIONS[mission].bossRush)}
+function buildBossRushMission(){return {name:'BOSS RUSH · ACE GAUNTLET',blurb:'BOSS RUSH · 5 escalating boss stages back-to-back · aerial rearm & 50% hull repair between stages · no effect on campaign progress',count:0,waves:1,nuke:false,ammo:36,bossRush:true}}
+function brDropOthers(){if(typeof customSlot!=='undefined'&&customSlot>=0)dropCustomSlot();if(typeof fsSlot!=='undefined'&&fsSlot>=0)dropFlightSchoolSlot();
+ if(typeof svSlot!=='undefined'&&svSlot>=0)dropSurvivalSlot();if(typeof ttSlot!=='undefined'&&ttSlot>=0)dropTrialSlot()}
+function installBossRushSlot(){if(brSlot<0){brReturn={mission:mission,ended:ended,freeFlight:freeFlight};MISSIONS.push(buildBossRushMission());brSlot=MISSIONS.length-1}
+ mission=brSlot;ended=''}
+function dropBossRushSlot(){if(brSlot<0)return;const wasCur=mission===brSlot;MISSIONS.splice(brSlot,1);brSlot=-1;
+ if(wasCur&&brReturn){mission=Math.min(brReturn.mission,MISSIONS.length-1);ended=brReturn.ended;freeFlight=brReturn.freeFlight}
+ brReturn=null;brLive=false}
+function brAhead(dist,side,alt){const f=dirOf(P.h,0);return [P.pos[0]+f[0]*dist+Math.cos(P.h)*side,alt,P.pos[2]+f[2]*dist-Math.sin(P.h)*side]}
+function brFighter(i,n,o){const side=(i-(n-1)/2)*560,dist=5200+(i%3)*480;const pos=brAhead(dist,side,0);pos[1]=Math.max(P.pos[1]+((o&&o.dy)||0)+(i%3)*110,Math.max(0,terrainHeight(pos[0],pos[2]))+320);
+ return Object.assign({pos,h:Math.atan2(P.pos[0]-pos[0],P.pos[2]-pos[2]),p:0,roll:0,spd:290,hp:110,maxHp:110,cd:rnd(3,7),t:rnd(0,9),id:3400+br.stage*20+i,brUnit:true},o||{})}
+function brRival(R,i,n,hp,o){return brFighter(i,n,Object.assign({ace:true,rival:true,squad:true,call:R.call,aceName:R.call,hp,maxHp:hp,flareCd:1.5+i*.4,cd:2.6,spd:315,dy:150},o||{}))}
+function brShip(x,z,hp,name,o){return Object.assign({pos:[x,1.2,z],hp,maxHp:hp,cd:rnd(2.5,5.5),kind:'ship',h:rnd(-1,1),brUnit:true,fleetName:name},o||{})}
+function brResetTyphoon(){if(typhoonSub&&typhoonSub.brStage)typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false}}
+function brSpawnStage(s){br.stage=s;br.spawned=true;br.clearT=0;br.gap=0;
+ enemies=enemies.filter(e=>e.hp>0&&!e.brUnit&&!e.levPart&&!e.levCore);grounds=grounds.filter(g=>g.hp>0&&!g.brUnit&&g.kind!=='sub');
+ brResetTyphoon();lev=null;lock=null;missiles=missiles.filter(m=>!m.foe);cruise=[];
+ if(s===1){
+  enemies=[];[RIVALS[0],RIVALS[5]].forEach((R,i)=>enemies.push(brRival(R,i,2,300)));
+  sortie.rivalSpawned=true;
+  say('BOSS RUSH · STAGE 1/5 · TWIN RIVAL ACES CRIMSON-1 & VALKYRIE',4.2);radio('AWACS: Boss Rush stage 1! Twin Rival Aces CRIMSON-1 and VALKYRIE are inbound, '+pilotCallsign()+'!')}
+ else if(s===2){
+  enemies=[];P.bombs=Math.max(P.bombs||0,16);
+  grounds.push(brShip(-3200,5200,260,'ENEMY CARRIER',{capital:true}),brShip(-600,7600,170,'CRUISER'),brShip(600,5600,110,'DESTROYER'),brShip(-4200,7200,110,'DESTROYER'));
+  typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:8,obj:null,active:true,brStage:true};
+  for(let i=0;i<4;i++)enemies.push(brFighter(i,4,{dy:-300}));
+  say('BOSS RUSH · STAGE 2/5 · IRON ARMADA & TYPHOON SSBN',4.2);radio('OVERLORD: Stage 2! The Iron Armada battle group is in Sundown Strait, and sonar reports a Typhoon SSBN!')}
+ else if(s===3){
+  enemies=[];const lp=brAhead(6400,0,0);lev={pos:[lp[0],Math.max(2350,P.pos[1]+250),lp[2]],h:Math.PI,ang:0,droneCd:6,coreOpen:false};
+  [[-50,-16],[-26,-6],[26,-6],[50,-16]].forEach((o,i)=>enemies.push({pos:[lev.pos[0]+o[0],lev.pos[1],lev.pos[2]+o[1]],h:0,p:0,roll:0,spd:90,hp:140,maxHp:140,cd:rnd(2,4),levPart:true,ox:o[0],oz:o[1],aceName:'ENG-'+(i+1),brUnit:true}));
+  enemies.push({pos:lev.pos.slice(),h:0,p:0,roll:0,spd:90,hp:420,maxHp:420,cd:3,boss:true,levCore:true,ox:0,oz:0,aceName:'LEVIATHAN CORE',brUnit:true});
+  for(let i=0;i<4;i++)enemies.push(brFighter(i,4,{hp:70,maxHp:70,aceName:'LEV DRONE'}));
+  say('BOSS RUSH · STAGE 3/5 · SKY LEVIATHAN AERIAL COMMAND FORTRESS',4.2);radio('OVERLORD: Stage 3! The Sky Leviathan is crossing the bay with drone escorts. Engines first, then the core!')}
+ else if(s===4){
+  enemies=[];const f=dirOf(P.h,0);
+  [[-1500,1],[1500,0]].forEach(([side,mirv],i)=>{const p=brAhead(9500,side,0);enemies.push({pos:[p[0],1500+i*200,p[2]],h:rnd(-.2,.2),p:1.28,roll:0,hp:mirv?150:130,maxHp:mirv?150:130,cd:999,t:rnd(0,9),id:930+i,icbm:true,mirv:!!mirv,climb:64+i*3,aceName:(mirv?'MIRV-':'ICBM-')+(i+1),brUnit:true})});
+  for(let i=0;i<3;i++)enemies.push(brFighter(i,3,{ace:true,spd:330,hp:150,maxHp:150,dy:900,aceName:'ELITE ESCORT'}));
+  endgame.escaped=false;
+  say('BOSS RUSH · STAGE 4/5 · STRATOSPHERE INTERCEPT · 2 BALLISTIC BOOSTERS',4.2);radio('OVERLORD: Stage 4! Two ballistic boosters are climbing for orbit with elite escorts. Intercept them before apogee!')}
+ else{
+  enemies=[];RIVALS.forEach((R,i)=>enemies.push(brRival(R,i,6,320+i*15)));
+  sortie.rivalSpawned=true;
+  say('BOSS RUSH · STAGE 5/5 · SUNDOWN ZERO SHOWDOWN · FULL 6-RIVAL ACE SQUADRON',4.6);radio('CRIMSON-1: All callsigns, the Sundown ace made it to the finale. '+RIVALS[0].taunt)}
+ brPaintHud()}
+function brLeft(){const s=br.stage;let n=0;
+ if(s===2){n=grounds.filter(g=>g.hp>0&&g.brUnit).length;if(!(typhoonSub&&typhoonSub.obj&&typhoonSub.obj.hp<=0))n++;return n}
+ if(s===3){if(!lev)return 0;return Math.max(1,enemies.filter(e=>e.hp>0&&(e.levPart||e.levCore)).length)}
+ if(s===4)return enemies.filter(e=>e.hp>0).length;
+ return enemies.filter(e=>e.hp>0&&e.rival).length}
+function brRearm(){const mx=P.maxHp||100;P.hp=Math.min(mx,P.hp+mx*.5);
+ P.ammo=Math.max(P.ammo,30);P.bombs=Math.max(P.bombs||0,12);P.flares=Math.max(P.flares,8);if(typeof refillSpw==='function')refillSpw();
+ try{const b0=basis(P.h,P.p,0),sp=add(P.pos,add(mul(b0.f,1800),[0,60,0]));sp[1]=Math.max(sp[1],400);supplies.push({pos:sp,life:90,ph:rnd(0,6)})}catch(e){}}
+function brClearStage(){const s=br.stage;br.cleared=s;br.xp+=200;grantXp(200,'BOSS RUSH STAGE '+s+' CLEARED');addScore(1000*s);
+ const g=cleanGauntlet(pilot.gauntlet);if(s>g.bestStage)g.bestStage=s;pilot.gauntlet=g;savePilot();
+ if(s>=5){finishBossRush(true);return}
+ br.gap=2.6;br.spawned=false;
+ say('STAGE '+s+'/5 CLEARED · +200 XP · AERIAL REARM INBOUND',3.2);
+ radio('KC-10 SKYHOOK: Stage '+s+' clear! Aerial rearm and 50% hull repair on the way, Lead. Stage '+(s+1)+' is next.');
+ brPaintHud()}
+function brNextStage(){brRearm();brSpawnStage(br.stage+1);
+ say('AERIAL REARM & 50% HULL REPAIR · STAGE '+br.stage+'/5',3.0)}
+function updateBossRush(dt){if(!brLive||!brActive()||brEnded||state!=='play')return;
+ br.t+=dt;
+ if(br.gap>0){br.gap-=dt;if(br.gap<=0)brNextStage();brPaintHud();return}
+ if(!br.spawned)brSpawnStage(br.stage);
+ if(brLeft()===0){br.clearT+=dt;if(br.clearT>=1.2)brClearStage()}else br.clearT=0;
+ brPaintHud()}
+function brHud(){let el=document.getElementById('gauntletHud');
+ if(!el){el=document.createElement('div');el.id='gauntletHud';el.style.cssText='position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:4;pointer-events:none;padding:4px 12px;border:1px solid rgba(255,120,120,.5);border-radius:8px;background:rgba(20,10,16,.64);color:#ffb3a0;letter-spacing:.12em;font:700 12px ui-monospace,Consolas,monospace;white-space:nowrap;max-width:96vw';document.body.appendChild(el)}
+ return el}
+function brPaintHud(){const el=brHud();const show=brLive&&brActive()&&!brEnded&&(state==='play'||state==='won'||state==='dead')&&!(photoMode&&photoHideHud);
+ el.hidden=!show;if(!show)return;
+ el.textContent='BOSS RUSH · STAGE '+br.stage+'/5 · '+brFmt(br.t)+' · BOSSES LEFT: '+(br.gap>0?'—':brLeft())}
+function brSetup(){if(!brActive())return;brLive=true;brEnded=false;brResult=null;
+ br={stage:1,cleared:0,t:0,spawned:false,clearT:0,gap:0,xp:0};wave=1;
+ onRunway=null;vtolOn=false;freeFlight=false;
+ P.pos=[0,1700,-2600];P.h=0;P.p=0;P.roll=0;P.spd=330;P.thr=.75;
+ enemies=[];grounds=[];aa=[];cruise=[];drones=[];lev=null;missiles=[];supplies=[];
+ brResetTyphoon();
+ P.ammo=Math.max(P.ammo,36);P.bombs=Math.max(P.bombs||0,12);refillSpw();introT=0;
+ brSpawnStage(1)}
+function showBossRushDebrief(){const el=document.getElementById('sortieDebrief');if(!el||!brResult)return;
+ const r=brResult,g=cleanGauntlet(pilot.gauntlet),cell=(k,v)=>'<div class="debriefCell"><span>'+k+'</span>'+v+'</div>';
+ el.innerHTML='<div class="debriefGrade" id="debriefGrade" style="color:'+(r.won?'#ffd27a':'#ff8a8a')+';font-size:30px">'+r.cleared+'/5</div><div class="debriefGrid" id="debriefGrid">'
+  +cell('BOSS RUSH',r.won?'GAUNTLET CLEARED':'RUN ENDED')+cell('STAGES CLEARED',r.cleared+'/5')+cell('TIME',brFmt(r.time))+cell('BEST CLEAR TIME',g.bestTime?brFmt(g.bestTime):'—')
+  +cell('BEST STAGE',g.bestStage+'/5')+cell('FULL CLEARS',g.clears)+cell('XP','+'+r.xp)+cell('KILLS',r.kills)
+  +'<div class="debriefNote">'+(r.won?(r.newBest?'NEW BEST CLEAR TIME!  ·  ':''):'')+(r.medal?'ACE MEDAL: GAUNTLET KING  ·  ':'')+'CAMPAIGN PROGRESS UNCHANGED  ·  '+pilotCallsign()+'</div></div>'
+  +'<button type="button" id="gauntletAgainBtn" style="padding:10px 16px;letter-spacing:.1em">RUN AGAIN</button>';
+ el.hidden=false;
+ const ab=el.querySelector('#gauntletAgainBtn');if(ab)ab.onclick=ev=>{ev.stopPropagation();launchBossRush()};
+ mountDebriefMap()}
+function finishBossRush(won){if(brEnded||brSlot<0)return;brEnded=true;
+ won=!!won&&br.cleared>=5;
+ snapshotReplay();
+ const time=Math.round(br.t*100)/100,g=cleanGauntlet(pilot.gauntlet);
+ const medalBefore=!!(pilot.medals&&pilot.medals.gauntlet_king);
+ let newBest=false,xp=br.xp;
+ if(br.cleared>g.bestStage)g.bestStage=br.cleared;
+ if(won){xp+=1200;grantXp(1200,'BOSS RUSH FULL CLEAR');addScore(8000);g.clears++;
+  if(!g.bestTime||time<g.bestTime){g.bestTime=time;newBest=true}
+  awardMedal('gauntlet_king')}
+ pilot.gauntlet=g;
+ if(brReturn){pilot.grades=JSON.parse(JSON.stringify(brReturn.grades||{}));pilot.missions=brReturn.missions}
+ savePilot();
+ brResult={won,cleared:br.cleared,time,xp,newBest,kills:Math.max(0,sortie.kills|0),medal:!medalBefore&&!!(pilot.medals&&pilot.medals.gauntlet_king)};
+ state='menu';paused=false;cine=false;onRunway=null;photoMode=false;debrief=null;
+ lev=null;brResetTyphoon();
+ dropBossRushSlot();
+ menu.hidden=false;
+ const t=document.getElementById('title'),sub=document.getElementById('sub');
+ if(t)t.textContent=won?'Boss Rush cleared!':'Boss Rush ended';
+ if(sub)sub.textContent=won?'Ace Gauntlet · 5/5 stages · '+brFmt(time)+' · +'+xp+' XP · campaign progress unchanged':'Ace Gauntlet · '+br.cleared+'/5 stages cleared · campaign progress unchanged';
+ const nb=document.getElementById('nextMissionBtn');if(nb)nb.hidden=true;btn.textContent='TAKE OFF';
+ brPaintHud();paintMissions();paintPilot();showBossRushDebrief()}
+function launchBossRush(){closeGauntletModal();
+ brDropOthers();if(brSlot>=0)dropBossRushSlot();
+ const db=document.getElementById('sortieDebrief');if(db){db.hidden=true;stopDebriefReplay()}
+ freeFlight=false;skirmishActive=false;installBossRushSlot();
+ brReturn.grades=JSON.parse(JSON.stringify(pilot.grades||{}));brReturn.missions=pilot.missions;
+ briefBypass=true;brLaunching=true;try{btn.click()}finally{brLaunching=false}}
+// modal
+function openGauntletModal(){const m=document.getElementById('gauntletModal');if(!m)return;paintGauntletModal();m.hidden=false}
+function closeGauntletModal(){const m=document.getElementById('gauntletModal');if(m)m.hidden=true}
+function paintGauntletModal(){const card=document.getElementById('gauntletCard');if(!card)return;const g=cleanGauntlet(pilot.gauntlet);
+ let h='<h2 style="margin:0 0 4px;letter-spacing:.18em;font-weight:400">BOSS RUSH <span style="color:var(--dim);font-size:14px;letter-spacing:.14em">· ACE GAUNTLET</span></h2>'
+  +'<p style="color:var(--dim);margin:4px 0 8px">Five escalating boss stages back-to-back, with an automatic aerial rearm and 50% hull repair between stages. +200 XP per stage, +1,200 XP bonus for a full clear. Clear all 5 to unlock Ace Medal: Gauntlet King. No effect on campaign progress.</p>'
+  +'<div id="gauntletBests" style="font:600 12px ui-monospace,Consolas,monospace;letter-spacing:.08em;margin:6px 0 4px"><span style="color:#ffd27a">BEST STAGE: '+g.bestStage+'/5</span> · <span style="color:#9fd7ff">BEST CLEAR TIME: '+(g.bestTime?brFmt(g.bestTime):'—')+'</span> · <span style="color:var(--dim)">FULL CLEARS: '+g.clears+'</span></div>'
+  +'<div id="gauntletStages">';
+ BR_STAGES.forEach((s,i)=>{h+='<div class="gauntletRow" data-stage="'+(i+1)+'" style="display:flex;gap:12px;align-items:flex-start;margin:6px 0;border-top:1px solid rgba(255,140,120,.18);padding-top:6px">'
+  +'<div style="font:800 18px ui-monospace,Consolas,monospace;color:'+(g.bestStage>i?'#7dffb0':'#ffb3a0')+';min-width:26px">'+(g.bestStage>i?'✓':(i+1))+'</div>'
+  +'<div><b>STAGE '+(i+1)+' — '+s.name+'</b><br><span style="color:var(--dim)">'+s.desc+'</span></div></div>'});
+ h+='</div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" id="gauntletLaunchBtn" style="background:linear-gradient(135deg,#ffc27a,#ff5a3d);color:#1a0b04;border-color:transparent;padding:10px 22px;letter-spacing:.12em">LAUNCH GAUNTLET</button><button type="button" id="gauntletBack" style="padding:10px 20px">BACK</button></div>';
+ card.innerHTML=h;
+ card.querySelector('#gauntletLaunchBtn').onclick=ev=>{ev.stopPropagation();launchBossRush()};
+ card.querySelector('#gauntletBack').onclick=ev=>{ev.stopPropagation();closeGauntletModal()}}
+(function(){const m=document.createElement('div');m.id='gauntletModal';m.hidden=true;
+ m.style.cssText='position:fixed;inset:0;background:rgba(7,6,13,.72);display:flex;align-items:center;justify-content:center;z-index:6;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)';
+ m.innerHTML='<div id="gauntletCard" style="background:linear-gradient(160deg,rgba(46,20,30,.95),rgba(13,11,20,.96));border:1px solid rgba(255,140,120,.38);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.55),0 0 40px rgba(255,90,61,.18);padding:20px 24px;max-width:680px;width:94%;max-height:92vh;overflow:auto;box-sizing:border-box"></div>';
+ m.onclick=ev=>{if(ev.target===m)closeGauntletModal()};
+ document.body.appendChild(m);
+ addEventListener('keydown',ev=>{if(ev.code==='Escape'&&!m.hidden){closeGauntletModal();ev.stopPropagation()}},true)})();
+{const b=document.createElement('button');b.type='button';b.id='gauntletBtn';b.textContent='BOSS RUSH';
+ const anchor=document.getElementById('trialBtn')||document.getElementById('survivalBtn');
+ if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(b,anchor.nextSibling);else menu.appendChild(b);
+ b.onclick=ev=>{ev.stopPropagation();openGauntletModal()}}
+{const _resetBR=reset;reset=function(){const r=_resetBR.apply(this,arguments);if(brActive())brSetup();else if(brSlot>=0&&mission!==brSlot)dropBossRushSlot();brPaintHud();return r}}
+{const _btnBR=btn.onclick;btn.onclick=function(ev){if(brSlot>=0){if(mission===brSlot&&brLaunching){ended='';briefBypass=true;freeFlight=false}else if(mission!==brSlot)dropBossRushSlot()}return _btnBR.apply(this,arguments)}}
+{const _paintBR=paintMissions;paintMissions=function(){if(brSlot>=0&&mission!==brSlot&&state!=='play')dropBossRushSlot();_paintBR.apply(this,arguments);if(brSlot>=0){const box=document.getElementById('missions');if(box&&box.children[brSlot])box.children[brSlot].remove()}}}
+{const _predBR=predictedMission;predictedMission=function(){if(brSlot>=0&&mission===brSlot)return brReturn?Math.min(brReturn.mission,MISSIONS.length-1):0;return _predBR.apply(this,arguments)}}
+{const _actBR=actFor;actFor=function(m){if(MISSIONS[m]&&MISSIONS[m].bossRush)return 'BOSS RUSH · ACE GAUNTLET';return _actBR.apply(this,arguments)}}
+{const _statsBR=campaignStats;campaignStats=function(){const s=_statsBR.apply(this,arguments);if(brSlot>=0){s.total--;if(pilot.grades&&pilot.grades[brSlot])s.cleared--;s.pct=Math.round(((s.cleared/Math.max(1,s.total))*.5+(s.sRanks/Math.max(1,s.total))*.2+(s.medals/Math.max(1,MEDALS.length))*.2+(s.jets/Math.max(1,AIRCRAFT.length))*.1)*100)}return s}}
+{const _finBR=finishSortie;finishSortie=function(won){const bm=brActive();const snap=bm&&brReturn?{grades:JSON.parse(JSON.stringify(brReturn.grades||{})),missions:brReturn.missions}:null;
+ const r=_finBR.apply(this,arguments);if(snap){pilot.grades=snap.grades;pilot.missions=snap.missions;savePilot()}return r}}
+{const _tickBR=tickPilot;tickPilot=function(dt){const bm=brActive();const before=pilot.missions;const r=_tickBR.apply(this,arguments);
+ if(bm){if(pilot.missions>before){pilot.missions=before;savePilot()}
+  try{updateBossRush(dt)}catch(e){console.error('boss rush',e)}
+  if(brLive&&!brEnded&&(state==='menu_end'||state==='menu'))finishBossRush(false);}
+ brPaintHud();
+ return r}}
+{const _applyBR=applySaveCode;applySaveCode=function(){const r=_applyBR.apply(this,arguments);if(r){pilot.gauntlet=cleanGauntlet(pilot.gauntlet);savePilot()}return r}}
+// other modes drop a leftover Boss Rush slot so hidden-slot indices never collide
+for(const fn of ['launchSurvival','launchTrial','launchCustomSkirmish','launchFlightSchool']){try{const orig=({launchSurvival:typeof launchSurvival==='function'?launchSurvival:null,launchTrial:typeof launchTrial==='function'?launchTrial:null,launchCustomSkirmish:typeof launchCustomSkirmish==='function'?launchCustomSkirmish:null,launchFlightSchool:typeof launchFlightSchool==='function'?launchFlightSchool:null})[fn];
+  if(!orig)continue;const wrapped=function(){if(brSlot>=0&&state!=='play')dropBossRushSlot();return orig.apply(this,arguments)};
+  if(fn==='launchSurvival')launchSurvival=wrapped;else if(fn==='launchTrial')launchTrial=wrapped;else if(fn==='launchCustomSkirmish')launchCustomSkirmish=wrapped;else launchFlightSchool=wrapped}catch(e){}}
+{const _renderBR=renderHangar;renderHangar=function(){_renderBR.apply(this,arguments);const g=cleanGauntlet(pilot.gauntlet);if(!(g.bestStage>0))return;
+  const log=document.getElementById('careerLog');if(log&&!document.getElementById('gauntletCareer')){const s=document.createElement('span');s.id='gauntletCareer';s.textContent='   ·   Boss Rush Best: '+g.bestStage+'/5'+(g.bestTime?' · '+brFmt(g.bestTime):'');log.appendChild(s)}}}
+
+// ---------- 2. Newest world stunts -> ASSAULT RECORDS ----------
+ASSAULT_RECORDS.push(
+ {id:'stunt_lighthouse',cat:'stunt',name:'Lighthouse Climb',cls:'LIGHTHOUSE Orbital Space Elevator',bio:'Buzzing the lower spire of the 3,200 m orbital tether rising out of Sundown Bay from its hexagonal offshore base.',hint:'Hint: a colossal spire rises from the bay.'},
+ {id:'stunt_spiral',cat:'stunt',name:'Orbital Spiral',cls:'LIGHTHOUSE Orbital Space Elevator',bio:'Spiral-climbing the space elevator past 1,800 m toward the edge of space.',hint:'Hint: keep climbing the spire, high above the bay.'},
+ {id:'stunt_wheel',cat:'stunt',name:'Wheel Buzz',cls:'Sundown Bay Ferris Wheel',bio:'Buzzing the illuminated 135 m waterfront Ferris Wheel overlooking Sundown Bay Bridge.',hint:'Hint: a glowing wheel turns on the waterfront.'},
+ {id:'stunt_deck',cat:'stunt',name:'Deck Skimmer',cls:'Container Freighter Convoy',bio:'Skimming low over the stacked cargo deck of a 240 m container freighter steaming across Sundown Strait.',hint:'Hint: big cargo ships steam across the strait.'}
+);
+pilot.records=cleanRecords(pilot.records);savePilot();
+{const _sayBR=say;say=function(m,t){const r=_sayBR.apply(this,arguments);try{if(typeof m==='string'){
+  if(m.indexOf('LIGHTHOUSE CLIMB!')===0)unlockRecord('stunt_lighthouse');
+  else if(m.indexOf('ORBITAL SPIRAL!')===0)unlockRecord('stunt_spiral');
+  else if(m.indexOf('WHEEL BUZZ!')===0)unlockRecord('stunt_wheel');
+  else if(m.indexOf('DECK SKIMMER!')===0)unlockRecord('stunt_deck');
+ }}catch(x){}return r}}
 
 </script>
 
