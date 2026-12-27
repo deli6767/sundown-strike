@@ -103,3 +103,43 @@ Drop-in visual & UI polish jobs (token-efficient — jump straight to the listed
 3. **3D world & aircraft visual polish (optional):** Enhance lighting/shading on the 4 playable landing zones (`SUN-INTL`, `NOR-AFB`, `CVN-77`, `SPN-NAS`) and `tankerMesh` (`KC-10 SKYHOOK`).
 - **Mission 13: Ghost Corridor — Stealth Strike (Greg):** Added low-altitude & 3D mountain terrain-masked stealth mission (`stealth: true`) with 3 Early-Warning Radar Domes (`radarDomeMesh`, `kind:'radar'`), live HUD `STEALTH` detection bar (`stealthDet` / `stealthAlert` / `stealthMasked`), red radar coverage rings on the minimap, interceptor scramble on 100% detection, and `+1500` / `+300 XP` Ghost Bonus for clearing undetected.
 - **Mission 14 (`14  Endless Ace`):** Added infinite wave survival (`endless: true`, Ace Boss every 3rd wave, `localStorage` `sundownBestWave`, `+200 XP` per wave clear), fixed Mission 13 Ghost Bonus XP hook (`grantXp`), and added ambient civilian airliners (`airTraffic`) cruising between `SUN-INTL`, `NOR-AFB`, and `SPN-NAS` with nav strobes.
+- **Phase 2 Jets, SPW & Ace Medals (Hoppy):** 5 unlockable real-life jets, 4 special weapons, 13 ace medals (the 12 planned + `ghost_pilot`), merged with Claude's `claude/cinematic` glass Hangar pass (`77c071d`).
+
+### Jets, Special Weapons & Ace Medals (Hoppy)
+`sundown_pilot_v1` additions: `"aircraft": "f22"`, `"spw": "4aam"`, `"medals": { "<id>": true }`, `"cheatAll": false`. Old saves get these defaults on load.
+
+| id | Jet | Unlock | Stats |
+|---|---|---|---|
+| `f22` | F-22A Raptor | Lv 1 | baseline, RCS 0.68 |
+| `f14` | F-14D Super Tomcat | Lv 3 | spd 1.12, turn 0.95, gun 1.05, hull 1.20, +2 starting missiles |
+| `yf23` | YF-23 Black Widow II | Lv 6 | spd 1.18, turn 0.96, lock 1.25, extra sun-glare resistance, RCS 0.55 |
+| `su47` | Su-47 Berkut | Lv 9 | spd 1.03, turn 1.32 + TVC boost, gun 1.25, hull 1.05 |
+| `su57` | Su-57 Felon | Lv 13 | spd 1.22, turn 1.18, gun 1.15, hull 1.25, lock 1.15, SPW cooldown 0.75, RCS 0.72 |
+
+Multipliers stack on top of Hangar upgrades (`curJet()`), applied in `reset()` (hull, ammo), flight model (`wantSpd`, `auth`), gun damage, lock speed and player-missile sun cone. The CHAOS panel has **Unlock all jets & SPW** (`pilot.cheatAll`). Meshes: `jetMeshes` (line 532); F-22A uses the original `jet`, the others have distinct silhouettes (Tomcat swept wings, YF-23 diamond wing + V-tails, Su-47 forward-swept wings + canards, Su-57 trapezoid wing). Player draw uses `jetMeshFor(curJet())` and `curJet().tint`.
+
+Mission 13 stealth: Greg's `avF` is now `Math.max(.4,1-upg('avi')*.08)*(curJet().rcs||1)*(ecmT>0?.35:1)`. The old `upg('av')` never matched a track, so Avionics now really lowers detection.
+
+SPW (`SPW_LIST`): `4aam` 4AAM Multi-Lock (Lv 1, 6), `eml` EML Railgun (Lv 3, 8, 4,500 m, 220 dmg, pierces, +180 XP `RAILGUN KILL`), `faeb` FAEB Fuel-Air Bomb (Lv 5, 4, 320 m blast), `ecm` ECM Jammer Pod (Lv 7, 4, 6 s). Fire with `R` (bind `spw`, default `KeyR`) or the mobile `SPW` button. `fireSpw()`; ammo refills (`refillSpw()`) on every runway/carrier rearm (SUN-INTL, NOR-AFB, CVN-77, SPN-NAS) and on KC-10 SKYHOOK refuel. 4AAM queues missiles through `ultQ` with `src:'4aam'`; barrage missiles get `src:'barrage'`, and hits stamp `lastHit` so medals can tell them apart.
+
+Medals (`MEDALS`, +250 XP once each, `awardMedal(id)`, banner `medalBanner`): gunslinger, solar_trickster, three_wire, touch_and_go, canyon_rat, carrier_ace, rail_sniper, multi_lock, untouchable, ace_in_a_day, boss_slayer, sky_legend, plus **ghost_pilot** (clear Mission 13 Ghost Corridor with zero radar alarms, awarded with the +300 XP Ghost Bonus).
+
+## For Claude
+New Hangar tabs and HUD from the jets / SPW / medals pass. Markup is minimal inline styles; Claude's glass Hangar CSS (`#menu #hangarCard`, `#menu #hangar button`) already applies to the new tabs and buttons. Don't rename these ids/classes.
+
+| Element | Where | Job |
+|---|---|---|
+| `#hangarTabs` + `.hangarTab[data-tab=upgrades\|aircraft\|spw\|medals]` | `renderHangar()` line 1184, tabs at 1189–1191 | Tab bar. Active tab has class `active` (inline opacity 1 vs .55). Style as glass tabs. |
+| `#hangarUpgrades`, `.upgRow`, `.ico`, `.pips` | lines 1194–1199 | Existing upgrade rows; Claude's icons and 5-pip meters are kept. |
+| `#hangarAircraft`, `.acRow[data-ac]` (+ `.selected` / `.locked`), `[data-pick-ac]` | lines 1201–1205 | 5 jet rows with stat line. |
+| `#hangarSpw`, `.spwRow[data-spw]` (+ `.selected` / `.locked`), `[data-pick-spw]` | lines 1208–1212 | 4 special weapon rows. |
+| `#hangarMedals`, `.medalRow[data-medal]` (+ `.earned`) | lines 1216–1218 | Medal list, ★ earned / ☆ locked. |
+| `#upgClose` | line 1221 | Footer close button on every tab. |
+| HUD jet name + `SPW  <name>  x<ammo>  READY/CD` | `drawSpwHud()` line 1331, text at 1344 | Top-left canvas readout (x 22, y 46/64). |
+| Cyan diamond 4AAM lock brackets + `4AAM` label | `drawSpwHud()` | Drawn around up to 4 multi-locked targets, `#3fe6ff`. |
+| `ECM ACTIVE  n.ns` dashed ring | `drawSpwHud()` | Purple ring around screen center while jamming. |
+| Railgun beam, FAEB | `drawSpwHud()` / `drawSpwWorld()` | Cyan-white beam line on HUD; FAEB uses `bombMesh` at 2.4x. |
+| `MEDAL UNLOCKED: ... +250 XP` banner | `medalBanner`, `drawSpwHud()` | Gold banner at h*.3. |
+| Mobile `SPW` touch button | touch button lists (draw + `touchBtn`) at w-222, h-150 | Match the other round touch buttons. |
+| Jet silhouettes `jetMeshes.f14/.yf23/.su47/.su57` | line 535 | Polish distinct silhouettes: swept wings on F-14D, diamond wing + butterfly V-tails on YF-23, forward-swept wings + canards on Su-47, blended trapezoid wing on Su-57, plus liveries (Tomcat light grey, YF-23 charcoal/violet, Su-47 crimson-black, Su-57 silver-gold). |
+| CVN-77 carrier model & deck crew polish | Greg's carrier geometry | Upgrade the CVN-77 model (sharper angled flight-deck markings, island radar mast, jet blast deflectors, parked jets, animated deck crew / catapult shooters with glowing marshaling wands) + airport ground crew & service vehicles around the Sundown Intl and North Airbase hangars. Greg's `0449571` already added a Nimitz-class pass, parked jets, tow tugs and color-coded crew, so build on that. |
