@@ -915,6 +915,7 @@ const AIRPORTS=[
  {id:'SPN-NAS',name:'South Port NAS',rwy:'RWY 09/27',x:-3600,y:11.4,z:-10600,h:Math.PI/2,len:2100,wid:88}
 ];
 function terrainHeight(x,z){
+ if(Math.abs(x+200)<140&&z>14100&&z<15500)return 12;
  const h2=(px,pz)=>{const s=Math.sin(px*127.1+pz*311.7)*43758.5453;return s-Math.floor(s)};
  const vn=(px,pz)=>{const ix=Math.floor(px),iz=Math.floor(pz),fx=px-ix,fz=pz-iz,ux=fx*fx*(3-2*fx),uz=fz*fz*(3-2*fz);
   return mix(mix(h2(ix,iz),h2(ix+1,iz),ux),mix(h2(ix,iz+1),h2(ix+1,iz+1),ux),uz)};
@@ -1132,7 +1133,40 @@ const airportMesh=build(({slab})=>{
  box(ox-76,62,oz+32,48,5,48,16);box(ox-76,67.3,oz+32,24,.6,4,14);box(ox-86,67.3,oz+32,4,.6,24,14);box(ox-66,67.3,oz+32,4,.6,24,14);
  box(ox+74,72,oz-42,68,6,6,18);box(ox+106,78,oz-42,8,16,8,18);box(ox+106,94,oz-42,6,8,6,2);
  towers.push({x:ox,z:oz,w:136,d:110,top:92});
+ // 3D Fly-Through Mountain Airbase Tunnel (x=-200, z=14250..15350, 1100m long, 110m wide, 118m ceiling)
+ const tx=-200,tz0=14250,tLen=1100,tW=56,tH=118;
+ // Thick armored concrete sidewalls & mountain-cap roof
+ box(tx-tW-12,0,tz0+tLen/2,24,tH+14,tLen,10);
+ box(tx+tW+12,0,tz0+tLen/2,24,tH+14,tLen,10);
+ box(tx,tH,tz0+tLen/2,tW*2+48,18,tLen,10);
+ // Mountain rock overburden over the tunnel roof
+ box(tx,tH+18,tz0+tLen/2,tW*2+95,46,tLen-120,7);
+ // Portal red/white warning headers, beacons, interior steel ribs & glowing amber/cyan tunnel guide lights
+ for(const pz of[tz0,tz0+tLen]){
+  box(tx,tH-4,pz,tW*2+44,10,10,18);
+  box(tx-tW-8,tH+18,pz,8,14,8,12);box(tx+tW+8,tH+18,pz,8,14,8,12);
+ }
+ for(let z=tz0+55;z<tz0+tLen-40;z+=90){
+  box(tx-tW+1,48,z,4,tH-48,6,3);box(tx+tW-1,48,z,4,tH-48,6,3);
+  box(tx,tH-3,z,tW*2,5,6,3);
+  box(tx-tW+3,72,z,2.5,3,26,2);box(tx+tW-3,72,z,2.5,3,26,2);
+  box(tx,tH-5,z,4,2.5,24,2);
+ }
+ // Carrier Strike Group Escort Destroyers (DDG-88 & DDG-91) flanking CVN-77 ([4800, 0, -2400])
+ function aegisEscort(sx,sz){
+  box(sx,0,sz,24,11,170,10);box(sx,0,sz+94,14,11,26,10);box(sx,0,sz+110,6,10,14,10);
+  box(sx,0,sz,25,3.2,174,18);
+  box(sx,11,sz+14,17,12,56,10);box(sx,23,sz+18,13,9,24,1);
+  box(sx,32,sz+16,3.5,20,3.5,3);box(sx,52,sz+16,2.5,4,2.5,12);
+  box(sx,11,sz+66,8,6,14,3);box(sx,15,sz+76,2,2,14,3);
+  box(sx,11.2,sz-62,20,.6,34,16);box(sx,11.6,sz-62,10,.3,2,14);
+ }
+ aegisEscort(4080,-1950);
+ aegisEscort(5520,-2850);
 });
+const TUNNEL={x:-200,z0:14250,z1:15350,halfW:52,topY:114};
+const CSG_ESCORTS=[[4080,20,-1950],[5520,20,-2850]];
+let tunnelIn=false,tunnelCd=0,csgCd=0;
 const BRIDGES=[{name:'Sundown Bay Bridge',x:200,z:2800,halfSpan:540,deckY:105},{name:'South Port Bridge',x:-3600,z:-6800,halfSpan:350,deckY:95}];
 const OIL_RIG=[-4600,0,8200];
 let bridgeCd=0,flarePt=0;
@@ -1882,7 +1916,32 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   }
   wasMach=isMach;machT=Math.max(0,machT-dt);
   // Real Fly-Under Bridge Stunt (BRIDGE RUN!)
-  bridgeCd=Math.max(0,bridgeCd-dt);
+  bridgeCd=Math.max(0,bridgeCd-dt);tunnelCd=Math.max(0,tunnelCd-dt);csgCd=Math.max(0,csgCd-dt);
+  // Real Ace Combat Mountain Tunnel Run Stunt!
+  if(state==='play'&&!onRunway){
+   const insideT=Math.abs(P.pos[0]-TUNNEL.x)<TUNNEL.halfW&&P.pos[2]>TUNNEL.z0&&P.pos[2]<TUNNEL.z1&&P.pos[1]>46&&P.pos[1]<TUNNEL.topY;
+   if(insideT)tunnelIn=true;
+   else if(tunnelIn){
+    tunnelIn=false;
+    if(tunnelCd<=0&&(P.pos[2]>=TUNNEL.z1||P.pos[2]<=TUNNEL.z0)){
+     tunnelCd=8;addScore(350);if(typeof grantXp==='function')grantXp(200,'TUNNEL RUN');
+     beep(1480,.18);say('TUNNEL RUN! Cleared the Mountain Tunnel (+350)',3.2);
+     radio('VIPER-2: NO WAY!! Lead just flew straight through the mountain tunnel!!');
+    }
+   }
+  }
+  // Friendly Aegis Carrier Strike Group Escorts defend CVN-77 airspace (2,400 m ring)
+  if(state==='play'&&csgCd<=0&&enemies.length){
+   for(const sp of CSG_ESCORTS){
+    const tgt=enemies.find(e=>e.hp>0&&len(sub(e.pos,sp))<2400);
+    if(tgt){
+     csgCd=3.2;const d=norm(sub(tgt.pos,sp));
+     missiles.push({pos:[sp[0],sp[1]+8,sp[2]],vel:mul(d,320),tgt,foe:false,life:6,spd:460,src:'csg'});
+     part([sp[0],sp[1]+8,sp[2]],[0,18,0],.7,4,12,[1,.75,.35],true,.8);
+     break;
+    }
+   }
+  }
   if(state==='play'&&!onRunway&&bridgeCd<=0){
    for(const br of BRIDGES){
     if(Math.abs(P.pos[0]-br.x)<br.halfSpan&&Math.abs(P.pos[2]-br.z)<26&&P.pos[1]>5&&P.pos[1]<br.deckY-4){

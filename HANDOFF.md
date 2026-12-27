@@ -195,3 +195,8 @@ Sortie grade / debrief / career / rival hooks (minimal inline + canvas styling o
 | Rival killfeed lines | `maybeSpawnRival()` line 1385, `killXp()` line 1262 | `⚠ <CALLSIGN> ▸ RIVAL ACE ON SCOPE` on entry; `VIPER-1 ▸ <CALLSIGN> [ACE BOUNTY] +350 XP` on kill (boss/gold styling). |
 | Save fields `sundown_pilot_v1.grades`, `sundown_pilot_v1.career` | `pilotDefault()` line 1235 | `grades`: mission index → best grade letter. `career`: `totalFlightSec`, `totalShotsFired`, `totalShotsHit`, `maxMachEver`, `acesDowned`. |
 | Medal `ace_hunter` row | `MEDALS` line 1358 | 15th medal, "Shoot down a Named Rival Ace". |
+
+### Greg — 3D Mountain Airbase Tunnel & Aegis Carrier Strike Group
+- Added a **1,100 m fly-through Mountain Airbase Tunnel** (`[-200, 0, 14250..15350]`, 110 m wide, 118 m ceiling, armored concrete walls, steel blast ribs, glowing guide strips, and mountain overburden). Flying straight through triggers **`TUNNEL RUN! +350` / `+200 XP`** and a `VIPER-2` hype callout.
+- Added **2 Aegis Guided-Missile Destroyers** (`DDG-88` & `DDG-91`) flanking `CVN-77 USS Sundown` with a live **2,400 m friendly naval SAM defense ring** that engages hostile aircraft straying near the carrier.
+- Suppressed `PRESS N` nuke prompt during Free Flight Sandbox.
