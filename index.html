@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <p id="sub">Four bandits stand between you and the sea fortress. Clear the sky, then end it with the big one.</p>
 <div id="keys" hidden><span><b>Mouse</b> or <b>WASD</b> steer</span><span><b>Shift / Z</b> throttle</span><span><b>Space / right click</b> missile</span><span><b>Left click</b> guns</span><span><b>F</b> flares</span><span><b>Q / E</b> barrel roll</span><span><b>N</b> nuke</span><span><b>G</b> bomb</span><span><b>C</b> cycle cameras</span><span><b>B</b> afterburner</span><span><b>V</b> look back</span><span><b>X</b> airbrake</span><span><b>T</b> hold for thrust vectoring</span><span><b>H</b> missile barrage</span><span><b>R</b> special weapon</span><span><b>L</b> ILS runway guidance</span><span><b>1-4</b> wingman orders</span><span><b>Touch</b> drag to steer, buttons to fire</span><span><b>P</b> pause</span><span><b>M</b> mute</span></div>
 <div id="missions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="nextMissionBtn" type="button" hidden>NEXT MISSION →</button><button id="bindsBtn" type="button">KEYBINDS</button><button type="button" onclick="const k=document.getElementById('keys');k.hidden=!k.hidden">CONTROLS</button><button id="upgBtn" type="button">UPGRADES</button><button id="rwyStartBtn" type="button">RUNWAY START: OFF</button><button id="skyBtn" type="button">SKY: SUNDOWN</button><button id="freeFlightBtn" type="button">FREE FLIGHT</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="nextMissionBtn" type="button" hidden>NEXT MISSION →</button><button id="bindsBtn" type="button">KEYBINDS</button><button type="button" onclick="const k=document.getElementById('keys');k.hidden=!k.hidden">CONTROLS</button><button id="upgBtn" type="button">UPGRADES</button><button id="rwyStartBtn" type="button">RUNWAY START: OFF</button><button id="skyBtn" type="button">SKY: SUNDOWN</button><button id="liveryBtn" type="button">LIVERY: STOCK</button><button id="freeFlightBtn" type="button">FREE FLIGHT</button></div>
 <div id="pilotLine" style="color:var(--dim);letter-spacing:.08em"></div>
 <div id="sortieDebrief" class="sortieDebrief" hidden></div>
 <div id="hangar" hidden style="position:fixed;inset:0;background:rgba(7,6,13,.9);display:flex;align-items:center;justify-content:center;z-index:7"></div>
@@ -50,6 +50,27 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <script>
 "use strict";
 const cv=document.getElementById('gl'),hc=document.getElementById('hud'),H2=hc.getContext('2d'),menu=document.getElementById('menu'),btn=document.getElementById('go'),rwyStartBtn=document.getElementById('rwyStartBtn');let rwyMode=0;const RWY_MODES=['OFF','SUNDOWN INTL','CVN-77 CARRIER','NORTH AFB','SOUTH PORT NAS'];rwyStartBtn.onclick=()=>{rwyMode=(rwyMode+1)%RWY_MODES.length;rwyStart=rwyMode>0;rwyStartBtn.textContent='RUNWAY START: '+RWY_MODES[rwyMode]};const SKY_MODES=['SUNDOWN','TWILIGHT','NIGHT OPS','STORM SQUALL'];let skyMode=0,bolt=0,boltT=4;const skyBtn=document.getElementById('skyBtn');if(skyBtn)skyBtn.onclick=ev=>{ev.stopPropagation();skyMode=(skyMode+1)%SKY_MODES.length;skyBtn.textContent='SKY: '+SKY_MODES[skyMode]};
+const LIVERIES=[
+ {id:'stock',name:'STOCK',lv:1,tint:null},
+ {id:'gold',name:'SUNDOWN GOLD',lv:2,tint:[.62,.42,.12]},
+ {id:'crimson',name:'CRIMSON ACE',lv:4,tint:[.48,.07,.10]},
+ {id:'arctic',name:'ARCTIC SPLINTER',lv:7,tint:[.74,.80,.88]},
+ {id:'specops',name:'MIDNIGHT OPS',lv:10,tint:[.08,.09,.13]},
+ {id:'phoenix',name:'COBALT VIPER',lv:14,tint:[.10,.26,.54]}
+];
+let liveryIdx=0;try{liveryIdx=+localStorage.getItem('sundownLivery')||0}catch(e){}
+function curLiveryTint(){const lv=LIVERIES[liveryIdx%LIVERIES.length];return lv&&lv.tint?lv.tint:curJet().tint}
+const liveryBtn=document.getElementById('liveryBtn');
+function paintLiveryBtn(){if(liveryBtn){const lv=LIVERIES[liveryIdx%LIVERIES.length];liveryBtn.textContent='LIVERY: '+lv.name}}
+paintLiveryBtn();
+if(liveryBtn)liveryBtn.onclick=ev=>{
+ ev.stopPropagation();
+ const unlocked=LIVERIES.map((l,i)=>({l,i})).filter(x=>x.l.lv<=pilot.level||cheat.unlockAll);
+ const pos=unlocked.findIndex(x=>x.i===liveryIdx);
+ liveryIdx=unlocked[(pos+1)%unlocked.length].i;
+ try{localStorage.setItem('sundownLivery',String(liveryIdx))}catch(e){}
+ paintLiveryBtn();
+};
 let freeFlight=false,wasMach=false,machT=0,ffWaveN=0,gateIdx=0,gateT=0,gateRun=false,gateBest=+(localStorage.getItem('sundown_canyon_best')||0);
 const CANYON_GATES=[[8400,480,5200],[9400,410,5250],[10400,350,5180],[11200,310,5200],[11800,330,5200],[12600,380,5220],[13500,460,5150],[14500,560,5200]];
 const nextMissionBtn=document.getElementById('nextMissionBtn');
@@ -1197,6 +1218,7 @@ const MISSIONS=[
  {name:'20  Air Force One', blurb:'VIP ESCORT: Protect Air Force One on its flight from South Port to North AFB against 3 waves of hostile interceptors. Keep VIP hull intact!', count:4, waves:3, nuke:false, ammo:28, vipEscort:true},
  {name:'21  Sky Leviathan', blurb:'SUPERWEAPON BOSS: Take down the 140 m Sky Leviathan flying-wing drone carrier! Destroy its 4 wing engines and defending drones, then shatter its central core.', count:0, waves:1, nuke:false, ammo:34, leviathan:true},
  {name:'22  Tunnel Strike', blurb:'Clear outer SAMs, dive into the Mountain Tunnel, destroy the Reactor Core, and outrun the 12s collapse!', count:5, waves:1, nuke:false, ammo:26, ground:true, tunnelStrike:true},
+ {name:'23  Ace Gauntlet', blurb:'5-ROUND ACE BOSS RUSH: Face 5 consecutive escalating Ace Squadron duels back-to-back with automatic mid-air hull & ammo top-off between every round!', count:0, waves:1, nuke:false, ammo:28, gauntlet:true},
 ];
 let grounds=[],bombs=[],bombCd=0,stealthDet=0,stealthAlert=false,stealthMasked=false;
 let tunnelPhase=0,collapseT=0,reactorObj=null;
@@ -1255,7 +1277,7 @@ const leviathanMesh=build(({loft,slab})=>{
  // Dorsal energy spine
  slab([[-3.2,4.2,8],[3.2,4.2,8],[3.2,4.2,-16],[-3.2,4.2,-16]],[0,1.5,0],12);
 });
-let vip=null,lev=null;
+let vip=null,lev=null,gauntletRnd=0;
 let bestWave=1;try{bestWave=+localStorage.getItem('sundownBestWave')||1}catch(e){}
 // --- Smith: Living World Ambient Air Traffic (civilian airliners between SUN-INTL, NOR-AFB, SPN-NAS) ---
 const airTraffic=[
@@ -1717,7 +1739,12 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.finale?(rwyMode===0
   grounds.push({pos:[-3400,12,11800],hp:95,cd:0,kind:'radar',rad:4600,name:'BAY EARLY-WARNING'});
   grounds.push({pos:[1800,12,16200],hp:95,cd:0,kind:'radar',rad:4600,name:'NORTH AFB RADAR'});
   aa=[];
- }else vip=null;lev=null;
+ }else vip=null;lev=null;gauntletRnd=0;
+ if(M.gauntlet){
+  gauntletRnd=1;P.pos=[0,2100,-2400];P.h=0;enemies=[];
+  enemies.push({pos:[0,2150,2400],h:Math.PI,p:0,roll:0,spd:295,hp:190,maxHp:190,cd:2.2,boss:true,rival:true,aceName:'ROUND 1 · SOL-0'});
+  radio('AWACS: Ace Gauntlet live! 5 consecutive Ace rounds — survive them all!');
+ }else 
  if(M.vipEscort){
   vip={pos:[-3400,1750,-8400],h:0.22,hp:320,maxHp:320,prog:0,hitCd:0};
   P.pos=[-3250,1780,-8700];P.h=0.22;
@@ -2069,7 +2096,29 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   if(state==='play'&&spdK>.05){shake=Math.max(shake,spdK*.22+ab*.12);
    const bb=basis(P.h,P.p,P.roll);for(let i=0;i<Math.round(spdK*5);i++){const a=rnd(0,6.283),r=rnd(9,16);part(add(P.pos,add(mul(bb.f,rnd(-6,4)),add(mul(bb.r,Math.cos(a)*r),mul(bb.u,Math.sin(a)*r)))),mul(dirOf(P.h,P.p),-P.spd*.15),rnd(.18,.35),.5,2.2,[1.6,1.7,1.9],true,.35)}
    if(spdK>.55&&Math.random()<dt*3)boom(.18,90,.5)}
-  // --- Smith: Mission 20 VIP Escort & Mission 21 Sky Leviathan Boss logic ---
+  // --- Smith: Mission 23 Ace Gauntlet 5-Round Boss Rush ---
+ if(MISSIONS[mission].gauntlet&&state==='play'&&!enemies.length&&gauntletRnd>0){
+  if(gauntletRnd<5){
+   gauntletRnd++;
+   // Mid-air hull, ammo & SPW top-off between rounds
+   P.hp=Math.min(P.maxHp||100,P.hp+45);P.ammo=Math.max(P.ammo,20);P.flares=Math.max(P.flares,6);if(typeof refillSpw==='function')refillSpw();
+   const cnt=gauntletRnd<=2?2:gauntletRnd<=4?3:4;
+   const names=['','SOL-0','TWIN VIPER','CRIMSON WING','GHOST TRIO','GRAND ACE'];
+   for(let i=0;i<cnt;i++){
+    const ang=(i/cnt)*Math.PI*2;
+    const hp=165+gauntletRnd*28;
+    enemies.push({pos:[P.pos[0]+Math.sin(ang)*3200,clamp(P.pos[1]+rnd(-200,250),900,3200),P.pos[2]+Math.cos(ang)*3200],h:ang+Math.PI,p:0,roll:0,spd:285+gauntletRnd*12,hp,maxHp:hp,cd:rnd(1.5,3),boss:i===0,rival:true,aceName:names[gauntletRnd]+'-'+(i+1)});
+   }
+   grantXp(160,'GAUNTLET RND '+(gauntletRnd-1));
+   say('ACE GAUNTLET · ROUND '+gauntletRnd+' / 5 — REARMED!',3.0);
+   radio('AWACS: Round '+gauntletRnd+' inbound! Mid-air hull & weapons topped off, Lead!');
+  }else{
+   gauntletRnd=0;grantXp(850,'ACE GAUNTLET CHAMPION');addScore(7500);
+   state='won';endT=0;cine=true;say('ACE GAUNTLET CLEARED! (+7500)',4);
+   radio('AWACS: Five Ace squadrons down! You are the undisputed King of the Sky!');
+  }
+ }
+ // --- Smith: Mission 20 VIP Escort & Mission 21 Sky Leviathan Boss logic ---
  if(vip&&state==='play'){
   const goal=[1800,1750,14200];const dv=sub(goal,vip.pos);const dd=len(dv);
   vip.h=Math.atan2(dv[0],dv[2]);
@@ -2479,7 +2528,7 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  quad();
  bind(sceneT);gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindTexture(gl.TEXTURE_2D,bgT.t);copyP.use();gl.uniform1i(copyP.u('t'),0);quad();
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);meshP.use();gl.uniformMatrix4fv(meshP.u('VP'),false,VP);gl.uniform3fv(meshP.u('eye'),C.eye);gl.uniform1i(meshP.u('bg'),0);gl.uniform1i(meshP.u('N'),1);gl.uniform2f(meshP.u('res'),W,Hh);gl.uniform1f(meshP.u('flash'),fl);gl.uniform1f(meshP.u('time'),time);
- if(state!=='dead'&&P.hp>0&&camMode!==1&&camMode!==4&&!MISSIONS[mission].groundCmd){const roll=P.roll+(P.barrel>0?P.bdir*(1-P.barrel/1.1)*6.28318:0);drawMesh(jetMeshFor(curJet()),mat(P.pos,basis(P.h,P.p,roll)),curJet().tint,P.thr+ab,1)}
+ if(state!=='dead'&&P.hp>0&&camMode!==1&&camMode!==4&&!MISSIONS[mission].groundCmd){const roll=P.roll+(P.barrel>0?P.bdir*(1-P.barrel/1.1)*6.28318:0);drawMesh(jetMeshFor(curJet()),mat(P.pos,basis(P.h,P.p,roll)),curLiveryTint(),P.thr+ab,1)}
  if(!MISSIONS[mission].groundCmd)drawMesh(tankerMesh,mat(tanker.pos,basis(tanker.h,0,-.12),1),[.55,.58,.64],.45,0);
  if(!MISSIONS[mission].groundCmd)drawMesh(awacsMesh,mat(awacs.pos,basis(awacs.h,0,-.08),1.08),[.62,.68,.76],.45,0);
  if(vip&&vip.hp>0)drawMesh(tankerMesh,mat(vip.pos,basis(vip.h,0,0),1.05),[.92,.95,1.0],.35,0);
@@ -2646,6 +2695,10 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
      const sV=project(vip.pos);if(sV&&sV[0]>0&&sV[0]<w&&sV[1]>0&&sV[1]<h){g.strokeStyle='#6ad4ff';g.lineWidth=2;g.strokeRect(sV[0]-14,sV[1]-14,28,28);text('AIR FORCE ONE  '+(len(sub(vip.pos,P.pos))/1000).toFixed(1)+' km',sV[0],sV[1]-20,'#6ad4ff')}
      g.save();g.fillStyle='rgba(7,10,18,.68)';g.fillRect(w/2-135,80,270,22);g.fillStyle='#6ad4ff';g.fillRect(w/2-131,93,262*clamp(vip.hp/vip.maxHp,0,1),5);
      g.font='700 11px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#eef6ff';g.fillText('AIR FORCE ONE  '+Math.ceil(vip.hp/vip.maxHp*100)+'%  ·  ROUTE '+Math.round(vip.prog*100)+'%',w/2,90);g.restore();
+    }
+    if(MISSIONS[mission].gauntlet&&gauntletRnd>0&&state==='play'){
+     g.save();g.font='800 12px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#ffd27a';
+     g.fillText('⚔ ACE GAUNTLET · ROUND '+gauntletRnd+' / 5  ('+enemies.length+' ACES LEFT)',w/2,86);g.restore();
     }
     if(lev){
      const partsLeft=enemies.filter(e=>e.levPart&&e.hp>0).length;

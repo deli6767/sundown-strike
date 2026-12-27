@@ -1,0 +1,46 @@
+# Sundown Strike — Patch Notes & Surprises
+
+Play live: https://deli6767.github.io/sundown-strike/
+
+## Aircraft, Loadouts & Progression
+- **5 Real-Life Playable Jets (Hangar → `AIRCRAFT`):**
+  - **F-22A Raptor** (Lv 1) — balanced 5th-gen stealth fighter
+  - **F-14D Super Tomcat** (Lv 3) — fast naval interceptor with extra missiles & hull
+  - **YF-23 Black Widow II** (Lv 6) — Mach 2+ stealth interceptor with faster locks & sun-glare resistance
+  - **Su-47 Berkut** (Lv 9) — forward-swept super-maneuverable dogfighter (+32% turn & TVC)
+  - **Su-57 Felon** (Lv 13) — 5th-gen super-cruiser with top speed & faster SPW cooldown
+- **6 Unlockable Jet Paint Liveries (`LIVERY` button on menu):** Stock, **Sundown Gold** (Lv 2), **Crimson Ace** (Lv 4), **Arctic Splinter** (Lv 7), **Midnight Ops** (Lv 10), and **Cobalt Viper** (Lv 14). *(Also works with Chaos → Unlock All!)*
+- **4 Special Weapons (`R` key or mobile `SPW`):** **4AAM Multi-Lock**, **EML Railgun**, **FAEB Fuel-Air Bomb**, and **ECM Jammer Pod**.
+- **Pilot Leveling (Lv 1–30), 5 Upgrade Tracks, 14+ Ace Medals, Sortie Grades (`S`/`A`/`B`/`C`), Debrief Telemetry & Career Log.**
+
+## Living 3D World & Flight Mechanics
+- **4 Playable Landing Zones (`RUNWAY START` selector + mid-mission landing/rearm):** `SUN-INTL`, `NOR-AFB`, `SPN-NAS`, and the Nimitz-class **`CVN-77 USS Sundown` Supercarrier** (with catapult launch, arrestor wires, parked jets, tow tugs, deck crew, and **Aegis Carrier Strike Group** escorts `DDG-88` & `DDG-91`).
+- **3D `KC-10 SKYHOOK` Aerial Refueling Tanker:** Fly behind the glowing boom for 2.4 s to refuel & rearm mid-air (`+125 XP`).
+- **3D `E-767 OVERLORD` Airborne AWACS:** Orbiting high at 3,650 m — fly within 3.8 km for **`AWACS DATALINK`** (`+30%` faster missile lock-on).
+- **3D Landmarks & Stunts:**
+  - **Two 3D Suspension Bridges** (Sundown Bay Bridge & South Port Harbor Bridge) — fly under either center span for the **Bridge Run Stunt** (`+200` score / `+120 XP`).
+  - **1,100 m Fly-Through Mountain Airbase Tunnel** — thread it for **`TUNNEL RUN!`** (`+350` score / `+200 XP`).
+  - **East Alpine Canyon + Hydroelectric Dam** with **8-Gate Canyon Run Speed Trial** in **Free Flight Sandbox**.
+  - **Offshore Oil Platform Complex** with live burning gas flare stack.
+- **Combat & Avionics Upgrades:**
+  - **Post-Stall Maneuver (`PSM` Cobra Flip):** Hold **`T` (TVC) + `X` (Airbrake)** below 325 m/s to snap-flip onto a bandit's tail & shake close-range Fox-2 locks.
+  - **IR Sun-Decoying:** Fly into the sun glare to spoof incoming heat-seekers (`☀ SUN DECOY!`).
+  - **1st-Person Fighter Cockpit Glass HUD** (`C` / `CAM` → Cockpit): rotating pitch ladder, bank arc, canopy bow, live Mach readout.
+  - **Mach 1.0+ Sonic Boom Vapor Cone**, **RWR Directional Missile Threat Chevrons** around the radar ring, **Tactical Killfeed Ticker**, and **Tactical Wingman Commands (`1`–`4` / `WING`)**.
+  - **4-Mode Sky & Weather (`SKY` button):** Sundown, Twilight, Night Ops (with sweeping **Anti-Air Searchlights**), and Storm Squall (crosswind turbulence, lightning, thunder & HUD rain streaks).
+
+## 23-Mission Campaign + Endless & Free Flight
+- **Missions 1–10:** Core air superiority, naval/harbor strikes, drone swarms & fortress nuke ops.
+- **Mission 11 (`Canyon Run`)** & **Mission 12 (`Carrier Ops`)**
+- **Mission 13 (`Ghost Corridor`):** Terrain-masked radar stealth strike.
+- **Mission 14 (`Endless Ace`):** Infinite escalating survival waves with Ace Bosses every 3rd wave.
+- **Mission 15 (`Blackout Raid`):** Night strike on South Port fuel depots & channel bridge.
+- **Mission 16 (`Operation Sundown`):** 3-phase combined-arms finale + Twin-Ace duel (`SOL-1` & `SOL-2`).
+- **Mission 17 (`Sky Fortress`):** High-altitude intercept against 4 Heavy Strategic Bombers.
+- **Mission 18 (`Bridgehead Strike`):** Offshore Oil Rig & Sundown Bay Bridge defense.
+- **Mission 19 (`Sea Skimmer`):** Low-altitude wave-skimming strike against 6 hostile missile destroyers.
+- **Mission 20 (`Air Force One`):** Live 3D VIP Transport Escort across the bay through 3 ambush waves.
+- **Mission 21 (`Sky Leviathan`):** Giant 140 m Flying-Wing Airborne Drone Carrier Boss (destroy 4 wing engines to expose the core!).
+- **Mission 22 (`Tunnel Strike`):** Dive into the Mountain Tunnel, destroy the underground Reactor Core, and outrun the 12 s collapse!
+- **Mission 23 (`Ace Gauntlet`):** 5-Round Ace Squadron Boss Rush with automatic mid-air rearm between rounds.
+- **Free Flight Sandbox (`FREE FLIGHT` button):** Explore the whole map freely, run the 8-gate Canyon Speed Trial, or press **`K`** anytime for an instant dogfight.
