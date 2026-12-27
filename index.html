@@ -847,6 +847,20 @@ jetMeshes.b1b=build(({loft,slab})=>{
   loft([[-5.8,.58,.32,-.64],[-5.1,.08,.08,-.64]],s*2.1,2,10); // quad afterburner glow
  }
 });
+jetMeshes.f4=build(({loft,slab})=>{
+ // F-4E Phantom II: drooping needle nose, tandem canopy, twin shoulder splitter-plate intakes, upturned dihedral wingtips & drooped anhedral tailplanes
+ loft([[10.8,0,0,-.12],[8.6,.34,.32,-.04],[5.6,.78,.62,.02],[1.2,1.12,.74,.02],[-4.6,1.06,.68,0],[-7.8,.78,.52,.12]],0,0,22);
+ loft([[6.8,0,0,.44],[5.0,.42,.46,.58],[1.8,.44,.48,.58],[.2,.24,.26,.46]],0,1); // tandem Phantom canopy
+ slab([[-.16,.46,-3.8],[.16,.46,-3.8],[.12,3.45,-7.6],[-.12,3.45,-7.6]],[.07,0,0],0); // tall swept Phantom vertical tail
+ for(const s of[-1,1]){
+  slab([[s*.78,.32,4.2],[s*1.52,.32,3.4],[s*1.52,-.26,3.4],[s*.78,-.26,4.2]],[0,0,-6.6],3); // twin shoulder splitter intakes
+  slab([[s*.95,-.08,1.8],[s*4.2,-.12,-1.6],[s*4.1,-.12,-3.6],[s*1.0,-.08,-3.8]],[0,.08,0],0); // inner swept Phantom wing
+  slab([[s*4.1,-.12,-1.6],[s*5.8,.48,-2.8],[s*5.6,.48,-4.2],[s*4.0,-.12,-3.6]],[0,.08,0],0); // iconic upturned dihedral outer wingtips
+  slab([[s*.72,.08,-5.4],[s*3.2,-.58,-7.2],[s*3.0,-.58,-8.2],[s*.72,.08,-7.6]],[0,.06,0],0); // iconic drooped anhedral tailplanes
+  loft([[-6.8,.44,.44,-.18],[-7.8,.36,.36,-.18]],s*.48,3,12); // twin J79 nozzles
+  loft([[-7.7,.3,.3,-.18],[-7.1,.06,.06,-.18]],s*.48,2,8);
+ }
+});
 const icebergMesh=build(({quad})=>{
  // Towering 240m jagged glacial sea-iceberg spire (true Y-axis vertical crystal prism)
  const rings=[[0,135,0,0],[55,108,14,-10],[130,72,-12,16],[195,38,8,-8],[242,6,0,0]];
@@ -1660,7 +1674,8 @@ const AIRCRAFT=[
  {id:'f117',name:'F-117A Nighthawk',lv:9,rcs:.30,spdMul:.96,turnMul:.98,gunMul:1.05,hpMul:1.18,lockMul:1.25,spwCdMul:.88,extraAmmo:2,extraBombs:8,bombMul:1.45,tvc:0,sun:.008,tint:[.08,.09,.11],role:'Faceted stealth strike icon: lowest 0.30x RCS, +8 precision bombs (1.45x blast), +25% faster lock-on'},
  {id:'gripen',name:'Saab JAS 39E Gripen',lv:5,rcs:.70,spdMul:1.10,turnMul:1.26,gunMul:1.12,hpMul:1.05,lockMul:1.16,spwCdMul:.85,extraAmmo:2,tvc:.20,sun:.002,tint:[.45,.48,.51],role:'Agile Swedish delta-canard fighter: +26% turn, +16% faster lock, -15% SPW cooldown, 0.70x low RCS'},
  {id:'sr71',name:'SR-71A Blackbird',lv:14,rcs:.48,spdMul:1.44,turnMul:.92,gunMul:1.10,hpMul:1.12,lockMul:1.28,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.008,tint:[.07,.07,.09],role:'Mach 3.2+ titanium spy plane: extreme 1.44x supercruise speed, 0.48x stealth RCS, +28% lock-on, thermal plasma shimmer'},
- {id:'b1b',name:'B-1B Lancer',lv:12,rcs:.62,spdMul:1.18,turnMul:.84,gunMul:1.05,hpMul:1.55,lockMul:1.15,spwCdMul:.88,extraAmmo:4,extraBombs:16,bombMul:1.75,tvc:0,sun:.004,tint:[.22,.23,.26],role:'Supersonic swing-wing heavy bomber ("Bone"): +16 heavy bombs (1.75x blast), 1.55x hull, 1.18x dash speed'}];
+ {id:'b1b',name:'B-1B Lancer',lv:12,rcs:.62,spdMul:1.18,turnMul:.84,gunMul:1.05,hpMul:1.55,lockMul:1.15,spwCdMul:.88,extraAmmo:4,extraBombs:16,bombMul:1.75,tvc:0,sun:.004,tint:[.22,.23,.26],role:'Supersonic swing-wing heavy bomber ("Bone"): +16 heavy bombs (1.75x blast), 1.55x hull, 1.18x dash speed'},
+ {id:'f4',name:'F-4E Phantom II',lv:3,rcs:1.15,spdMul:1.15,turnMul:.96,gunMul:1.20,hpMul:1.22,lockMul:1.06,spwCdMul:.94,extraAmmo:6,tvc:0,sun:0,tint:[.40,.42,.38],role:'Legendary twin-engine supersonic interceptor: +15% speed, +20% gun punch, +22% heavy hull, +6 missiles'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
@@ -1669,7 +1684,8 @@ const SPW_LIST=[
  {id:'lasm',name:'LASM Long-Range Anti-Ship Missile',short:'LASM',lv:6,ammo:6,cd:2.4,desc:'Locks ships, SAMs, flak, reactors, bosses & the Sky Leviathan out to 8,500 m. Sea-skims, pops up, then dives: 480 damage, 180 m splash'},
  {id:'tls',name:'TLS Tactical Laser System',short:'TLS',lv:10,ammo:5,cd:2.2,desc:'1.8 s continuous piercing crimson laser straight ahead, 3,800 m, 380 DPS burn through everything in the beam'},
  {id:'8aam',name:'8AAM Octo-Salvo',short:'8AAM',lv:8,ammo:5,cd:2.2,desc:'Locks up to 8 targets in the forward cone and unleashes a massive 8-missile Macross swarm'},
- {id:'qaam',name:'QAAM Quick-Turn Missile',short:'QAAM',lv:4,ammo:8,cd:1.3,desc:'High-G super-maneuverable dogfight missile: 2x homing turn rate, 14 s burn, 135 dmg — shreds Rival Aces'}];
+ {id:'qaam',name:'QAAM Quick-Turn Missile',short:'QAAM',lv:4,ammo:8,cd:1.3,desc:'High-G super-maneuverable dogfight missile: 2x homing turn rate, 14 s burn, 135 dmg — shreds Rival Aces'},
+ {id:'mpbm',name:'MPBM Burst Missile',short:'MPBM',lv:12,ammo:4,cd:3.0,desc:'Ace super-missile: detonates in a 260 m crimson plasma shockwave sphere dealing 320 AoE damage to air & surface clusters'}];
 const MEDALS=[
  {id:'gunslinger',name:'Gunslinger',desc:'5 gun kills in one sortie'},
  {id:'solar_trickster',name:'Solar Trickster',desc:'Spoof 2 enemy missiles into the sun in one sortie'},
@@ -1727,13 +1743,13 @@ let killFeed=[],machBoomCd=0,wasSupersonic=false,psmActive=false,tacMap=false,ba
 const BAY_RINGS=[[1800,320,1000],[800,260,-1800],[0,85,-4200],[-1200,240,-5800],[-2800,300,-7200],[-3600,190,-9000],[-1800,420,-6200],[1400,260,-3800],[4800,160,-2400],[3400,340,600]];
 function pushKillFeed(e,kind){
  const tgt=kind==='jet'?(e.boss?'ACE BOSS':e.bomber?'HEAVY BOMBER':'BANDIT'):kind==='ground'?(e.kind==='sam'?'SAM SITE':e.aa?'FLAK BATTERY':'WARSHIP'):kind==='cruise'?'CRUISE MSL':'DRONE';
- const wpn=e.lastHit==='gun'?'GUNS':e.lastHit==='rail'?'EML RAILGUN':e.lastHit==='faeb'?'FAEB':e.lastHit==='4aam'?'4AAM':e.lastHit==='8aam'?'8AAM':e.lastHit==='qaam'?'QAAM':e.lastHit==='tls'?'TLS LASER':e.lastHit==='lasm'?'LASM':'MISSILE';
+ const wpn=e.lastHit==='gun'?'GUNS':e.lastHit==='rail'?'EML RAILGUN':e.lastHit==='faeb'?'FAEB':e.lastHit==='4aam'?'4AAM':e.lastHit==='8aam'?'8AAM':e.lastHit==='qaam'?'QAAM':e.lastHit==='mpbm'?'MPBM BURST':e.lastHit==='tls'?'TLS LASER':e.lastHit==='lasm'?'LASM':'MISSILE';
  const stk=combo>=2?'  x'+combo:'';
  killFeed.push({txt:'VIPER-1  ▸  '+tgt+'  ['+wpn+']'+stk,t:4.8,boss:!!(e&&e.boss)});
  if(killFeed.length>4)killFeed.shift();
 }
 function killXp(e,kind){if(!e||e.xpDone)return;e.xpDone=true;pilot.kills++;noteKill(e);pushKillFeed(e,kind);if(kind==='jet'&&(e.boss||e.rival||e.bomber)){slowT=Math.max(slowT,.55);popT=Math.max(popT,1.4);}
- if(e.lastHit==='wing'){}else if(e.lastHit==='gun')sortie.gunKills++;else if(e.lastHit==='rail'||e.lastHit==='faeb'||e.lastHit==='4aam'||e.lastHit==='8aam'||e.lastHit==='qaam'||e.lastHit==='tls'||e.lastHit==='lasm')sortie.spwKills++;else sortie.mslKills++;
+ if(e.lastHit==='wing'){}else if(e.lastHit==='gun')sortie.gunKills++;else if(e.lastHit==='rail'||e.lastHit==='faeb'||e.lastHit==='4aam'||e.lastHit==='8aam'||e.lastHit==='qaam'||e.lastHit==='mpbm'||e.lastHit==='tls'||e.lastHit==='lasm')sortie.spwKills++;else sortie.mslKills++;
  if(e.rival){sortie.acesDowned++;pilot.career.acesDowned++;grantXp(350,'ACE BOUNTY: '+e.call);killFeed.push({txt:'VIPER-1  ▸  '+e.call+'  [ACE BOUNTY]  +350 XP',t:4.8,boss:true});if(killFeed.length>4)killFeed.shift();awardMedal('ace_hunter');radio('AWACS: '+e.call+' is down! Outstanding kill, Lead.')}
  if(e.balloon){addScore(600);grantXp(300,'STRATOSPHERE INTERCEPT');for(let k=0;k<28;k++)part(e.pos,[rnd(-65,65),rnd(-35,55),rnd(-65,65)],rnd(1.4,3.0),4,18,[.96,.97,1],false,.65);say('STRATOSPHERE INTERCEPT! STRATO-1 Spy Balloon downed (+600)',3.6);radio('AWACS: Splash one high-altitude reconnaissance balloon at 3,400 m! Clean intercept, '+pilotCallsign()+'!')}
  if(e.wingHit&&!e.assistDone){e.assistDone=true;sortie.wingAssists++;grantXp(40,'WINGMAN ASSIST');killFeed.push({txt:(e.wingBy||'VIPER-2')+'  ▸  '+(e.wingKill?'KILL':'ASSIST')+'  [WINGMAN]  +40 XP',t:4.8,boss:false});if(killFeed.length>4)killFeed.shift()}
@@ -1974,6 +1990,10 @@ function fireSpw(){if(state!=='play')return;
   spwAmmo--;spwCd=s.cd*curJet().spwCdMul;
   missiles.push({pos:add(P.pos,add(mul(b.u,-1.4),mul(b.r,(spwAmmo%2?1:-1)*3.0))),dir:b.f.slice(),spd:P.spd+180,tgt:t,life:14,foe:false,src:'qaam'});
   say('QAAM FOX-2 · HIGH-G LOCK!',1.5);boom(.6,2400,.8);sfxLaunch();shake=Math.max(shake,.28)}
+ else if(s.id==='mpbm'){const t=lock&&lock.hp>0?lock:null;if(!t){say('MPBM: lock onto any target first.',1.5);beep(200);return}
+  spwAmmo--;spwCd=s.cd*curJet().spwCdMul;
+  missiles.push({pos:add(P.pos,add(mul(b.u,-1.8),mul(b.r,(spwAmmo%2?1:-1)*3.2))),dir:b.f.slice(),spd:P.spd+210,tgt:t,life:16,foe:false,src:'mpbm'});
+  say('MPBM BURST MISSILE AWAY!',1.8);boom(1.0,1600,1.2);sfxLaunch();shake=Math.max(shake,.45)}
  else if(s.id==='eml'){spwAmmo--;spwCd=s.cd*curJet().spwCdMul;
   const o=add(P.pos,mul(b.f,10)),dir=b.f.slice(),R=4500;let end=add(o,mul(dir,R)),hits=0;
   for(const e of allTargets()){const ap=sub(e.pos,o),proj=dot(ap,dir);if(proj<0||proj>R)continue;
@@ -3257,7 +3277,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
     else{say('☀ IR seeker blinded by the sun!',1.8)}
    }else{
     m.dir=norm(add(m.dir,mul(sub(toT,m.dir),Math.min(1,dt*(m.foe?1.7:(m.src==='qaam'?12.8:6.4)+upg('ord')*.4)))));
-    if(d<Math.max(m.foe?16:28,m.spd*dt*1.35)){m.life=0;if(m.foe){if(P.barrel>0){say('Dodged it!',1.5);m.life=1;m.tgt=null}else{explode(m.pos,.7);hurtP(34)}}else{m.tgt.hp-=m.src==='wing'?(m.wingDmg||60):m.src==='qaam'?(m.tgt.boss?78:135):(m.tgt.boss?55:100);m.tgt.lastHit=m.src||'missile';if(m.src==='wing'){m.tgt.wingHit=true;m.tgt.wingBy=m.wing;if(m.tgt.hp<=0)m.tgt.wingKill=true};hitT=.25;hitKill=m.tgt.hp<=0}}
+    if(d<Math.max(m.foe?16:m.src==='mpbm'?48:28,m.spd*dt*1.35)){m.life=0;if(m.foe){if(P.barrel>0){say('Dodged it!',1.5);m.life=1;m.tgt=null}else{explode(m.pos,.7);hurtP(34)}}else if(m.src==='mpbm'){explode(m.pos,2.8);shake=Math.max(shake,1.1);secondaries.push({pos:m.pos.slice(),t:.28,big:2.4});for(let k=0;k<36;k++)part(m.pos,[rnd(-160,160),rnd(-160,160),rnd(-160,160)],rnd(.5,1.2),6,28,[18,4,3],true,.9);let hits=0;for(const tg of allTargets()){if(tg.hp>0&&len(sub(tg.pos,m.pos))<260){tg.hp-=320;tg.lastHit='mpbm';hits++}}hitT=.32;hitKill=hits>0;say('MPBM PLASMA BURST · '+hits+' HIT'+(hits===1?'':'S')+'!',2.0)}else{m.tgt.hp-=m.src==='wing'?(m.wingDmg||60):m.src==='qaam'?(m.tgt.boss?78:135):(m.tgt.boss?55:100);m.tgt.lastHit=m.src||'missile';if(m.src==='wing'){m.tgt.wingHit=true;m.tgt.wingBy=m.wing;if(m.tgt.hp<=0)m.tgt.wingKill=true};hitT=.25;hitKill=m.tgt.hp<=0}}
    }
   }else if(m.sunLured){
    m.dir=norm(add(m.dir,mul(sub(SUN,m.dir),Math.min(1,dt*3.8))));
@@ -3419,7 +3439,7 @@ function camera(dt){const b=basis(P.h,P.p,0);let eye,look,fov=1.05,up=[0,1,0];
  else if(camMode===1){const br=basis(P.h,P.p,P.roll);eye=add(P.pos,add(mul(br.f,3.6),mul(br.u,1.15)));look=add(eye,mul(br.f,90));up=br.u;fov=1.12+ab*.08+spdK*.2}
  else if(camMode===3){const br=basis(P.h,P.p,P.roll*.5);eye=add(P.pos,add(mul(br.r,18),add(mul(br.f,-2),mul(br.u,1.5))));look=add(P.pos,mul(br.f,28));up=br.u;fov=.95}
  else if(camMode===4){const br=basis(P.h,P.p,P.roll);eye=add(P.pos,mul(br.f,11));look=add(P.pos,mul(br.f,140));up=br.u;fov=1.0+spdK*.2}
- else if(camMode===5){const ms=missiles.find(q=>!q.foe&&q.life>0);if(ms){eye=add(sub(ms.pos,mul(ms.dir,16)),[0,3,0]);look=add(ms.pos,mul(ms.dir,60));fov=1.15}else{const br=basis(P.h,P.p,P.roll*.35);eye=add(P.pos,add(mul(br.f,-30),mul(br.u,7.5)));look=add(P.pos,mul(br.f,46));up=br.u}}
+ else if(camMode===5){const ms=(lasms.length?lasms[lasms.length-1]:null)||[...missiles].reverse().find(q=>!q.foe&&q.life>0);if(ms){eye=add(sub(ms.pos,mul(ms.dir,18)),[0,3.5,0]);look=add(ms.pos,mul(ms.dir,65));fov=1.15}else{const br=basis(P.h,P.p,P.roll*.35);eye=add(P.pos,add(mul(br.f,-30),mul(br.u,7.5)));look=add(P.pos,mul(br.f,46));up=br.u}}
  else if(camMode===6){const a=time*.3;eye=add(P.pos,[Math.sin(a)*46,9+Math.sin(time*.5)*4,Math.cos(a)*46]);look=P.pos;fov=.82}
  else{const br=basis(P.h,P.p,P.roll*.35);eye=add(P.pos,add(mul(br.f,-30-(P.spd-260)*.025-ab*6),mul(br.u,7.5)));look=add(P.pos,add(mul(br.f,46),mul(br.u,2.4)));up=br.u;fov=1.02+P.thr*.1+ab*.16+spdK*.22}
  if(lookBack&&state!=='menu'&&camMode!==2){const br=basis(P.h,P.p,P.roll);eye=add(P.pos,add(mul(br.f,16),mul(br.u,3)));look=add(P.pos,mul(br.f,-80));up=br.u}

@@ -3,6 +3,8 @@
 Play live: https://deli6767.github.io/sundown-strike/
 
 ## Aircraft, Loadouts & Progression
+- **21st Playable Real-Life Jet — `F-4E Phantom II` (Lv 3):** Legendary twin-engine supersonic interceptor with custom 3D upturned dihedral wingtips & drooped tailplanes, `+15%` speed, `+20%` gun punch, `+22%` heavy hull, and `+6` missiles.
+- **9th Special Weapon — `MPBM` Multi-Purpose Burst Missile (Lv 12):** Ace Combat-style super-missile that detonates in a `260 m` crimson plasma shockwave sphere dealing `320` AoE damage to air & surface clusters; `Missile Cam` (`C`) now tracks your newest active `MPBM` / `LASM` / `QAAM` straight to impact.
 - **20th Playable Real-Life Jet — `B-1B Lancer` ("Bone", Lv 12):** Supersonic variable-sweep strategic bomber with custom 3D swing-wing & cruciform-tail silhouette, `+16` heavy bombs (`1.75x` blast), `1.55x` hull, `1.18x` dash speed, and `+4` missiles.
 - **14 Total Paint Liveries (`LIVERY` — live in 3D Hangar Showcase):** Added **Jolly Rogers** (Lv 7) and **Sakura Sunset** (Lv 15).
 - **`ACE MOMENTUM ×5` Killstreak Adrenaline Surge:** Chaining 5 kills triggers an instant combat surge (`+20%` hull patch, `+2` flares, full Overboost & `+150 XP`).
