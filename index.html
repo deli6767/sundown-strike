@@ -1089,6 +1089,7 @@ const MISSIONS=[
  {name:'14  Endless Ace', blurb:'ENDLESS SURVIVAL: Infinite escalating waves with an Ace Boss every 3rd wave. Use airfields or the KC-10 Skyhook tanker to rearm between waves.', count:4, waves:999, nuke:false, ammo:24, endless:true},
  {name:'15  Blackout Raid', blurb:'NIGHT OPS RAID: Hit 5 South Port fuel depots & channel bridge pylons under cover of darkness while dodging defending fighters.', count:5, waves:1, nuke:false, ammo:22, ground:true, blackout:true},
  {name:'16  Operation Sundown', blurb:'FINALE: Launch off CVN-77 USS Sundown (or airborne if Runway Start is OFF). Phase 1: knock out the coastal SAM & flak batteries and naval destroyers guarding the East Alpine Canyon. Phase 2: intercept cruise missiles and escorts over the bay. Phase 3: duel the Twin-Ace squadron SOL-1 & SOL-2.', count:0, waves:1, nuke:false, ammo:26, finale:true},
+ {name:'17  Sky Fortress', blurb:'HIGH-ALTITUDE INTERCEPT: 4 Heavy Strategic Bombers & 4 escorts are inbound at 2,800 m toward Sundown International. Shoot down all bombers before they cross the bay!', count:8, waves:1, nuke:false, ammo:24, bomberRaid:true},
 ];
 let grounds=[],bombs=[],bombCd=0,stealthDet=0,stealthAlert=false,stealthMasked=false;
 const radarDomeMesh=build(({loft,slab})=>{
@@ -1113,6 +1114,20 @@ const tankerMesh=build(({loft,slab})=>{
  slab([[-.35,-1.2,-22],[.35,-1.2,-22],[.25,-7.5,-42],[-.25,-7.5,-42]],[0,.5,0],13);
 });
 let tanker={pos:[-1400,2400,5200],h:0,p:0,roll:-.12,ang:0,refuelT:0,refuelCd:0};
+// --- Smith: E-767 OVERLORD Airborne AWACS (spinning radar rotodome + +30% lock speed datalink) ---
+const awacsMesh=build(({loft,slab})=>{
+ loft([[22,0,0,0],[16,2.4,2.2,0],[8,2.9,2.7,0],[-14,2.8,2.5,0],[-24,1.3,1.1,0],[-27,.4,.4,0]],0,0,10);
+ for(const q of[-1,1]){
+  slab([[q*2.4,-.2,5],[q*24,-.7,-7],[q*24,-.7,-11],[q*2.4,-.2,-4]],[0,.5,0],10);
+  slab([[q*9.5,-2.1,2],[q*11.3,-2.1,2],[q*11.3,-2.1,-4],[q*9.5,-2.1,-4]],[0,1.7,0],3);
+  slab([[q*1.2,5.8,-19],[q*8.8,5.8,-24],[q*8.8,5.8,-26],[q*1.2,5.8,-23]],[0,.4,0],10);
+ }
+ slab([[-.45,.8,-15],[.45,.8,-15],[.45,6.8,-22],[-.45,6.8,-22]],[0,.5,0],10);
+ // Dorsal rotodome struts + wide radar saucer
+ slab([[-1.1,2.6,-2],[1.1,2.6,-2],[1.1,6.4,-4],[-1.1,6.4,-4]],[0,.5,0],3);
+ slab([[-5.5,6.4,2.2],[5.5,6.4,2.2],[5.5,6.4,-8.2],[-5.5,6.4,-8.2]],[0,1.2,0],12);
+});
+let awacs={pos:[600,3650,1400],h:0,ang:1.2,linked:false};
 let bestWave=1;try{bestWave=+localStorage.getItem('sundownBestWave')||1}catch(e){}
 // --- Smith: Living World Ambient Air Traffic (civilian airliners between SUN-INTL, NOR-AFB, SPN-NAS) ---
 const airTraffic=[
@@ -1169,7 +1184,7 @@ function paintPilot(){const el=document.getElementById('pilotLine');if(!el)retur
  el.textContent='PILOT  LV '+pilot.level+'  '+rankFor(pilot.level).toUpperCase()+'   XP '+pr.into+(pr.need?' / '+pr.need:' (MAX)')+'   UPGRADE PTS '+pilot.sp+'   KILLS '+pilot.kills+'   MISSIONS '+pilot.missions+'   JET '+curJet().name.toUpperCase()+'   SPW '+curSpw().short}
 let killFeed=[],machBoomCd=0,wasSupersonic=false;
 function pushKillFeed(e,kind){
- const tgt=kind==='jet'?(e.boss?'ACE BOSS':'BANDIT'):kind==='ground'?(e.kind==='sam'?'SAM SITE':e.aa?'FLAK BATTERY':'WARSHIP'):kind==='cruise'?'CRUISE MSL':'DRONE';
+ const tgt=kind==='jet'?(e.boss?'ACE BOSS':e.bomber?'HEAVY BOMBER':'BANDIT'):kind==='ground'?(e.kind==='sam'?'SAM SITE':e.aa?'FLAK BATTERY':'WARSHIP'):kind==='cruise'?'CRUISE MSL':'DRONE';
  const wpn=e.lastHit==='gun'?'GUNS':e.lastHit==='rail'?'EML RAILGUN':e.lastHit==='faeb'?'FAEB':e.lastHit==='4aam'?'4AAM':'MISSILE';
  const stk=combo>=2?'  x'+combo:'';
  killFeed.push({txt:'VIPER-1  ▸  '+tgt+'  ['+wpn+']'+stk,t:4.8,boss:!!(e&&e.boss)});
@@ -1177,7 +1192,7 @@ function pushKillFeed(e,kind){
 }
 function killXp(e,kind){if(!e||e.xpDone)return;e.xpDone=true;pilot.kills++;noteKill(e);pushKillFeed(e,kind);
  if(e.wingHit&&!e.assistDone){e.assistDone=true;grantXp(40,'WINGMAN ASSIST');killFeed.push({txt:(e.wingBy||'VIPER-2')+'  ▸  '+(e.wingKill?'KILL':'ASSIST')+'  [WINGMAN]  +40 XP',t:4.8,boss:false});if(killFeed.length>4)killFeed.shift()}
- if(kind==='jet'&&e.boss)grantXp(400,'BOSS KILL');
+ if(kind==='jet'&&e.boss)grantXp(400,'BOSS KILL');else if(kind==='jet'&&e.bomber)grantXp(250,'BOMBER KILL');
  else if(kind==='jet'){if(e.lastHit==='gun')grantXp(140,'GUN KILL');else grantXp(100,'MISSILE KILL')}
  else if(kind==='ground')grantXp(90,e.kind==='sam'?'SAM KILL':e.aa?'FLAK KILL':'SHIP KILL');
  else if(kind==='cruise')grantXp(120,'CRUISE KILL');
@@ -1506,6 +1521,16 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.finale?(rwyMode===0
   grounds.push({pos:[-3400,12,11800],hp:95,cd:0,kind:'radar',rad:4600,name:'BAY EARLY-WARNING'});
   grounds.push({pos:[1800,12,16200],hp:95,cd:0,kind:'radar',rad:4600,name:'NORTH AFB RADAR'});
   aa=[];
+ }else if(M.bomberRaid){
+  P.pos=[2400,2550,1800];P.h=Math.PI*.15;
+  enemies.forEach((e,i)=>{
+   if(i<4){
+    e.bomber=true;e.hp=240;e.maxHp=240;e.spd=195;
+    e.pos=[-6200+(i-1.5)*950,2750+(i%2)*140,12400-i*420];e.h=Math.atan2(2600-e.pos[0],2400-e.pos[2]);
+   }else{
+    e.pos=[-5800+(i-5.5)*850,2950,11400];e.h=Math.PI;
+   }
+  });
  }else if(M.blackout){
   if(skyMode===0){skyMode=2;if(skyBtn)skyBtn.textContent='SKY: NIGHT OPS'}
   P.pos=[-3600,1450,-3200];P.h=Math.PI;P.bombs=12;
@@ -1736,7 +1761,16 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   if(state==='play'&&spdK>.05){shake=Math.max(shake,spdK*.22+ab*.12);
    const bb=basis(P.h,P.p,P.roll);for(let i=0;i<Math.round(spdK*5);i++){const a=rnd(0,6.283),r=rnd(9,16);part(add(P.pos,add(mul(bb.f,rnd(-6,4)),add(mul(bb.r,Math.cos(a)*r),mul(bb.u,Math.sin(a)*r)))),mul(dirOf(P.h,P.p),-P.spd*.15),rnd(.18,.35),.5,2.2,[1.6,1.7,1.9],true,.35)}
    if(spdK>.55&&Math.random()<dt*3)boom(.18,90,.5)}
-  // --- Smith: KC-10 SKYHOOK orbit + mid-air refuel/rearm ---
+  // --- Smith: E-767 OVERLORD AWACS orbit + Datalink lock boost ---
+ if(!MISSIONS[mission].groundCmd){
+  awacs.ang+=dt*.024;
+  const ax=Math.cos(awacs.ang)*4600,az=2200+Math.sin(awacs.ang)*4600;
+  awacs.h=Math.atan2(ax-awacs.pos[0],az-awacs.pos[2]);
+  awacs.pos=[ax,3650,az];
+  awacs.linked=state==='play'&&len(sub(P.pos,awacs.pos))<3800;
+  if(awacs.linked&&lock&&lockT<1)lockT=Math.min(1,lockT+dt*.32);
+ }else awacs.linked=false;
+ // --- Smith: KC-10 SKYHOOK orbit + mid-air refuel/rearm ---
  {tanker.ang=(tanker.ang+dt*.046)%6.28318;
   const cx=-1200,cz=5600,rad=4100;
   const nx=cx+Math.cos(tanker.ang)*rad,nz=cz+Math.sin(tanker.ang)*rad;
@@ -2091,8 +2125,9 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);meshP.use();gl.uniformMatrix4fv(meshP.u('VP'),false,VP);gl.uniform3fv(meshP.u('eye'),C.eye);gl.uniform1i(meshP.u('bg'),0);gl.uniform1i(meshP.u('N'),1);gl.uniform2f(meshP.u('res'),W,Hh);gl.uniform1f(meshP.u('flash'),fl);gl.uniform1f(meshP.u('time'),time);
  if(state!=='dead'&&P.hp>0&&camMode!==1&&camMode!==4&&!MISSIONS[mission].groundCmd){const roll=P.roll+(P.barrel>0?P.bdir*(1-P.barrel/1.1)*6.28318:0);drawMesh(jetMeshFor(curJet()),mat(P.pos,basis(P.h,P.p,roll)),curJet().tint,P.thr+ab,1)}
  if(!MISSIONS[mission].groundCmd)drawMesh(tankerMesh,mat(tanker.pos,basis(tanker.h,0,-.12),1),[.55,.58,.64],.45,0);
+ if(!MISSIONS[mission].groundCmd)drawMesh(awacsMesh,mat(awacs.pos,basis(awacs.h,0,-.08),1.08),[.62,.68,.76],.45,0);
  for(const af of airTraffic)drawMesh(tankerMesh,mat(af.pos,basis(af.h,0,0),.72),[.86,.88,.92],.35,0);
- for(const e of enemies)drawMesh(enemyJet,mat(e.pos,basis(e.h,e.p,e.roll),e.boss?3.4:1),e.boss?[.18,.08,.08]:[.26,.12,.1],.6,2);
+ for(const e of enemies){if(e.bomber)drawMesh(tankerMesh,mat(e.pos,basis(e.h,e.p,e.roll*.4),1.15),[.18,.20,.24],.55,0);else drawMesh(enemyJet,mat(e.pos,basis(e.h,e.p,e.roll),e.boss?3.4:1),e.boss?[.18,.08,.08]:[.26,.12,.1],.6,2);}
  for(const a of allies)drawMesh(jet,mat(a.pos,basis(a.h,a.p,a.roll)),[.16,.24,.28],.7,1);
  for(const c of cruise){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));drawMesh(missile,mat(c.pos,basis(h,p,0),1.7),[.45,.42,.32],.4)}
  for(const c of gSwarm){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));if(c.drone)drawMesh(enemyJet,mat(c.pos,basis(h,p,0),.38),[.22,.26,.3],.8);else drawMesh(missile,mat(c.pos,basis(h,p,0),2.2),[.68,.64,.55],1.2)}
@@ -2233,7 +2268,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   {if(killFeed.length&&(state==='play'||state==='won')){
    g.save();g.textAlign='right';g.font='600 11px ui-monospace,Consolas,monospace';
    killFeed.forEach((kf,idx)=>{
-    const a=clamp(kf.t,0,1);const yy=94+idx*20;
+    const a=clamp(kf.t,0,1);const yy=202+idx*20;
     g.fillStyle='rgba(7,10,18,'+(0.52*a).toFixed(2)+')';g.fillRect(w-296,yy-13,278,17);
     g.fillStyle=kf.boss?('rgba(255,210,110,'+a.toFixed(2)+')'):('rgba(220,242,255,'+a.toFixed(2)+')');
     g.fillText(kf.txt,w-24,yy);
@@ -2246,6 +2281,8 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
    if(dTk<7500||P.ammo<4||P.hp<50){
     const sTk=project(tanker.pos);
     if(sTk&&sTk[0]>0&&sTk[0]<w&&sTk[1]>0&&sTk[1]<h){g.strokeStyle='#5ef2ff';g.strokeRect(sTk[0]-12,sTk[1]-12,24,24);text('KC-10 SKYHOOK  '+(dTk/1000).toFixed(1)+' km',sTk[0],sTk[1]-18,'#5ef2ff')}
+    const dAw=len(sub(awacs.pos,P.pos));if(dAw<8500){const sAw=project(awacs.pos);if(sAw&&sAw[0]>0&&sAw[0]<w&&sAw[1]>0&&sAw[1]<h){g.strokeStyle='#7affd4';g.strokeRect(sAw[0]-11,sAw[1]-11,22,22);text('E-767 AWACS  '+(dAw/1000).toFixed(1)+' km',sAw[0],sAw[1]-17,'#7affd4')}}
+    if(awacs.linked){g.save();g.font='700 11px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#7affd4';g.fillText('◈ AWACS DATALINK · +30% LOCK',w/2,54);g.restore()}
    }
    if(tanker.refuelT>0){
     const pct=clamp(tanker.refuelT/2.4,0,1);
@@ -2314,7 +2351,8 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
  if(paused){g.font='200 34px system-ui';text('PAUSED  ·  press P',w/2,h/2)}
  if(state==='play'&&!cine){const cx=w-168,cy=118,R=62;g.save();g.globalAlpha=.85;g.strokeStyle='rgba(255,233,207,.55)';g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.beginPath();g.arc(cx,cy,R*.5,0,7);g.stroke();
   const plot=(pos,col,sz)=>{const dx=(pos[0]-P.pos[0]),dz=(pos[2]-P.pos[2]);const ch=Math.cos(-P.h),sh=Math.sin(-P.h);const x=dx*ch-dz*sh,z=dx*sh+dz*ch;const sc=R/9000;const px=cx+x*sc,py=cy-z*sc;if(Math.hypot(px-cx,py-cy)<R-3){g.fillStyle=col;g.beginPath();g.arc(px,py,sz,0,7);g.fill()}};
-  plot(CITY,'#ffd27a',3);plot(FORT,'#ff6a50',3);if(!MISSIONS[mission].groundCmd)plot(tanker.pos,'#5ef2ff',3.2);plot([-11200,0,-800],'#ffd27a',2.2);plot([1800,0,16800],'#9fd7ff',2.2);plot([12800,0,1400],'#c9b6a8',2.2);plot([-3600,0,-9200],'#ffd27a',2);for(const c of cruise)plot(c.pos,'#ffb04a',1.4);for(const c of drones)plot(c.pos,'#ff6a50',1.2);for(const g of aa)if(g.hp>0)plot(g.pos,'#ffb04a',1.8);for(const c of gSwarm)plot(c.pos,c.drone?'#7dffb0':'#ffb04a',1.6);for(const c of fcruise)plot(c.pos,'#9fd7ff',1.2);drawWingMap(g,cx,cy,R);for(const e of enemies)plot(e.pos,'#ff6a50',2.4);for(const sh of ships)if(!(sh.hostile&&sh.hp<=0))plot(sh.pos,sh.hostile?'#ffb04a':'#9fd7ff',1.6);for(const gr of grounds){if(gr.hp<=0)continue;if(gr.kind==='sam')plot(gr.pos,'#ffb04a',2);
+  plot(CITY,'#ffd27a',3);plot(FORT,'#ff6a50',3);if(!MISSIONS[mission].groundCmd)plot(tanker.pos,'#5ef2ff',3.2);if(!MISSIONS[mission].groundCmd)plot(awacs.pos,'#7affd4',3.2);
+  for(const m of missiles){if(!m.foe)continue;const dx=m.pos[0]-P.pos[0],dz=m.pos[2]-P.pos[2],ch=Math.cos(-P.h),sh=Math.sin(-P.h);const rx=dx*ch-dz*sh,rz=dx*sh+dz*ch;const ang=Math.atan2(rx,rz);const tx=cx+Math.sin(ang)*(R+7),ty=cy-Math.cos(ang)*(R+7);g.save();g.translate(tx,ty);g.rotate(ang);g.fillStyle=(Math.floor(time*12)%2)?'#ff3838':'#ffaa44';g.beginPath();g.moveTo(0,-5);g.lineTo(-4,4);g.lineTo(4,4);g.closePath();g.fill();g.restore()}plot([-11200,0,-800],'#ffd27a',2.2);plot([1800,0,16800],'#9fd7ff',2.2);plot([12800,0,1400],'#c9b6a8',2.2);plot([-3600,0,-9200],'#ffd27a',2);for(const c of cruise)plot(c.pos,'#ffb04a',1.4);for(const c of drones)plot(c.pos,'#ff6a50',1.2);for(const g of aa)if(g.hp>0)plot(g.pos,'#ffb04a',1.8);for(const c of gSwarm)plot(c.pos,c.drone?'#7dffb0':'#ffb04a',1.6);for(const c of fcruise)plot(c.pos,'#9fd7ff',1.2);drawWingMap(g,cx,cy,R);for(const e of enemies)plot(e.pos,'#ff6a50',2.4);for(const sh of ships)if(!(sh.hostile&&sh.hp<=0))plot(sh.pos,sh.hostile?'#ffb04a':'#9fd7ff',1.6);for(const gr of grounds){if(gr.hp<=0)continue;if(gr.kind==='sam')plot(gr.pos,'#ffb04a',2);
    else if(gr.kind==='radar'){plot(gr.pos,'#ff5a45',3.2);
     const dx=gr.pos[0]-P.pos[0],dz=gr.pos[2]-P.pos[2],ch=Math.cos(-P.h),sh=Math.sin(-P.h),sc=R/9000;
     const rx2=(dx*ch-dz*sh)*sc,ry2=-(dx*sh+dz*ch)*sc,rRad=gr.rad*sc;
