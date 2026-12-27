@@ -111,3 +111,8 @@ Play live: https://deli6767.github.io/sundown-strike/
   - **`H`** hides the whole HUD for clean wallpaper screenshots (press `H` again to bring it back). `H` does not fire the barrage while in Photo Mode.
   - **`O`** or **`Esc`** exits and combat resumes exactly where it froze (`Esc` does not pause).
   - A subtle bottom pill reads `PHOTO MODE · DRAG TO ORBIT · SCROLL ZOOM · H HIDE HUD · O EXIT`. `O` Photo Mode is also listed in the `CONTROLS` panel.
+
+### B-2 Spirit Stealth Bomber, Martin-Baker Ejection Seat & Offshore Wind Farm (Greg)
+- **11th Playable Real-Life Jet — `B-2 Spirit` (Lv 11 / Chaos Unlock All):** Custom 3D flying-wing strategic stealth bomber with the lowest radar signature in the game (**`0.35x` RCS**), **`+12` heavy free-fall bombs** usable on *any* mission (including Free Flight & Skirmish), **`1.6x` bomb blast radius & damage**, and **`1.4x` hull**.
+- **Real-Time Martin-Baker Ejection Seat & 3D Parachute Survival (`Y` key):** When hull drops to **≤ 35%** (or anytime in Free Flight), press **`Y`** to punch out! Launches your rocket seat, deploys a 3D parachute canopy overhead while your flaming unmanned jet spirals down and crashes, triggers a `JOLLY-1` CSAR rescue callout, and saves **`+150 XP`**.
+- **3D Offshore Wind Farm & Coastal Lighthouse + `WIND SLALOM!` Stunt:** Six 160 m offshore wind turbines with **live spinning 3D rotor blades** west of `CVN-77` (`[1800, 0, -4200..-1800]`) plus a 110 m Coastal Lighthouse (`[4200, 0, 6200]`). Threading the spinning rotors awards **`WIND SLALOM! +300` / `+180 XP`**.

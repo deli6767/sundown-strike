@@ -690,6 +690,31 @@ const subMesh=build(({loft,slab})=>{
  slab([[-1.2,0,-74],[1.2,0,-74],[1.2,0,-88],[-1.2,0,-88]],[0,16,0],0);
  slab([[-14,1,-76],[14,1,-76],[14,1,-86],[-14,1,-86]],[0,1.8,0],0);
 });
+jetMeshes.b2=build(({loft,slab})=>{
+ // B-2 Spirit Stealth Flying-Wing Strategic Bomber: blended center body, sawtooth W trailing edge, twin dorsal stealth intakes
+ loft([[6.8,0,0,0],[4.8,1.5,.55,.15],[1.5,2.4,.75,.2],[-2.8,2.2,.55,.1],[-6.2,1.1,.28,0]],0,0,22);
+ loft([[5.2,0,0,.46],[3.8,.7,.32,.56],[2.0,.82,.36,.52],[.8,.35,.18,.44]],0,1); // stealth cockpit glass
+ for(const s of[-1,1]){
+  // Huge swept flying wing with sawtooth trailing edge
+  slab([[s*1.4,0,4.6],[s*12.8,-.08,-3.8],[s*11.8,-.08,-6.2],[s*6.4,-.04,-3.6],[s*3.4,0,-5.8],[s*.6,0,-4.2]],[0,.16,0],0);
+  // Recessed dorsal stealth engine intake cowlings
+  loft([[2.6,.55,.32,.52],[-1.8,.62,.34,.52],[-3.4,.42,.24,.44]],s*2.15,3,12);
+ }
+});
+const chuteMesh=build(({loft,slab})=>{
+ // 3D Martin-Baker Ejection Parachute Canopy + pilot harness
+ loft([[0,0,0,9.5],[0,3.2,2.2,8.8],[0,5.2,3.4,7.2],[0,6.0,3.8,5.2]],0,0,16);
+ for(let i=0;i<6;i++){const a=i/6*6.283;const x=Math.cos(a)*4.6,z=Math.sin(a)*4.6;slab([[x-.1,5.2,z-.1],[x+.1,5.2,z+.1],[.1,0,.1],[-.1,0,-.1]],[0,.1,0],3)}
+ loft([[0,.55,.55,0],[0,.45,.45,-1.8]],0,0,10); // pilot seat + suit
+});
+const turbineBladeMesh=build(({slab})=>{
+ // 3-blade offshore wind turbine rotor (44m blade radius) rotating around local Z
+ for(let i=0;i<3;i++){
+  const a=i*2.094395,ca=Math.cos(a),sa=Math.sin(a);
+  const bx=ca*44,by=sa*44,px=-sa*2.1,py=ca*2.1;
+  slab([[px*.7,py*.7,-1.2],[bx+px*.28,by+py*.28,-1.2],[bx-px*.28,by-py*.28,-1.2],[-px*.7,-py*.7,-1.2]],[0,0,2.4],0);
+ }
+});
 const enemyJet=build(({loft,slab})=>{
  loft([[10.2,0,0,0],[8.6,.22,.2,0],[6.2,.55,.45,.02],[3.2,.95,.62,.02],[0,1.35,.66,0],[-4.5,1.6,.6,0],[-6.8,1.5,.5,0]],0,0,26);
  loft([[6.4,0,0,.42],[5.4,.36,.34,.46],[3.6,.5,.58,.48],[1.6,.42,.46,.46],[.2,.08,.1,.46]],0,1);
@@ -1279,6 +1304,10 @@ const airportMesh=build(({slab})=>{
  box(dax+152,0,daz,56,142,88,18);box(dax+136,0,daz,36,134,74,10);
  box(dax,128,daz,318,24,68,18);box(dax,148,daz,240,18,52,10);
  box(dax-105,112,daz,58,20,64,18);box(dax+105,112,daz,58,20,64,18);
+ // Offshore Wind Farm (6 towering 160m monopiles off East Coast: x=6800, z=1200..3600)
+ for(let i=0;i<6;i++){const wz=-4200+i*480;box(1800,0,wz,14,18,14,14);box(1800,18,wz,8,140,8,0);box(1800,154,wz,10,10,22,0)}
+ // Coastal Lighthouse ([4200, 0, 6200]) with glowing golden lantern beacon
+ box(4200,0,6200,32,16,32,18);box(4200,16,6200,18,32,18,0);box(4200,48,6200,15,28,15,12);box(4200,76,6200,13,22,13,0);box(4200,98,6200,14,12,14,14);
 });
 const TUNNEL={x:-200,z0:14250,z1:15350,halfW:52,topY:114};
 const CSG_ESCORTS=[[4080,20,-1950],[5520,20,-2850]];
@@ -1286,7 +1315,9 @@ let tunnelIn=false,tunnelCd=0,csgCd=0;
 const BRIDGES=[{name:'Sundown Bay Bridge',x:200,z:2800,halfSpan:540,deckY:105},{name:'South Port Bridge',x:-3600,z:-6800,halfSpan:350,deckY:95}];
 const OIL_RIG=[-4600,0,8200];
 const DEVILS_ARCH={name:"Devil's Arch",x:-6200,z:3600,halfSpan:122,topY:124};
-let bridgeCd=0,flarePt=0,archCd=0,vtolOn=false;
+const WIND_FARM=Array.from({length:6},(_,i)=>[1800,158,-4200+i*480]);
+const LIGHTHOUSE=[4200,104,6200];
+let bridgeCd=0,flarePt=0,archCd=0,windCd=0,vtolOn=false,ejectSeq=null;
 let typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};
 const FORT=[900,0,9500];
 const MISSIONS=[
@@ -1416,7 +1447,8 @@ const AIRCRAFT=[
  {id:'a10',name:'A-10C Warthog',lv:4,rcs:1.15,spdMul:.86,turnMul:1.14,gunMul:2.05,hpMul:1.55,lockMul:1,spwCdMul:.9,extraAmmo:4,tvc:0,sun:0,tint:[.32,.34,.35],role:'Close-air-support tank buster: 2.05x GAU-8 BRRRRT rotary cannon, 1.55x titanium hull, +4 missiles'},
  {id:'f35c',name:'F-35C Lightning II',lv:5,rcs:.60,spdMul:1.09,turnMul:1.08,gunMul:1.12,hpMul:1.12,lockMul:1.15,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.004,tint:[.24,.27,.32],role:'Carrier stealth multirole: 0.60x RCS, +15% faster lock-on, faster SPW cooldown, +2 missiles'},
  {id:'f15ex',name:'F-15EX Eagle II',lv:2,rcs:1.05,spdMul:1.16,turnMul:1.04,gunMul:1.12,hpMul:1.15,lockMul:1.08,spwCdMul:.95,extraAmmo:6,tvc:0,sun:0,tint:[.38,.41,.46],role:'Undefeated heavy missile truck: +6 starting missiles, high top speed, strong twin-engine hull'},
- {id:'f35b',name:'F-35B Lightning II',lv:8,rcs:.58,spdMul:1.08,turnMul:1.12,gunMul:1.12,hpMul:1.1,lockMul:1.15,spwCdMul:.9,extraAmmo:2,tvc:.25,sun:0,vtol:true,tint:[.24,.26,.3],role:'STOVL 5th-gen stealth fighter: press U for real VTOL Hover Mode & vertical landings, 0.58x RCS, +15% lock'}];
+  {id:'f35b',name:'F-35B Lightning II',lv:8,rcs:.58,spdMul:1.08,turnMul:1.12,gunMul:1.12,hpMul:1.1,lockMul:1.15,spwCdMul:.9,extraAmmo:2,tvc:.25,sun:0,vtol:true,tint:[.24,.26,.3],role:'STOVL 5th-gen stealth fighter: press U for real VTOL Hover Mode & vertical landings, 0.58x RCS, +15% lock'},
+ {id:'b2',name:'B-2 Spirit',lv:11,rcs:.35,spdMul:.92,turnMul:.88,gunMul:.95,hpMul:1.4,lockMul:1.15,spwCdMul:.85,extraAmmo:2,extraBombs:12,bombMul:1.6,tvc:0,sun:.006,tint:[.10,.11,.13],role:'Stealth flying-wing strategic bomber: lowest 0.35x RCS, +12 heavy bombs (any mission), 1.6x bomb blast, 1.4x hull'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
@@ -1964,8 +1996,8 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.finale?(rwyMode===0
  else if(M0.finale){P={pos:[4800,760,-900],h:0.62,p:0,roll:0,spd:320,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
  else if(M0.stealth){P={pos:[-6200,190,2600],h:-0.42,p:0,roll:0,spd:260,thr:.52,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
  else{P={pos:[0,2100,0],h:0,p:0,roll:0,spd:340,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
- rearmCd=0;terrainWarn=false;archCd=0;vtolOn=false;typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};sortie=sortieBlank();debrief=null;showDebrief();ecmT=0;faebs=[];railBeams=[];multiLocks=[];tlsBeam=null;lasms=[];lasmLock=null;photoMode=false;photoHideHud=false;photoDrag=false;
- const M=MISSIONS[mission];wave=1;score=0;combo=0;comboT=0;enemies=spawnWave(M.count,1);P.ammo=M.ammo;P.bombs=M.ground?10:0;bombs=[];bombCd=0;supplies=[];supplyT=14;supplyN=0;secondaries=[];gunShots=[];allies=[];cruise=[];salvoLeft=0;leaks=0;ultCd=0;ultQ=[];bossSpawned=false;
+ rearmCd=0;terrainWarn=false;archCd=0;windCd=0;vtolOn=false;ejectSeq=null;typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};sortie=sortieBlank();debrief=null;showDebrief();ecmT=0;faebs=[];railBeams=[];multiLocks=[];tlsBeam=null;lasms=[];lasmLock=null;photoMode=false;photoHideHud=false;photoDrag=false;
+ const M=MISSIONS[mission];wave=1;score=0;combo=0;comboT=0;enemies=spawnWave(M.count,1);P.ammo=M.ammo;P.bombs=(M.ground?10:0)+(curJet().extraBombs||0);bombs=[];bombCd=0;supplies=[];supplyT=14;supplyN=0;secondaries=[];gunShots=[];allies=[];cruise=[];salvoLeft=0;leaks=0;ultCd=0;ultQ=[];bossSpawned=false;
  if(M.boss){const b0=spawnWave(1,1)[0];b0.pos=[12800,2300,1800];b0.hp=900;b0.boss=true;b0.cd=3;enemies.push(b0);bossSpawned=true}
  wingOrder=1;wingStandby=!!M.stealth;allies=(M.groundCmd||M.stealth)?[]:makeWingmen();
  if(M.salvo){salvoLeft=84;cruise=[]}
@@ -2126,6 +2158,16 @@ addEventListener('keydown',e=>{if(state==='menu'||state==='menu_end')return;if(b
   }
  }if(e.code==='KeyK'&&freeFlight&&state==='play'){ffWaveN++;const isB=ffWaveN%3===0;enemies.push(...spawnWave(isB?3:4,1));if(isB)enemies[enemies.length-1].boss=true;say(isB?'FREE FLIGHT: Ace Boss flight spawned!':'FREE FLIGHT: 4 bandits spawned!',2.5)}
  if(e.code==='KeyU'&&state==='play'&&!MISSIONS[mission].groundCmd){if(curJet().vtol){vtolOn=!vtolOn;beep(vtolOn?920:620,.12);say(vtolOn?'VTOL HOVER ENGAGED · LIFT FAN ACTIVE':'VTOL HOVER OFF · FORWARD FLIGHT',2)}else say('VTOL Hover requires the F-35B Lightning II (Lv 8)',2)}
+ if(e.code==='KeyY'&&state==='play'&&!MISSIONS[mission].groundCmd&&!ejectSeq){
+  if(P.hp<=(P.maxHp||100)*0.35||freeFlight){
+   const eb=basis(P.h,P.p,P.roll);
+   ejectSeq={t:0,pos:add(P.pos,mul(eb.u,4)),vel:add(mul(eb.u,58),mul(eb.f,P.spd*.25)),jetPos:[...P.pos],jetVel:mul(dirOf(P.h,P.p),P.spd),jetH:P.h,jetP:P.p,jetRoll:P.roll,jetCrashed:false};
+   boom(.95,160,.55);shake=1.2;state='dead';endT=-2.2;
+   if(typeof grantXp==='function')grantXp(150,'CSAR EJECTION SURVIVED');
+   say('EJECT! EJECT! EJECT! · GOOD CHUTE (+150 XP SAVED)',4.2);
+   radio('JOLLY-1 (CSAR): Visual on good chute! Rescue chopper inbound — glad you punched out, '+pilotCallsign()+'!');
+  }else say('Ejection seat armed below 35% hull (or anytime in Free Flight)',2.2);
+ }
  if(e.code==='KeyJ'&&freeFlight&&state==='play'){const sx=P.pos[0]+Math.sin(P.h)*3200,sz=P.pos[2]+Math.cos(P.h)*3200;typhoonSub={pos:[sx,-34,sz],h:P.h+Math.PI*.5,depth:-34,surfaced:false,launchCd:6,obj:null,active:true};say('SONAR CONTACT! Typhoon-Class SSBN surfacing ahead!',3.2);radio('AWACS: Emergency sonar contact! A Typhoon-Class ballistic sub is surfacing off your nose!')}
  if(e.code===binds.look)lookBack=!lookBack;
  if(/^Digit[1-4]$/.test(e.code)||/^Numpad[1-4]$/.test(e.code))setWingOrder(+e.code.slice(-1));
@@ -2199,7 +2241,7 @@ function skipNuke(){if(bomb){bomb=null;nuke={t:0};
 function dropNuke(){if(state!=='play'||bomb||nuke)return;if(enemies.length){say('Weapon stays safe until the sky is clear.',2);beep(200);return}
  const d=Math.hypot(FORT[0]-P.pos[0],FORT[2]-P.pos[2]);if(d>5200){say('Too far. Get within 5 km of the fortress.',2);return}if(d<2200){say('Too close. You would not survive it. Extend past 2 km.',2.5);return}
  bomb={pos:add(P.pos,[0,-3,0]),from:add(P.pos,[0,-3,0]),t:0};cine=true;say('Weapon away. Turn away and do not look back.',4);boom(.5,1500,.6);sfxRelease()}
-function dropBomb(){if(state!=='play'||bombCd>0)return;if(!MISSIONS[mission].ground&&!MISSIONS[mission].swarm&&!aa.length){say('No bombs on this mission.',1.5);return}if(P.bombs<=0){say('Out of bombs.',1.5);return}
+function dropBomb(){if(state!=='play'||bombCd>0)return;if(!MISSIONS[mission].ground&&!MISSIONS[mission].swarm&&!aa.length&&!(curJet().extraBombs>0)){say('No bombs on this mission.',1.5);return}if(P.bombs<=0){say('Out of bombs.',1.5);return}
  P.bombs--;bombCd=.5;const b=basis(P.h,P.p,P.roll);bombs.push({pos:add(P.pos,mul(b.u,-1.6)),vel:mul(dirOf(P.h,P.p),P.spd)});boom(.3,900,.4)}
 function groundLeft(){return grounds.filter(g=>g.hp>0).length}
 function hurtP(d){if(cheat.hull)return;P.hp-=d;P.hurtAt=time;hurt=1;shake=1;if(P.hp<=0&&state==='play'){P.hp=0;explode(P.pos,2);state='dead';endT=0}}
@@ -2284,7 +2326,15 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   }
   wasMach=isMach;machT=Math.max(0,machT-dt);
   // Real Fly-Under Bridge Stunt (BRIDGE RUN!)
-  bridgeCd=Math.max(0,bridgeCd-dt);tunnelCd=Math.max(0,tunnelCd-dt);csgCd=Math.max(0,csgCd-dt);buzzCd=Math.max(0,buzzCd-dt);archCd=Math.max(0,archCd-dt);
+  bridgeCd=Math.max(0,bridgeCd-dt);tunnelCd=Math.max(0,tunnelCd-dt);csgCd=Math.max(0,csgCd-dt);buzzCd=Math.max(0,buzzCd-dt);archCd=Math.max(0,archCd-dt);windCd=Math.max(0,windCd-dt);
+  // Offshore Wind Farm Slalom Stunt (WIND SLALOM!)
+  if(state==='play'&&!onRunway&&windCd<=0&&P.spd>=220){
+   if(P.pos[0]>1620&&P.pos[0]<1980&&P.pos[2]>-4350&&P.pos[2]<-1650&&P.pos[1]>46&&P.pos[1]<185){
+    windCd=10;shake=Math.max(shake,.4);addScore(300);if(typeof grantXp==='function')grantXp(180,'WIND SLALOM');
+    beep(1420,.14);say('WIND SLALOM! Threaded the Offshore Wind Farm (+300)',2.8);
+    radio('VIPER-2: Crazy flying through those spinning rotors, '+pilotCallsign()+'! You clipped the wake!');
+   }
+  }
   // Devil's Arch Sea-Arch Fly-Through Stunt (ARCH RUN!)
   if(state==='play'&&!onRunway&&archCd<=0){
    if(Math.abs(P.pos[0]-DEVILS_ARCH.x)<DEVILS_ARCH.halfSpan&&Math.abs(P.pos[2]-DEVILS_ARCH.z)<58&&P.pos[1]>46&&P.pos[1]<DEVILS_ARCH.topY){
@@ -2766,7 +2816,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   let boomHit=bm.pos[1]<=4;
   for(const t of towers)if(bm.pos[1]<t.top&&Math.abs(bm.pos[0]-t.x)<t.w&&Math.abs(bm.pos[2]-t.z)<t.d)boomHit=true;
   if(boomHit){bm.dead=true;explode(bm.pos,1.8);shake=Math.max(shake,.6);
-   for(const g of grounds)if(g.hp>0&&Math.hypot(g.pos[0]-bm.pos[0],g.pos[2]-bm.pos[2])<140){g.hp-=160;g.lastHit='bomb'}
+   const bMul=curJet().bombMul||1;for(const g of grounds)if(g.hp>0&&Math.hypot(g.pos[0]-bm.pos[0],g.pos[2]-bm.pos[2])<140*bMul){g.hp-=160*bMul;g.lastHit='bomb'}
    for(const g of aa)if(g.hp>0&&Math.hypot(g.pos[0]-bm.pos[0],g.pos[2]-bm.pos[2])<150){g.hp-=160;g.lastHit='bomb'}
    for(const g of drones)if(g.hp>0&&g.launch&&len(sub(g.pos,bm.pos))<220)g.hp=0}}
  bombs=bombs.filter(b=>!b.dead);
@@ -2893,6 +2943,22 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
  if(nuke){const was=nuke.t;nuke.t+=dt;const d=len(sub(FORT,P.pos));if(was*900<d&&nuke.t*900>=d){shake=2.5;say('Shockwave!',2)}if(nuke.t>9&&state==='play'&&!nukeFree){state='won';endT=0;cine=true;addScore(2500)}}
  for(const p of parts){p.life-=dt;p.pos[0]+=p.vel[0]*dt;p.pos[1]+=p.vel[1]*dt;p.pos[2]+=p.vel[2]*dt;const k=Math.exp(-dt*.9);p.vel=[p.vel[0]*k,p.vel[1]*k,p.vel[2]*k]}
  parts=parts.filter(p=>p.life>0);
+ if(ejectSeq){
+  ejectSeq.t+=dt;
+  // Rocket boost then gentle parachute descent
+  if(ejectSeq.t<0.65){ejectSeq.vel[1]-=12*dt;part(ejectSeq.pos,[rnd(-3,3),-15,rnd(-3,3)],.7,1.4,6,[1,.75,.35],true,.7)}
+  else{ejectSeq.vel[0]*=Math.pow(.35,dt);ejectSeq.vel[2]*=Math.pow(.35,dt);ejectSeq.vel[1]=mix(ejectSeq.vel[1],-11,1-Math.exp(-dt*3.5))}
+  ejectSeq.pos=add(ejectSeq.pos,mul(ejectSeq.vel,dt));
+  if(ejectSeq.pos[1]<8)ejectSeq.pos[1]=8;
+  // Flaming unmanned jet spiraling down
+  if(!ejectSeq.jetCrashed){
+   ejectSeq.jetVel[1]-=34*dt;ejectSeq.jetPos=add(ejectSeq.jetPos,mul(ejectSeq.jetVel,dt));
+   ejectSeq.jetRoll+=2.8*dt;ejectSeq.jetP=Math.max(-1.1,ejectSeq.jetP-.45*dt);
+   part(ejectSeq.jetPos,[rnd(-6,6),rnd(2,8),rnd(-6,6)],1.1,2.2,11,[1,.45,.12],true,.75);
+   part(ejectSeq.jetPos,[rnd(-4,4),rnd(4,10),rnd(-4,4)],1.8,3.2,16,[.14,.13,.14],false,.55);
+   if(ejectSeq.jetPos[1]<=Math.max(4,terrainHeight(ejectSeq.jetPos[0],ejectSeq.jetPos[2]))){ejectSeq.jetCrashed=true;explode(ejectSeq.jetPos,2.4);boom(1.1,85,1.1)}
+  }
+ }
  if(state==='dead'||state==='won'){endT+=dt;const winWait=(nuke&&!nukeFree)?10:3;if(endT>(state==='won'?winWait:2.5)&&menu.hidden){ended=state;menu.hidden=false;document.getElementById('title').textContent=state==='won'?(mission<MISSIONS.length-1?'Mission complete':'Campaign complete'):'You went down';
    document.getElementById('sub').textContent=(state==='won'?MISSIONS[mission].name+' cleared. ':'')+'Score '+score+'   Best '+best;if(nextMissionBtn)nextMissionBtn.hidden=!(state==='won'&&!freeFlight&&mission+1<MISSIONS.length);
    btn.textContent=state==='won'&&mission<MISSIONS.length-1?'NEXT MISSION':'FLY AGAIN';const wasWon=state==='won';state='menu_end';finishSortie(wasWon);paintMissions()}}
@@ -2931,7 +2997,7 @@ function camera(dt){const b=basis(P.h,P.p,0);let eye,look,fov=1.05,up=[0,1,0];
  else{const br=basis(P.h,P.p,P.roll*.35);eye=add(P.pos,add(mul(br.f,-30-(P.spd-260)*.025-ab*6),mul(br.u,7.5)));look=add(P.pos,add(mul(br.f,46),mul(br.u,2.4)));up=br.u;fov=1.02+P.thr*.1+ab*.16+spdK*.22}
  if(lookBack&&state!=='menu'&&camMode!==2){const br=basis(P.h,P.p,P.roll);eye=add(P.pos,add(mul(br.f,16),mul(br.u,3)));look=add(P.pos,mul(br.f,-80));up=br.u}
  if(camMode===0&&state!=='menu'&&!lookBack&&!MISSIONS[mission].groundCmd){if(!camEye)camEye=eye.slice();const k=1-Math.exp(-dt*6);camEye=[mix(camEye[0],eye[0],k),mix(camEye[1],eye[1],k),mix(camEye[2],eye[2],k)];eye=camEye}else camEye=null;
- if(state==='dead'){eye=cam.eye;look=P.pos}
+ if(state==='dead'){if(ejectSeq){const ea=ejectSeq.t*.55;eye=add(ejectSeq.pos,[Math.sin(ea)*34,12,Math.cos(ea)*34]);look=add(ejectSeq.pos,[0,3,0])}else{eye=cam.eye;look=P.pos}}
  if(introT>0&&state==='play'&&camMode===0&&!cine){const k=introT/3.5,e2=k*k*(3-2*k),an=e2*2.6,o=sub(eye,P.pos),c=Math.cos(an),sn=Math.sin(an),z=1-e2*.3;
   eye=add(P.pos,[(o[0]*c+o[2]*sn)*z,o[1]*(1-e2*.7),(o[2]*c-o[0]*sn)*z]);const t=1-e2;look=add(P.pos,mul(sub(look,P.pos),t));fov=mix(fov,.8,e2)}
  if(shake>0&&!paused)eye=add(eye,[rnd(-1,1)*shake,rnd(-1,1)*shake,rnd(-1,1)*shake]);
@@ -2964,6 +3030,11 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  if(!nuke||nuke.t<.3)drawMesh(fort,mat(FORT,{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.17,.15,.16],1.2);
  drawMesh(terrainMesh,mat([0,0,0],{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.2,.2,.2],0);
  drawMesh(airportMesh,mat([0,0,0],{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.2,.2,.2],1);
+ for(let wi=0;wi<WIND_FARM.length;wi++)drawMesh(turbineBladeMesh,mat(WIND_FARM[wi],basis(0,0,time*1.35+wi*1.1),1),[.88,.9,.92],.2,0);
+ if(ejectSeq){
+  if(!ejectSeq.jetCrashed)drawMesh(jetMeshFor(curJet()),mat(ejectSeq.jetPos,basis(ejectSeq.jetH,ejectSeq.jetP,ejectSeq.jetRoll)),curLiveryTint(),.2,1);
+  if(ejectSeq.t>=0.45)drawMesh(chuteMesh,mat(ejectSeq.pos,basis(0,0,Math.sin(ejectSeq.t*1.8)*.12),1),[.95,.42,.15],.4,0);
+ }
  drawMesh(city,mat([0,0,0],{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.16,.15,.17],1);
  for(const sh of ships)if(!(sh.hostile&&sh.hp<=0))drawMesh(ship,mat(sh.pos,basis(sh.h,0,0),1.6),sh.hostile?[.26,.16,.14]:[.22,.2,.18],.2);
  for(const g of grounds){if(g.hp<=0)continue;if(g.kind==='sam')drawMesh(sam,mat(g.pos,{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.2,.22,.18],.3);else if(g.kind==='ship')drawMesh(ship,mat(g.pos,basis(g.h||0,0,0),1.6),[.26,.16,.14],.2);else if(g.kind==='radar')drawMesh(radarDomeMesh,mat(g.pos,{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.24,.22,.22],1.1);else if(g.kind==='reactor')drawMesh(reactorMesh,mat(g.pos,{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.18,.85,1],2.4);else if(g.kind==='sub')drawMesh(subMesh,mat([g.pos[0],typhoonSub.depth,g.pos[2]],basis(g.h||0,0,0),1),[.14,.16,.19],.85,2);}
@@ -3162,6 +3233,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
       text('RING '+(bayRing+1)+'/'+BAY_RINGS.length+'  '+(dR/1000).toFixed(1)+' km',sR[0],sR[1]-rad-8,'#5ef2ff');g.restore();
      }
     }
+    if(state==='play'&&!ejectSeq&&P.hp<=(P.maxHp||100)*0.35&&!MISSIONS[mission].groundCmd){g.save();g.font='800 12px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle=(Math.floor(time*8)%2)?'#ff4258':'#ffd27a';g.fillText('⚠ CRITICAL HULL · PRESS Y TO EJECT (CSAR XP SAVE)',w/2,h*.36);g.restore()}
     if(curJet().vtol&&state==='play'){g.save();g.font='800 11px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle=vtolOn?'#5ef2ff':'rgba(159,215,255,.72)';g.fillText(vtolOn?'◈ VTOL HOVER ACTIVE · SHIFT/Z CLIMB-DESCEND · U EXIT':'F-35B STOVL · PRESS U FOR VTOL HOVER',w/2,112);g.restore()}
     if(typhoonSub.obj&&typhoonSub.obj.hp>0){
      const sSb=project(typhoonSub.obj.pos);
@@ -3293,6 +3365,8 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   dot(-4600,8200,'#ff9838',3.2,'OIL RIG');
   dot(0,-4200,'#9fd7ff',2.8,'BAY BRIDGE');
   dot(DEVILS_ARCH.x,DEVILS_ARCH.z,'#c9b6a8',3.2,"DEVIL'S ARCH");
+  dot(1800,-3000,'#eef6ff',3.2,'WIND FARM');
+  dot(LIGHTHOUSE[0],LIGHTHOUSE[2],'#ffd27a',3,'LIGHTHOUSE');
   if(typhoonSub.obj&&typhoonSub.obj.hp>0)dot(typhoonSub.obj.pos[0],typhoonSub.obj.pos[2],'#ff4258',5,'TYPHOON SSBN');
   // Support aircraft & bosses
   dot(tanker.pos[0],tanker.pos[2],'#5ef2ff',4,'KC-10');
