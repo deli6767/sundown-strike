@@ -900,6 +900,56 @@ jetMeshes.mig29=build(({loft,slab})=>{
   loft([[-7.6,.36,.36,-.32],[-7.0,.06,.06,-.32]],s*.96,2,10); // twin afterburner glow
  }
 });
+jetMeshes.j20=build(({loft,slab})=>{
+ // J-20 Mighty Dragon: long chined 5th-gen stealth fuselage, forward trapezoidal canards, cropped-delta wings, twin canted V-tails & ventral strakes
+ loft([[12.2,0,0,-.12],[9.4,.42,.26,-.02],[5.8,.96,.52,.04],[1.2,1.18,.62,.05],[-5.2,.98,.54,.02],[-8.6,.72,.38,0]],0,0,18);
+ loft([[7.6,0,0,.40],[5.6,.38,.42,.54],[3.2,.40,.44,.54],[1.2,.22,.26,.42]],0,1); // stealth bubble canopy
+ for(const s of[-1,1]){
+  slab([[s*.82,.04,5.4],[s*2.85,.12,3.4],[s*2.7,.12,2.2],[s*.96,.04,3.1]],[0,.06,0],0); // forward trapezoidal canards
+  slab([[s*.95,0,2.2],[s*6.2,-.04,-2.4],[s*6.0,-.04,-5.0],[s*1.1,0,-5.8]],[0,.08,0],0); // cropped-delta stealth wings
+  slab([[s*1.08,.36,-4.4],[s*1.28,.36,-4.4],[s*2.35,2.55,-7.6],[s*2.15,2.55,-7.6]],[.06*s,0,0],0); // twin canted all-moving V-tails
+  slab([[s*.88,-.24,-5.0],[s*.98,-.24,-5.0],[s*1.28,-1.18,-7.2],[s*1.16,-1.18,-7.2]],[.05*s,0,0],3); // twin ventral strakes
+  loft([[4.2,.38,.36,-.12],[-7.8,.44,.42,-.06],[-8.8,.36,.36,-.04]],s*.64,3,10); // stealth DSI engine nacelles
+  loft([[-8.6,.30,.30,-.04],[-7.9,.05,.05,-.04]],s*.64,2,10); // twin serrated WS-15 exhaust glow
+ }
+});
+const stadiumMesh=build(({quad,slab})=>{
+ // 3D Sundown Arena Open-Air Stadium (190m x 150m terraced bowl + emerald turf + 4 glowing 88m floodlight pylons)
+ const N=16,rxO=115,rzO=88,rxI=78,rzI=54;
+ const box=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,z-d],[x+w,y,z+d],[x-w,y,z+d]],[0,h,0],m);
+ box(0,0,0,76,1.6,52,8); // lush green stadium turf pitch
+ for(let xi=-60;xi<=60;xi+=24)box(xi,1.65,0,1.1,.4,48,0); // crisp white yard-line stripes
+ for(let i=0;i<N;i++){
+  const a0=i/N*6.28318,a1=(i+1)/N*6.28318;
+  const c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
+  // outer concrete facade wall (32m tall)
+  quad([c0*rxO,0,s0*rzO],[c1*rxO,0,s1*rzO],[c1*rxO,32,s1*rzO],[c0*rxO,32,s0*rzO],0);
+  // sloped inner stadium seating bowl (32m rim down to 4m field wall)
+  quad([c0*rxI,4,s0*rzI],[c1*rxI,4,s1*rzI],[c1*rxO,32,s1*rzO],[c0*rxO,32,s0*rzO],3);
+  quad([c0*rxO,32,s0*rzO],[c1*rxO,32,s1*rzO],[c1*rxI,4,s1*rzI],[c0*rxI,4,s0*rzI],3);
+  // upper rim overhang ring
+  quad([c0*(rxO+4),32,s0*(rzO+4)],[c1*(rxO+4),32,s1*(rzO+4)],[c1*(rxO-10),35,s1*(rzO-10)],[c0*(rxO-10),35,s0*(rzO-10)],0);
+ }
+ // 4 towering 88m stadium floodlight pylons with bright emissive light banks
+ for(const [px,pz] of [[-102,-74],[102,-74],[-102,74],[102,74]]){
+  box(px,0,pz,4.5,84,4.5,3);
+  box(px,84,pz,13,9,5,2); // glowing floodlight array
+ }
+});
+const lightningMesh=build(({quad})=>{
+ // Jagged 2,400m 3D forked storm lightning bolt stabbing from storm cloud deck down to sea level
+ const pts=[[0,2400,0],[45,2050,-30],[-60,1720,40],[70,1360,-25],[-50,980,55],[55,620,-35],[-30,280,25],[0,0,0]];
+ const addSeg=(a,b,w)=>{
+  quad([a[0]-w,a[1],a[2]],[a[0]+w,a[1],a[2]],[b[0]+w,b[1],b[2]],[b[0]-w,b[1],b[2]],2);
+  quad([a[0],a[1],a[2]-w],[a[0],a[1],a[2]+w],[b[0],b[1],b[2]+w],[b[0],b[1],b[2]-w],2);
+ };
+ for(let i=0;i<pts.length-1;i++)addSeg(pts[i],pts[i+1],9-i*.7);
+ // two dramatic side forks
+ const fork1=[[70,1360,-25],[210,1080,-110],[320,760,-180]];
+ const fork2=[[-50,980,55],[-190,710,140],[-290,420,210]];
+ for(let i=0;i<fork1.length-1;i++)addSeg(fork1[i],fork1[i+1],4.5-i*.8);
+ for(let i=0;i<fork2.length-1;i++)addSeg(fork2[i],fork2[i+1],4.5-i*.8);
+});
 const radioDishMesh=build(({quad,slab})=>{
  // 105m Deep-Space Parabolic Radio Telescope Dish seated on concrete pedestal (Y-axis vertical)
  slab([[-16,0,-16],[16,0,-16],[16,0,16],[-16,0,16]],[0,44,0],3); // reinforced concrete tower base
@@ -1597,7 +1647,8 @@ let waterspout={pos:[-3200,0,-1400],ang:0,active:false};
 const ICE_CHANNEL={x:4600,z:14800,sep:210};
 let glacierCd=0,calderaCd=0,machTier=0;
 const DEEP_SPACE_DISHES=[[9350,-3400],[9600,-3400],[9850,-3400]];
-let dishCd=0,formT=0,formCd=0;
+let dishCd=0,formT=0,formCd=0,stadiumCd=0,invT=0,invCd=0,rollAcc=0,lastRoll=0,rollCd=0,boltPos=[0,0,0];
+const STADIUM=[-2200,11.5,3200];
 let capeRocket={y:24,vy:0,phase:0,cd:0,escortAwarded:false};
 let typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};
 const FORT=[900,0,9500];
@@ -1747,7 +1798,8 @@ const AIRCRAFT=[
  {id:'f4',name:'F-4E Phantom II',lv:3,rcs:1.15,spdMul:1.15,turnMul:.96,gunMul:1.20,hpMul:1.22,lockMul:1.06,spwCdMul:.94,extraAmmo:6,tvc:0,sun:0,tint:[.40,.42,.38],role:'Legendary twin-engine supersonic interceptor: +15% speed, +20% gun punch, +22% heavy hull, +6 missiles'},
  {id:'harrier',name:'AV-8B Harrier II',lv:6,rcs:.92,spdMul:.94,turnMul:1.18,gunMul:1.30,hpMul:1.25,lockMul:1.08,spwCdMul:.90,extraAmmo:4,extraBombs:6,bombMul:1.25,tvc:.30,sun:0,vtol:true,tint:[.30,.33,.34],role:'Marine Corps STOVL jump-jet: press U for real VTOL Hover & vertical landings, +6 bombs, +30% gun, +25% hull'},
  {id:'su35',name:'Su-35S Flanker-E',lv:10,rcs:.82,spdMul:1.16,turnMul:1.30,gunMul:1.18,hpMul:1.15,lockMul:1.12,spwCdMul:.88,extraAmmo:4,tvc:.38,sun:0,tint:[.30,.48,.66],role:'Super-maneuverable thrust-vectoring Flanker: +30% turn & 0.38 TVC Cobra power, +16% speed, +4 missiles'},
- {id:'mig29',name:'MiG-29SMT Fulcrum',lv:3,rcs:.88,spdMul:1.10,turnMul:1.24,gunMul:1.14,hpMul:1.06,lockMul:1.08,spwCdMul:.92,extraAmmo:2,tvc:.22,sun:0,tint:[.38,.43,.46],role:'Nimble frontline twin-tail dogfighter: +24% turn rate, 0.22 TVC boost, +14% gun punch, +10% speed'}];
+ {id:'mig29',name:'MiG-29SMT Fulcrum',lv:3,rcs:.88,spdMul:1.10,turnMul:1.24,gunMul:1.14,hpMul:1.06,lockMul:1.08,spwCdMul:.92,extraAmmo:2,tvc:.22,sun:0,tint:[.38,.43,.46],role:'Nimble frontline twin-tail dogfighter: +24% turn rate, 0.22 TVC boost, +14% gun punch, +10% speed'},
+ {id:'j20',name:'J-20 Mighty Dragon',lv:11,rcs:.44,spdMul:1.22,turnMul:1.18,gunMul:1.1,hpMul:1.12,lockMul:1.18,spwCdMul:.86,extraAmmo:8,tvc:.26,sun:0,tint:[.24,.28,.33],role:'5th-gen canard stealth interceptor: 0.44 stealth RCS, +22% speed, +18% turn & lock, +8 missiles'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
@@ -2417,7 +2469,7 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=(M0.stratosphere||M0.c
  else if(M0.finale){P={pos:[4800,760,-900],h:0.62,p:0,roll:0,spd:320,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
  else if(M0.stealth){P={pos:[-6200,190,2600],h:-0.42,p:0,roll:0,spd:260,thr:.52,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
  else{P={pos:[0,2100,0],h:0,p:0,roll:0,spd:340,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
- rearmCd=0;terrainWarn=false;archCd=0;windCd=0;vortexCd=0;vortexWarn=false;balloonRespawnT=0;glacierCd=0;calderaCd=0;machTier=0;dishCd=0;formT=0;formCd=0;waterspout={pos:[-3200,0,-1400],ang:0,active:false};vtolOn=false;ejectSeq=null;gLoadLive=1;gBlackout=0;capeRocket={y:24,vy:0,phase:0,cd:0,escortAwarded:false};typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};sortie=sortieBlank();debrief=null;showDebrief();ecmT=0;faebs=[];railBeams=[];multiLocks=[];tlsBeam=null;lasms=[];lasmLock=null;photoMode=false;photoHideHud=false;photoDrag=false;
+ rearmCd=0;terrainWarn=false;archCd=0;windCd=0;vortexCd=0;vortexWarn=false;balloonRespawnT=0;glacierCd=0;calderaCd=0;machTier=0;dishCd=0;formT=0;formCd=0;stadiumCd=0;invT=0;invCd=0;rollAcc=0;lastRoll=0;rollCd=0;waterspout={pos:[-3200,0,-1400],ang:0,active:false};vtolOn=false;ejectSeq=null;gLoadLive=1;gBlackout=0;capeRocket={y:24,vy:0,phase:0,cd:0,escortAwarded:false};typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};sortie=sortieBlank();debrief=null;showDebrief();ecmT=0;faebs=[];railBeams=[];multiLocks=[];tlsBeam=null;lasms=[];lasmLock=null;photoMode=false;photoHideHud=false;photoDrag=false;
  const M=MISSIONS[mission];wave=1;score=0;combo=0;comboT=0;enemies=spawnWave(M.count,1);P.ammo=M.ammo;P.bombs=(M.ground?10:0)+(curJet().extraBombs||0);bombs=[];bombCd=0;supplies=[];supplyT=14;supplyN=0;secondaries=[];gunShots=[];allies=[];cruise=[];salvoLeft=0;leaks=0;ultCd=0;ultQ=[];bossSpawned=false;
  if(M.boss){const b0=spawnWave(1,1)[0];b0.pos=[12800,2300,1800];b0.hp=900;b0.boss=true;b0.cd=3;enemies.push(b0);bossSpawned=true}
  wingOrder=1;wingStandby=!!M.stealth;allies=(M.groundCmd||M.stealth)?[]:makeWingmen();
@@ -2756,7 +2808,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    else if(mVal<1.85&&machTier>=2){machTier=1}
   }
   // Real Fly-Under Bridge Stunt (BRIDGE RUN!)
-  bridgeCd=Math.max(0,bridgeCd-dt);tunnelCd=Math.max(0,tunnelCd-dt);csgCd=Math.max(0,csgCd-dt);buzzCd=Math.max(0,buzzCd-dt);archCd=Math.max(0,archCd-dt);windCd=Math.max(0,windCd-dt);vortexCd=Math.max(0,vortexCd-dt);glacierCd=Math.max(0,glacierCd-dt);calderaCd=Math.max(0,calderaCd-dt);dishCd=Math.max(0,dishCd-dt);formCd=Math.max(0,formCd-dt);
+  bridgeCd=Math.max(0,bridgeCd-dt);tunnelCd=Math.max(0,tunnelCd-dt);csgCd=Math.max(0,csgCd-dt);buzzCd=Math.max(0,buzzCd-dt);archCd=Math.max(0,archCd-dt);windCd=Math.max(0,windCd-dt);vortexCd=Math.max(0,vortexCd-dt);glacierCd=Math.max(0,glacierCd-dt);calderaCd=Math.max(0,calderaCd-dt);dishCd=Math.max(0,dishCd-dt);formCd=Math.max(0,formCd-dt);stadiumCd=Math.max(0,stadiumCd-dt);invCd=Math.max(0,invCd-dt);rollCd=Math.max(0,rollCd-dt);
   // Live G-Force Meter & High-G Tunnel-Vision Simulation
   const rawG=onRunway?1:(1+Math.min(10.2,(Math.abs(ix)*2.8+Math.abs(iy)*4.4+(P.barrel>0?3.2:0)+(psmActive?4.5:0))*(P.spd/280)));
   gLoadLive=mix(gLoadLive,rawG,1-Math.exp(-dt*5));
@@ -3000,7 +3052,26 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
     radio('VIPER-2: Ice-cold flying, Lead! Barely missed those glacial walls!');
    }
    // Deep-Space Radio Telescope Array Buzz Stunt (DISH BUZZ!)
-   if(dishCd<=0&&P.spd>=200&&Math.abs(P.pos[0]-9600)<340&&Math.abs(P.pos[2]-(-3400))<160){
+   // Downtown Sundown Arena Stadium Flyover + Live Aerobatic Maneuver Detector (Inverted Buzz & 360° Aileron Roll)
+  if(stadiumCd<=0&&P.spd>=170&&Math.hypot(P.pos[0]-STADIUM[0],P.pos[2]-STADIUM[2])<135&&P.pos[1]>16&&P.pos[1]<135){
+   stadiumCd=10;shake=Math.max(shake,.32);addScore(300);if(typeof grantXp==='function')grantXp(180,'STADIUM FLYOVER');
+   say('STADIUM FLYOVER! +300 — CROWD GOES WILD!',2.6);boom(.28,160,.35);
+  }
+  if(!onRunway&&!MISSIONS[mission].groundCmd){
+   const aglAero=P.pos[1]-Math.max(0,terrainHeight(P.pos[0],P.pos[2]));
+   if(invCd<=0&&Math.cos(P.roll)<-0.65&&aglAero>8&&aglAero<145&&P.spd>=210){
+    invT+=dt;
+    if(invT>=1.35){invT=0;invCd=12;addScore(300);if(typeof grantXp==='function')grantXp(180,'INVERTED BUZZ');say('INVERTED BUZZ! +300 — TOP GUN STYLE!',2.5);}
+   }else invT=Math.max(0,invT-dt*1.5);
+   let dRoll=P.roll-lastRoll;while(dRoll>Math.PI)dRoll-=6.28318;while(dRoll<-Math.PI)dRoll+=6.28318;
+   lastRoll=P.roll;
+   if(Math.abs(dRoll)>0.015&&Math.abs(dRoll)<0.8){rollAcc+=dRoll;}else rollAcc*=Math.max(0,1-dt*2.4);
+   if(rollCd<=0&&Math.abs(rollAcc)>=5.85){
+    rollAcc=0;rollCd=8;addScore(150);if(typeof grantXp==='function')grantXp(90,'360 AILERON ROLL');
+    say('360° AILERON ROLL! +150',2.1);
+   }
+  }
+  if(dishCd<=0&&P.spd>=200&&Math.abs(P.pos[0]-9600)<340&&Math.abs(P.pos[2]-(-3400))<160){
     const dAgl=P.pos[1]-Math.max(40,terrainHeight(9600,-3400));
     if(dAgl>25&&dAgl<220){
      dishCd=10;shake=Math.max(shake,.3);addScore(250);if(typeof grantXp==='function')grantXp(150,'DISH BUZZ');
@@ -3219,7 +3290,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
  // --- Smith: Storm Squall crosswind turbulence & distant lightning ---
  if(skyMode===3){
   bolt=Math.max(0,bolt-dt*3.8);boltT-=dt;
-  if(boltT<=0){bolt=1;boltT=rnd(5.5,13);if(state==='play')boom(.22,65,.85)}
+  if(boltT<=0){bolt=1;boltT=rnd(5.5,13);const bAng=P.h+rnd(-.7,.7),bDist=rnd(900,3200);boltPos=[P.pos[0]+Math.sin(bAng)*bDist,0,P.pos[2]+Math.cos(bAng)*bDist];if(state==='play')boom(.26,58,.95)}
   if(state==='play'&&!onRunway&&!MISSIONS[mission].groundCmd){
    const gust=Math.sin(time*1.7)*Math.cos(time*2.9);
    P.roll+=gust*.09*dt;P.p+=Math.sin(time*2.3)*.025*dt;
@@ -3602,6 +3673,8 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
   if(ejectSeq.t>=0.45)drawMesh(chuteMesh,mat(ejectSeq.pos,basis(0,0,Math.sin(ejectSeq.t*1.8)*.12),1),[.95,.42,.15],.4,0);
  }
  drawMesh(city,mat([0,0,0],{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.16,.15,.17],1);
+ drawMesh(stadiumMesh,mat(STADIUM,{r:[1,0,0],u:[0,1,0],f:[0,0,1]},1),[.82,.85,.88],.75,0);
+ if(skyMode===3&&bolt>0.12)drawMesh(lightningMesh,mat(boltPos,basis(bolt*3.1,0,0),1),[.78,.92,1],2.6*bolt,0);
  for(const sh of ships)if(!(sh.hostile&&sh.hp<=0))drawMesh(ship,mat(sh.pos,basis(sh.h,0,0),1.6),sh.hostile?[.26,.16,.14]:[.22,.2,.18],.2);
  for(const g of grounds){if(g.hp<=0)continue;if(g.kind==='sam')drawMesh(sam,mat(g.pos,{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.2,.22,.18],.3);else if(g.kind==='ship')drawMesh(ship,mat(g.pos,basis(g.h||0,0,0),g.capital?2.6:1.6),g.capital?[.2,.2,.24]:[.26,.16,.14],.2);else if(g.kind==='radar')drawMesh(radarDomeMesh,mat(g.pos,{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.24,.22,.22],1.1);else if(g.kind==='reactor')drawMesh(reactorMesh,mat(g.pos,{r:[1,0,0],u:[0,1,0],f:[0,0,1]}),[.18,.85,1],2.4);else if(g.kind==='sub')drawMesh(subMesh,mat([g.pos[0],typhoonSub.depth,g.pos[2]],basis(g.h||0,0,0),1),[.14,.16,.19],.85,2);}
  if(typhoonSub.active&&!typhoonSub.surfaced)drawMesh(subMesh,mat(typhoonSub.pos,basis(typhoonSub.h,0,0),1),[.14,.16,.19],.65,2);
@@ -4019,6 +4092,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   dot(ICE_CHANNEL.x,ICE_CHANNEL.z,'#b8ecff',3.6,'GLACIER CHANNEL');
   dot(-10480,9120,'#ff6a38',3.8,'VOLCANO CALDERA');
   dot(9600,-3400,'#7affd4',3.5,'RADIO ARRAY');
+ dot(STADIUM[0],STADIUM[2],'#88ff66',3.5,'STADIUM');
   // Support aircraft & bosses
   dot(tanker.pos[0],tanker.pos[2],'#5ef2ff',4,'KC-10');
   dot(awacs.pos[0],awacs.pos[2],'#7affd4',4,'AWACS');
