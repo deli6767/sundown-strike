@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <p id="sub">Four bandits stand between you and the sea fortress. Clear the sky, then end it with the big one.</p>
 <div id="keys" hidden><span><b>Mouse</b> or <b>WASD</b> steer</span><span><b>Shift / Z</b> throttle</span><span><b>Space / right click</b> missile</span><span><b>Left click</b> guns</span><span><b>F</b> flares</span><span><b>Q / E</b> barrel roll</span><span><b>N</b> nuke</span><span><b>G</b> bomb</span><span><b>C</b> cycle cameras</span><span><b>B</b> afterburner</span><span><b>V</b> look back</span><span><b>X</b> airbrake</span><span><b>T</b> hold for thrust vectoring</span><span><b>H</b> missile barrage</span><span><b>R</b> special weapon</span><span><b>L</b> ILS runway guidance</span><span><b>1-4</b> wingman orders</span><span><b>Touch</b> drag to steer, buttons to fire</span><span><b>P</b> pause</span><span><b>M</b> mute</span></div>
 <div id="missions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="nextMissionBtn" type="button" hidden>NEXT MISSION →</button><button id="bindsBtn" type="button">KEYBINDS</button><button type="button" onclick="const k=document.getElementById('keys');k.hidden=!k.hidden">CONTROLS</button><button id="upgBtn" type="button">UPGRADES</button><button id="rwyStartBtn" type="button">RUNWAY START: OFF</button><button id="skyBtn" type="button">SKY: SUNDOWN</button><button id="liveryBtn" type="button">LIVERY: STOCK</button><button id="freeFlightBtn" type="button">FREE FLIGHT</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="nextMissionBtn" type="button" hidden>NEXT MISSION →</button><button id="bindsBtn" type="button">KEYBINDS</button><button type="button" onclick="const k=document.getElementById('keys');k.hidden=!k.hidden">CONTROLS</button><button id="upgBtn" type="button">UPGRADES</button><button id="rwyStartBtn" type="button">RUNWAY START: OFF</button><button id="skyBtn" type="button">SKY: SUNDOWN</button><button id="liveryBtn" type="button">LIVERY: STOCK</button><button id="freeFlightBtn" type="button">FREE FLIGHT</button><button id="skirmishBtn" type="button">SKIRMISH</button></div>
 <div id="pilotLine" style="color:var(--dim);letter-spacing:.08em"></div>
 <div id="sortieDebrief" class="sortieDebrief" hidden></div>
 <div id="hangar" hidden style="position:fixed;inset:0;background:rgba(7,6,13,.9);display:flex;align-items:center;justify-content:center;z-index:7"></div>
@@ -78,6 +78,17 @@ if(nextMissionBtn)nextMissionBtn.onclick=ev=>{ev.stopPropagation();if(mission+1<
 function actFor(m){return m<4?'ACT I · SUNDOWN BAY':m<8?'ACT II · SEA FORTRESS':m<12?'ACT III · ALPINE FRONT':m<16?'ACT IV · SPECIAL OPS':'ACT V · FINAL SORTIE'}
 const freeFlightBtn=document.getElementById('freeFlightBtn');
 if(freeFlightBtn)freeFlightBtn.onclick=ev=>{ev.stopPropagation();freeFlight=true;mission=0;btn.click()};
+let skirmishActive=false;
+const skirmishBtn=document.getElementById('skirmishBtn');
+if(skirmishBtn)skirmishBtn.onclick=ev=>{
+ ev.stopPropagation();freeFlight=false;skirmishActive=true;
+ const pool=[0,2,5,10,11,14,16,17,18,22];
+ mission=pool[Math.floor(Math.random()*pool.length)];
+ skyMode=Math.floor(Math.random()*SKY_MODES.length);
+ if(skyBtn)skyBtn.textContent='SKY: '+SKY_MODES[skyMode];
+ btn.click();
+ radio('AWACS: Random Skirmish generated — '+MISSIONS[mission].name.replace(/^\d+\s*/,'')+' in '+SKY_MODES[skyMode]+' conditions!');
+};
 const gl=cv.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
 function fail(m){document.getElementById('sub').textContent=m;btn.hidden=true;throw new Error(m)}
 if(!gl||!gl.getExtension('EXT_color_buffer_float'))fail('This game needs WebGL2. Open it in an up-to-date Chrome or Edge with hardware acceleration turned on.');
@@ -1354,7 +1365,7 @@ function pushKillFeed(e,kind){
  killFeed.push({txt:'VIPER-1  ▸  '+tgt+'  ['+wpn+']'+stk,t:4.8,boss:!!(e&&e.boss)});
  if(killFeed.length>4)killFeed.shift();
 }
-function killXp(e,kind){if(!e||e.xpDone)return;e.xpDone=true;pilot.kills++;noteKill(e);pushKillFeed(e,kind);
+function killXp(e,kind){if(!e||e.xpDone)return;e.xpDone=true;pilot.kills++;noteKill(e);pushKillFeed(e,kind);if(kind==='jet'&&(e.boss||e.rival||e.bomber)){slowT=Math.max(slowT,.55);popT=Math.max(popT,1.4);}
  if(e.lastHit==='wing'){}else if(e.lastHit==='gun')sortie.gunKills++;else if(e.lastHit==='rail'||e.lastHit==='faeb'||e.lastHit==='4aam')sortie.spwKills++;else sortie.mslKills++;
  if(e.rival){sortie.acesDowned++;pilot.career.acesDowned++;grantXp(350,'ACE BOUNTY: '+e.call);killFeed.push({txt:'VIPER-1  ▸  '+e.call+'  [ACE BOUNTY]  +350 XP',t:4.8,boss:true});if(killFeed.length>4)killFeed.shift();awardMedal('ace_hunter');radio('AWACS: '+e.call+' is down! Outstanding kill, Lead.')}
  if(e.wingHit&&!e.assistDone){e.assistDone=true;sortie.wingAssists++;grantXp(40,'WINGMAN ASSIST');killFeed.push({txt:(e.wingBy||'VIPER-2')+'  ▸  '+(e.wingKill?'KILL':'ASSIST')+'  [WINGMAN]  +40 XP',t:4.8,boss:false});if(killFeed.length>4)killFeed.shift()}
@@ -2755,6 +2766,23 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
     if(sTk&&sTk[0]>0&&sTk[0]<w&&sTk[1]>0&&sTk[1]<h){g.strokeStyle='#5ef2ff';g.strokeRect(sTk[0]-12,sTk[1]-12,24,24);text('KC-10 SKYHOOK  '+(dTk/1000).toFixed(1)+' km',sTk[0],sTk[1]-18,'#5ef2ff')}
     const dAw=len(sub(awacs.pos,P.pos));if(dAw<8500){const sAw=project(awacs.pos);if(sAw&&sAw[0]>0&&sAw[0]<w&&sAw[1]>0&&sAw[1]<h){g.strokeStyle='#7affd4';g.strokeRect(sAw[0]-11,sAw[1]-11,22,22);text('E-767 AWACS  '+(dAw/1000).toFixed(1)+' km',sAw[0],sAw[1]-17,'#7affd4')}}
     if(awacs.linked){g.save();g.font='700 11px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#7affd4';g.fillText('◈ AWACS DATALINK · +30% LOCK',w/2,54);g.restore()}
+    if(lock&&lock.hp>0&&lock.spd>10){
+     const dist=len(sub(lock.pos,P.pos));
+     if(dist<2650){
+      const tLead=dist/(P.spd+1650);
+      const leadPos=add(lock.pos,mul(dirOf(lock.h||0,lock.p||0),(lock.spd||0)*tLead));
+      const sT=project(lock.pos),sL=project(leadPos);
+      if(sL&&sL[0]>0&&sL[0]<w&&sL[1]>0&&sL[1]<h){
+       const onTarget=Math.hypot(sL[0]-w/2,sL[1]-h/2)<38;
+       g.save();g.strokeStyle=onTarget?'#ffd27a':'rgba(125,255,176,.85)';g.fillStyle=g.strokeStyle;g.lineWidth=1.5;
+       if(sT&&sT[0]>0&&sT[0]<w&&sT[1]>0&&sT[1]<h){g.setLineDash([4,4]);g.beginPath();g.moveTo(sT[0],sT[1]);g.lineTo(sL[0],sL[1]);g.stroke();g.setLineDash([])}
+       g.beginPath();g.arc(sL[0],sL[1],11,0,7);g.stroke();
+       g.beginPath();g.arc(sL[0],sL[1],2.2,0,7);g.fill();
+       if(onTarget){g.font='700 10px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillText('GUN SOLUTION',sL[0],sL[1]-16)}
+       g.restore();
+      }
+     }
+    }
     if(psmActive){g.save();g.font='800 12px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#ff9df5';g.fillText('◈ PSM ACTIVE · COBRA MANEUVER',w/2,70);g.restore()}
     if(vip&&vip.hp>0){
      const sV=project(vip.pos);if(sV&&sV[0]>0&&sV[0]<w&&sV[1]>0&&sV[1]<h){g.strokeStyle='#6ad4ff';g.lineWidth=2;g.strokeRect(sV[0]-14,sV[1]-14,28,28);text('AIR FORCE ONE  '+(len(sub(vip.pos,P.pos))/1000).toFixed(1)+' km',sV[0],sV[1]-20,'#6ad4ff')}

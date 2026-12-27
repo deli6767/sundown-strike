@@ -29,6 +29,9 @@ Play live: https://deli6767.github.io/sundown-strike/
   - **Mach 1.0+ Sonic Boom Vapor Cone**, **RWR Directional Missile Threat Chevrons** around the radar ring, **Tactical Killfeed Ticker**, and **Tactical Wingman Commands (`1`–`4` / `WING`)**.
   - **Full-Theater Tactical Airspace Map (`Tab`):** Press `Tab` mid-flight to view the entire 30 km × 30 km map with all airfields, landmarks, `KC-10`, `AWACS`, bosses, and live bandits.
   - **High-G Wingtip Condensation Contrails:** Pulling hard G turns or cruising above 2,600 m streams live white wingtip vapor trails.
+  - **Predictive Gun Lead Pipper:** Locked air targets within 2,650 m project a live green lead circle (turns gold `GUN SOLUTION` when your nose lines up!).
+  - **Ace Slow-Mo Killcam Punch:** Downing any Ace Boss, Named Rival Ace, or Heavy Bomber pops a crisp 0.55 s cinematic slow-mo impact.
+  - **Instant Randomized `SKIRMISH` Button:** One-click random mission & weather generator for endless replayability.
   - **4-Mode Sky & Weather (`SKY` button):** Sundown, Twilight, Night Ops (with sweeping **Anti-Air Searchlights**), and Storm Squall (crosswind turbulence, lightning, thunder & HUD rain streaks).
 
 ## 23-Mission Campaign + Endless & Free Flight
