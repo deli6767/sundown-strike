@@ -992,7 +992,7 @@ function flare(){if(state!=='play')return;
 function nukeScene(){return !nukeFree&&!MISSIONS[mission].groundCmd&&(state==='play'||state==='won')&&(!!bomb||!!nuke)}
 function skipNuke(){if(bomb){bomb=null;nuke={t:0};
   {let v=[P.pos[0]-FORT[0],0,P.pos[2]-FORT[2]];v=len(v)>1?norm(v):[0,0,-1];P.pos=[FORT[0]+v[0]*4600,2000,FORT[2]+v[2]*4600];P.h=Math.atan2(v[0],v[2]);P.p=0;P.roll=0;P.spd=260;parts=[];missiles=[]}}
- if(nuke){nuke.t=Math.max(nuke.t,3.5);nukeFree=true;if(state==='won'){state='play';endT=0;menu.hidden=true;ended=''}cine=false;if(camMode===2)camMode=0;lookBack=false;camEye=null;if(!nuke.scored){addScore(2500);nuke.scored=true}say('Cutscene skipped. The fortress is down.',2.5)}}
+ if(nuke){nuke.t=Math.max(nuke.t,3.5);nukeFree=true;cine=false;if(camMode===2)camMode=0;lookBack=false;camEye=null;if(!nuke.scored){addScore(2500);nuke.scored=true}if(state==='play'){state='won';endT=0}say('Cutscene skipped. The fortress is down.',2.5)}}
 function dropNuke(){if(state!=='play'||bomb||nuke)return;if(enemies.length){say('Weapon stays safe until the sky is clear.',2);beep(200);return}
  const d=Math.hypot(FORT[0]-P.pos[0],FORT[2]-P.pos[2]);if(d>5200){say('Too far. Get within 5 km of the fortress.',2);return}if(d<2200){say('Too close. You would not survive it. Extend past 2 km.',2.5);return}
  bomb={pos:add(P.pos,[0,-3,0]),from:add(P.pos,[0,-3,0]),t:0};cine=true;say('Weapon away. Turn away and do not look back.',4);boom(.5,1500,.6);sfxRelease()}
@@ -1220,7 +1220,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
  if(nuke){const was=nuke.t;nuke.t+=dt;const d=len(sub(FORT,P.pos));if(was*900<d&&nuke.t*900>=d){shake=2.5;say('Shockwave!',2)}if(nuke.t>9&&state==='play'&&!nukeFree){state='won';endT=0;cine=true;addScore(2500)}}
  for(const p of parts){p.life-=dt;p.pos[0]+=p.vel[0]*dt;p.pos[1]+=p.vel[1]*dt;p.pos[2]+=p.vel[2]*dt;const k=Math.exp(-dt*.9);p.vel=[p.vel[0]*k,p.vel[1]*k,p.vel[2]*k]}
  parts=parts.filter(p=>p.life>0);
- if(state==='dead'||state==='won'){endT+=dt;if(endT>(state==='won'?14:2.5)&&menu.hidden){ended=state;menu.hidden=false;document.getElementById('title').textContent=state==='won'?(mission<MISSIONS.length-1?'Mission complete':'Campaign complete'):'You went down';
+ if(state==='dead'||state==='won'){endT+=dt;const winWait=(nuke&&!nukeFree)?10:3;if(endT>(state==='won'?winWait:2.5)&&menu.hidden){ended=state;menu.hidden=false;document.getElementById('title').textContent=state==='won'?(mission<MISSIONS.length-1?'Mission complete':'Campaign complete'):'You went down';
    document.getElementById('sub').textContent=(state==='won'?MISSIONS[mission].name+' cleared. ':'')+'Score '+score+'   Best '+best;
    btn.textContent=state==='won'&&mission<MISSIONS.length-1?'NEXT MISSION':'FLY AGAIN';state='menu_end';paintMissions()}}
  if(engGain){engGain.gain.value=(state==='play'||state==='won')&&!MISSIONS[mission].groundCmd?.25+P.thr*.3:.07;engFil.frequency.value=220+P.thr*700+(P.thr>.85?500:0);updateLayers()}
@@ -1417,7 +1417,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   if(touch.on){g.strokeStyle='rgba(255,233,207,.35)';g.beginPath();g.arc(touch.ox,touch.oy,70,0,7);g.stroke();g.beginPath();g.arc(touch.ox+mouse.x*70,touch.oy+mouse.y*70,16,0,7);g.stroke()}}
 }
 let last=performance.now();
-function frame(now){const raw=(now-last)/1000;last=now;const dt=Math.min(raw,.05);
+function frame(now){const raw=(now-last)/1000;last=now;const dt=clamp(raw,0,.05);
  if(!paused){slowT=Math.max(0,slowT-dt);introT=Math.max(0,introT-dt);popT=Math.max(0,popT-dt);update(dt*(slowT>0?.35:1));rT=Math.max(0,rT-dt);
   const rate=Math.hypot(Math.atan2(Math.sin(P.h-lastH),Math.cos(P.h-lastH)),P.p-lastP)/Math.max(dt*(slowT>0?.35:1),.001);lastH=P.h;lastP=P.p;
   gee=mix(gee,state==='play'&&!MISSIONS[mission].groundCmd?clamp((rate-.55)*1.8,0,1):0,1-Math.exp(-dt*(rate>.55?1.2:3)));
