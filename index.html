@@ -75,7 +75,9 @@ const LIVERIES=[
  {id:'aardvark',name:'AARDVARK CAMO',lv:4,tint:[.28,.33,.22]},
  {id:'solar',name:'SOLAR FLARE',lv:18,tint:[.88,.42,.10]},
  {id:'chrome',name:'STARFIGHTER CHROME',lv:2,tint:[.78,.82,.86]},
- {id:'sundown_ace',name:'ACE OF SUNDOWN',lv:20,tint:[.66,.16,.24]}
+ {id:'sundown_ace',name:'ACE OF SUNDOWN',lv:20,tint:[.66,.16,.24]},
+ {id:'topgun_blk',name:'TOP GUN BLACK',lv:10,tint:[.08,.08,.10]},
+ {id:'strigon',name:'STRIGON CRIMSON',lv:13,tint:[.58,.10,.14]}
 ];
 let liveryIdx=0;try{liveryIdx=+localStorage.getItem('sundownLivery')||0}catch(e){}
 function curLiveryTint(){const lv=LIVERIES[liveryIdx%LIVERIES.length];return lv&&lv.tint?lv.tint:curJet().tint}
@@ -982,6 +984,31 @@ jetMeshes.f15mtd=build(({loft,slab})=>{
   slab([[s*1.12,.42,-4.4],[s*1.30,.42,-4.4],[s*1.38,3.45,-7.8],[s*1.20,3.45,-7.8]],[.07*s,0,0],0); // tall twin Eagle vertical tails
   slab([[s*.32,-.32,-8.0],[s*.96,-.32,-8.0],[s*.96,.30,-8.0],[s*.32,.30,-8.0]],[0,0,-1.35],3); // rectangular 2D thrust-vectoring pitch nozzles
   slab([[s*.40,-.22,-9.2],[s*.88,-.22,-9.2],[s*.88,.20,-9.2],[s*.40,.20,-9.2]],[0,0,-.3],2); // glowing rectangular 2D TVC exhaust
+ }
+});
+jetMeshes.mig21=build(({loft,slab})=>{
+ // MiG-21bis Fishbed (Cold War supersonic delta interceptor): nose intake shock cone, tubular fuselage, dorsal avionics spine, clipped delta wings, single tall swept fin
+ loft([[11.0,0,0,0],[9.8,.16,.16,0],[9.4,.44,.44,0],[6.2,.68,.68,.02],[-4.6,.72,.72,0],[-7.8,.52,.52,0]],0,0,20);
+ loft([[10.4,.04,.04,0],[9.6,.22,.22,0]],0,3,12); // nose shock cone
+ loft([[5.2,0,0,.52],[3.0,.36,.42,.68],[.6,.34,.36,.64],[-4.8,.22,.32,.50]],0,1); // canopy + fairing dorsal spine
+ slab([[-.12,.58,-3.6],[.12,.58,-3.6],[.08,3.25,-7.6],[-.08,3.25,-7.6]],[0,0,-1.8],0); // single swept MiG-21 tailfin
+ loft([[-7.7,.40,.40,0],[-7.0,.08,.08,0]],0,2,12); // single Tumansky afterburner glow
+ for(const s of[-1,1]){
+  slab([[s*.66,-.04,2.0],[s*4.5,-.10,-2.8],[s*4.5,-.10,-4.4],[s*.66,-.04,-4.4]],[0,.07,0],0); // iconic clipped delta wings
+  slab([[s*.58,-.08,-5.2],[s*2.6,-.12,-6.8],[s*2.5,-.12,-7.8],[s*.54,-.08,-7.4]],[0,.05,0],0); // swept horizontal tailplanes
+ }
+});
+jetMeshes.su30sm=build(({loft,slab})=>{
+ // Su-30SM Flanker-H (twin-seat Russian supermaneuverable Flanker): long drooped nose, tandem raised canopy, forward canards, swept Flanker wings, twin canted fins & 3D TVC nozzles
+ loft([[12.0,0,0,-.22],[9.4,.46,.42,-.10],[6.0,.96,.72,.02],[1.4,1.16,.76,.02],[-5.2,1.10,.64,-.04],[-8.4,.34,.28,-.10]],0,0,22);
+ loft([[7.6,0,0,.44],[5.0,.48,.52,.66],[1.4,.46,.50,.62],[-1.0,.24,.28,.46]],0,1); // tandem raised twin-seat Flanker canopy
+ for(const s of[-1,1]){
+  slab([[s*.94,.04,4.9],[s*2.75,.12,3.3],[s*2.60,.12,2.3],[s*1.04,.04,3.0]],[0,.06,0],0); // Su-30SM forward canards
+  slab([[s*.88,0,4.6],[s*1.85,0,2.2],[s*6.8,-.06,-2.8],[s*6.4,-.06,-4.8],[s*1.18,0,-4.4]],[0,.08,0],0); // wide Flanker swept wings
+  slab([[s*1.26,-.06,-4.8],[s*4.2,-.12,-6.8],[s*4.0,-.12,-8.0],[s*1.16,-.06,-7.6]],[0,.06,0],0); // horizontal tailplanes
+  slab([[s*1.22,.44,-4.0],[s*1.40,.44,-4.0],[s*1.52,3.45,-7.5],[s*1.32,3.45,-7.5]],[.07*s,0,0],0); // twin vertical fins
+  loft([[2.8,.48,.46,-.44],[-6.8,.56,.54,-.38],[-8.5,.46,.46,-.36]],s*1.04,3,14); // twin AL-31FP TVC nacelles
+  loft([[-8.3,.36,.36,-.36],[-7.5,.06,.06,-.36]],s*1.04,2,10); // glowing 3D TVC afterburners
  }
 });
 const spaceElevatorMesh=build(({quad,slab})=>{
@@ -1918,7 +1945,9 @@ const AIRCRAFT=[
  {id:'f104',name:'F-104G Starfighter',lv:2,rcs:.96,spdMul:1.34,turnMul:.84,gunMul:1.22,hpMul:.96,lockMul:1.14,spwCdMul:.92,extraAmmo:2,tvc:0,sun:0,tint:[.76,.80,.84],role:'Mach 2+ "Missile with a Man in It": blistering +34% speed at Lv 2, +22% M61 Vulcan punch, +14% lock'},
  {id:'tornado',name:'Tornado GR.4',lv:7,rcs:.92,spdMul:1.14,turnMul:.98,gunMul:1.16,hpMul:1.30,lockMul:1.10,spwCdMul:.88,extraAmmo:4,extraBombs:10,bombMul:1.50,tvc:0,sun:.002,tint:[.35,.38,.36],role:'European swing-wing strike fighter: +10 precision bombs (1.50x blast), 1.30x hull, +16% gun, +4 missiles'},
  {id:'su34',name:'Su-34 Fullback',lv:9,rcs:.86,spdMul:1.12,turnMul:1.14,gunMul:1.22,hpMul:1.35,lockMul:1.1,spwCdMul:.9,extraAmmo:4,extraBombs:12,bombMul:1.45,tvc:.22,sun:0,tint:[.24,.44,.54],role:'Armored side-by-side duckbill strike Flanker: +35% titanium hull, +12 bombs (1.45x blast), +22% gun, 0.22 TVC'},
- {id:'f15mtd',name:'F-15S/MTD Active',lv:14,rcs:.78,spdMul:1.20,turnMul:1.34,gunMul:1.18,hpMul:1.18,lockMul:1.18,spwCdMul:.82,extraAmmo:6,tvc:.48,sun:.004,tint:[.86,.86,.88],role:'NASA/USAF 2D thrust-vectoring canard Eagle: +34% turn & max 0.48 TVC Cobra, +20% speed, -18% SPW cd, +6 missiles'}];
+ {id:'f15mtd',name:'F-15S/MTD Active',lv:14,rcs:.78,spdMul:1.20,turnMul:1.34,gunMul:1.18,hpMul:1.18,lockMul:1.18,spwCdMul:.82,extraAmmo:6,tvc:.48,sun:.004,tint:[.86,.86,.88],role:'NASA/USAF 2D thrust-vectoring canard Eagle: +34% turn & max 0.48 TVC Cobra, +20% speed, -18% SPW cd, +6 missiles'},
+ {id:'mig21',name:'MiG-21bis Fishbed',lv:1,rcs:.92,spdMul:1.24,turnMul:1.06,gunMul:1.26,hpMul:.94,lockMul:1.10,spwCdMul:.92,extraAmmo:2,tvc:0,sun:0,tint:[.62,.66,.62],role:'Cold War supersonic delta interceptor unlocked from Lv 1: +24% speed, +26% twin-barrel GSh-23 gun, nimble energy fighter'},
+ {id:'su30sm',name:'Su-30SM Flanker-H',lv:11,rcs:.80,spdMul:1.16,turnMul:1.28,gunMul:1.22,hpMul:1.24,lockMul:1.16,spwCdMul:.84,extraAmmo:8,tvc:.46,sun:.002,tint:[.22,.28,.36],role:'Twin-seat supermaneuverable canard Flanker: +28% turn & 0.46 3D TVC Cobra, +24% hull, +22% gun, +8 missiles'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
@@ -1932,7 +1961,8 @@ const SPW_LIST=[
  {id:'hvaa',name:'HVAA Hyper-Velocity Missile',short:'HVAA',lv:7,ammo:8,cd:1.4,desc:'Mach 5+ long-range sniper missile (1,450 m/s, 9.5 km reach, 145 dmg) — snipes ICBMs, bombers & Aces at range'},
  {id:'ugb',name:'UGB Cluster Glide Bomb',short:'UGB',lv:5,ammo:6,cd:2.0,desc:'Stand-off cluster glide bomb that splits into 4 submunition shockwaves across a 220 m zone — melts fleets & SAM nests'},
  {id:'plsl',name:'PLSL Pulse Laser Pod',short:'PLSL',lv:9,ammo:10,cd:.85,desc:'Rapid-fire 5-bolt hypersonic cyan pulse laser burst (4,200 m, 325 burst dmg) — shreds fighters, drones & ships'},
- {id:'saam',name:'SAAM Semi-Active Missile',short:'SAAM',lv:3,ammo:10,cd:1.2,desc:'Precision semi-active sniper missile with HUD guidance ring: 11x homing turn rate, 7.5 km reach, 140 dmg'}];
+ {id:'saam',name:'SAAM Semi-Active Missile',short:'SAAM',lv:3,ammo:10,cd:1.2,desc:'Precision semi-active sniper missile with HUD guidance ring: 11x homing turn rate, 7.5 km reach, 140 dmg'},
+ {id:'4agm',name:'4AGM Multi-Lock AGM',short:'4AGM',lv:4,ammo:8,cd:1.8,desc:'Locks up to 4 ground/naval/SAM targets out to 8 km and fires a heavy 160-dmg precision strike salvo'}];
 const MEDALS=[
  {id:'gunslinger',name:'Gunslinger',desc:'5 gun kills in one sortie'},
  {id:'solar_trickster',name:'Solar Trickster',desc:'Spoof 2 enemy missiles into the sun in one sortie'},
@@ -1991,13 +2021,13 @@ let killFeed=[],machBoomCd=0,wasSupersonic=false,psmActive=false,tacMap=false,ba
 const BAY_RINGS=[[1800,320,1000],[800,260,-1800],[0,85,-4200],[-1200,240,-5800],[-2800,300,-7200],[-3600,190,-9000],[-1800,420,-6200],[1400,260,-3800],[4800,160,-2400],[3400,340,600]];
 function pushKillFeed(e,kind){
  const tgt=kind==='jet'?(e.boss?'ACE BOSS':e.bomber?'HEAVY BOMBER':'BANDIT'):kind==='ground'?(e.kind==='sam'?'SAM SITE':e.aa?'FLAK BATTERY':'WARSHIP'):kind==='cruise'?'CRUISE MSL':'DRONE';
- const wpn=e.lastHit==='gun'?'GUNS':e.lastHit==='rail'?'EML RAILGUN':e.lastHit==='faeb'?'FAEB':e.lastHit==='ugb'?'UGB CLUSTER':e.lastHit==='plsl'?'PLSL LASER':e.lastHit==='saam'?'SAAM':e.lastHit==='4aam'?'4AAM':e.lastHit==='8aam'?'8AAM':e.lastHit==='qaam'?'QAAM':e.lastHit==='mpbm'?'MPBM BURST':e.lastHit==='hvaa'?'HVAA':e.lastHit==='tls'?'TLS LASER':e.lastHit==='lasm'?'LASM':'MISSILE';
+ const wpn=e.lastHit==='gun'?'GUNS':e.lastHit==='rail'?'EML RAILGUN':e.lastHit==='faeb'?'FAEB':e.lastHit==='ugb'?'UGB CLUSTER':e.lastHit==='plsl'?'PLSL LASER':e.lastHit==='saam'?'SAAM':e.lastHit==='4agm'?'4AGM':e.lastHit==='4aam'?'4AAM':e.lastHit==='8aam'?'8AAM':e.lastHit==='qaam'?'QAAM':e.lastHit==='mpbm'?'MPBM BURST':e.lastHit==='hvaa'?'HVAA':e.lastHit==='tls'?'TLS LASER':e.lastHit==='lasm'?'LASM':'MISSILE';
  const stk=combo>=2?'  x'+combo:'';
  killFeed.push({txt:'VIPER-1  ▸  '+tgt+'  ['+wpn+']'+stk,t:4.8,boss:!!(e&&e.boss)});
  if(killFeed.length>4)killFeed.shift();
 }
 function killXp(e,kind){if(!e||e.xpDone)return;e.xpDone=true;pilot.kills++;noteKill(e);pushKillFeed(e,kind);if(kind==='jet'&&(e.boss||e.rival||e.bomber)){slowT=Math.max(slowT,.55);popT=Math.max(popT,1.4);}
- if(e.lastHit==='wing'){}else if(e.lastHit==='gun')sortie.gunKills++;else if(e.lastHit==='rail'||e.lastHit==='faeb'||e.lastHit==='ugb'||e.lastHit==='plsl'||e.lastHit==='saam'||e.lastHit==='4aam'||e.lastHit==='8aam'||e.lastHit==='qaam'||e.lastHit==='mpbm'||e.lastHit==='hvaa'||e.lastHit==='tls'||e.lastHit==='lasm')sortie.spwKills++;else sortie.mslKills++;
+ if(e.lastHit==='wing'){}else if(e.lastHit==='gun')sortie.gunKills++;else if(e.lastHit==='rail'||e.lastHit==='faeb'||e.lastHit==='ugb'||e.lastHit==='plsl'||e.lastHit==='saam'||e.lastHit==='4agm'||e.lastHit==='4aam'||e.lastHit==='8aam'||e.lastHit==='qaam'||e.lastHit==='mpbm'||e.lastHit==='hvaa'||e.lastHit==='tls'||e.lastHit==='lasm')sortie.spwKills++;else sortie.mslKills++;
  if(e.rival){sortie.acesDowned++;pilot.career.acesDowned++;grantXp(350,'ACE BOUNTY: '+e.call);killFeed.push({txt:'VIPER-1  ▸  '+e.call+'  [ACE BOUNTY]  +350 XP',t:4.8,boss:true});if(killFeed.length>4)killFeed.shift();awardMedal('ace_hunter');radio('AWACS: '+e.call+' is down! Outstanding kill, Lead.')}
  if(e.balloon){addScore(600);grantXp(300,'STRATOSPHERE INTERCEPT');for(let k=0;k<28;k++)part(e.pos,[rnd(-65,65),rnd(-35,55),rnd(-65,65)],rnd(1.4,3.0),4,18,[.96,.97,1],false,.65);say('STRATOSPHERE INTERCEPT! STRATO-1 Spy Balloon downed (+600)',3.6);radio('AWACS: Splash one high-altitude reconnaissance balloon at 3,400 m! Clean intercept, '+pilotCallsign()+'!')}
  if(e.wingHit&&!e.assistDone){e.assistDone=true;sortie.wingAssists++;grantXp(40,'WINGMAN ASSIST');killFeed.push({txt:(e.wingBy||'VIPER-2')+'  ▸  '+(e.wingKill?'KILL':'ASSIST')+'  [WINGMAN]  +40 XP',t:4.8,boss:false});if(killFeed.length>4)killFeed.shift()}
@@ -2221,16 +2251,16 @@ function checkMedals(){if(pilot.level>=10)awardMedal('sky_legend');
   if(P&&P.maxHp&&P.hp/P.maxHp>=.9)awardMedal('untouchable')}}
 function refillSpw(){spwAmmo=curSpw().ammo;spwCd=0}
 function allTargets(){return enemies.concat(grounds.filter(g=>g.hp>0),cruise.filter(c=>c.hp>0),drones.filter(c=>c.hp>0),aa.filter(c=>c.hp>0)).filter(e=>e.hp>0)}
-function updateMultiLocks(){multiLocks=[];const sid=curSpw().id;if((sid!=='4aam'&&sid!=='8aam')||state!=='play'||MISSIONS[mission].groundCmd)return;
- const b=basis(P.h,P.p,P.roll),c=[],lim=sid==='8aam'?8:4;
- for(const e of allTargets()){const v=sub(e.pos,P.pos),d=len(v);if(d>(sid==='8aam'?7500:6500)||d<1)continue;const k=dot(v,b.f)/d;if(k>(sid==='8aam'?.66:.74))c.push({e,k:k+(enemies.includes(e)?.03:0)})}
+function updateMultiLocks(){multiLocks=[];const sid=curSpw().id;if((sid!=='4aam'&&sid!=='8aam'&&sid!=='4agm')||state!=='play'||MISSIONS[mission].groundCmd)return;
+ const b=basis(P.h,P.p,P.roll),c=[],lim=sid==='8aam'?8:4,maxR=sid==='4agm'?8000:sid==='8aam'?7500:6500,minK=sid==='8aam'?.66:sid==='4agm'?.68:.74;
+ for(const e of allTargets()){const v=sub(e.pos,P.pos),d=len(v);if(d>maxR||d<1)continue;const k=dot(v,b.f)/d;if(k>minK){const isGnd=!enemies.includes(e)&&!drones.includes(e);c.push({e,k:k+(sid==='4agm'?(isGnd?.18:0):(enemies.includes(e)?.03:0))})}}
  c.sort((x,y)=>y.k-x.k);multiLocks=c.slice(0,lim).map(x=>x.e)}
 function fireSpw(){if(state!=='play')return;
  if(MISSIONS[mission].groundCmd){say('Special weapons are not available in Ground Salvo.',1.6);return}
  const s=curSpw();if(spwCd>0){beep(220);return}
  if(spwAmmo<=0){say(s.name+': out of ammo. Rearm on a runway, carrier or the KC-10.',1.8);beep(200);return}
  const b=basis(P.h,P.p,P.roll);
- if(s.id==='4aam'||s.id==='8aam'){updateMultiLocks();if(!multiLocks.length){say(s.short+': no targets in the forward cone.',1.5);beep(200);return}
+ if(s.id==='4aam'||s.id==='8aam'||s.id==='4agm'){updateMultiLocks();if(!multiLocks.length){say(s.short+': no targets in the forward cone.',1.5);beep(200);return}
   spwAmmo--;spwCd=s.cd*curJet().spwCdMul;let i=0;
   for(const t of multiLocks){ultQ.push({t:.05*i,tgt:t,side:i%2?1:-1,src:s.id});i++}
   say(s.short+' salvo away! '+multiLocks.length+' target'+(multiLocks.length===1?'':'s')+'.',1.6);boom(.85,2200,1);sfxLaunch();shake=Math.max(shake,.4)}
@@ -3612,7 +3642,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
     else{say('☀ IR seeker blinded by the sun!',1.8)}
    }else{
     m.dir=norm(add(m.dir,mul(sub(toT,m.dir),Math.min(1,dt*(m.foe?1.7:(m.src==='qaam'?12.8:m.src==='saam'?11.2:6.4)+upg('ord')*.4)))));
-    if(d<Math.max(m.foe?16:m.src==='mpbm'?48:28,m.spd*dt*1.35)){m.life=0;if(m.foe){if(P.barrel>0){say('Dodged it!',1.5);m.life=1;m.tgt=null}else{explode(m.pos,.7);hurtP(34)}}else if(m.src==='mpbm'){explode(m.pos,2.8);shake=Math.max(shake,1.1);secondaries.push({pos:m.pos.slice(),t:.28,big:2.4});for(let k=0;k<36;k++)part(m.pos,[rnd(-160,160),rnd(-160,160),rnd(-160,160)],rnd(.5,1.2),6,28,[18,4,3],true,.9);let hits=0;for(const tg of allTargets()){if(tg.hp>0&&len(sub(tg.pos,m.pos))<260){tg.hp-=320;tg.lastHit='mpbm';hits++}}hitT=.32;hitKill=hits>0;say('MPBM PLASMA BURST · '+hits+' HIT'+(hits===1?'':'S')+'!',2.0)}else{m.tgt.hp-=m.src==='wing'?(m.wingDmg||60):m.src==='hvaa'?(m.tgt.boss?90:145):m.src==='saam'?(m.tgt.boss?85:140):m.src==='qaam'?(m.tgt.boss?78:135):(m.tgt.boss?55:100);m.tgt.lastHit=m.src||'missile';if(m.src==='wing'){m.tgt.wingHit=true;m.tgt.wingBy=m.wing;if(m.tgt.hp<=0)m.tgt.wingKill=true};hitT=.25;hitKill=m.tgt.hp<=0}}
+    if(d<Math.max(m.foe?16:m.src==='mpbm'?48:28,m.spd*dt*1.35)){m.life=0;if(m.foe){if(P.barrel>0){say('Dodged it!',1.5);m.life=1;m.tgt=null}else{explode(m.pos,.7);hurtP(34)}}else if(m.src==='mpbm'){explode(m.pos,2.8);shake=Math.max(shake,1.1);secondaries.push({pos:m.pos.slice(),t:.28,big:2.4});for(let k=0;k<36;k++)part(m.pos,[rnd(-160,160),rnd(-160,160),rnd(-160,160)],rnd(.5,1.2),6,28,[18,4,3],true,.9);let hits=0;for(const tg of allTargets()){if(tg.hp>0&&len(sub(tg.pos,m.pos))<260){tg.hp-=320;tg.lastHit='mpbm';hits++}}hitT=.32;hitKill=hits>0;say('MPBM PLASMA BURST · '+hits+' HIT'+(hits===1?'':'S')+'!',2.0)}else{m.tgt.hp-=m.src==='wing'?(m.wingDmg||60):m.src==='hvaa'?(m.tgt.boss?90:145):m.src==='saam'?(m.tgt.boss?85:140):m.src==='4agm'?(m.tgt.boss?95:160):m.src==='qaam'?(m.tgt.boss?78:135):(m.tgt.boss?55:100);m.tgt.lastHit=m.src||'missile';if(m.src==='wing'){m.tgt.wingHit=true;m.tgt.wingBy=m.wing;if(m.tgt.hp<=0)m.tgt.wingKill=true};hitT=.25;hitKill=m.tgt.hp<=0}}
    }
   }else if(m.sunLured){
    m.dir=norm(add(m.dir,mul(sub(SUN,m.dir),Math.min(1,dt*3.8))));

@@ -3,6 +3,8 @@
 Play live: https://deli6767.github.io/sundown-strike/
 
 ## Aircraft, Loadouts & Progression
+- **31st & 32nd Playable Real-Life Jets — `MiG-21bis Fishbed` (Lv 1) & `Su-30SM Flanker-H` (Lv 11):** Custom 3D Cold War delta-wing `MiG-21bis` with nose shock cone, dorsal spine & `+24%` speed / `+26%` GSh-23 gun unlocked right from Lv 1, plus twin-seat supermaneuverable canard `Su-30SM` with `0.46` 3D TVC Cobra power, `+28%` turn, `+24%` hull, and `+8` missiles.
+- **14th Special Weapon — `4AGM` Multi-Lock Air-to-Ground Missile (Lv 4) + 2 New Liveries (22 total!):** Fires a synchronized 4-missile precision strike salvo prioritizing ships, SAMs, flak & ground targets out to 8 km (`160` dmg each), plus **Top Gun Black** (Lv 10) and **Strigon Crimson** (Lv 13) unlockable paint liveries.
 - **30th Playable Real-Life Jet — `F-15S/MTD Active` (Lv 14 — 30 Jets × 30 Missions!):** Real-life NASA/USAF 2D thrust-vectoring canard Eagle with custom 3D canted nose canards & rectangular TVC pitch nozzles, `+34%` turn & max `0.48` TVC Cobra power, `+20%` speed, `-18%` SPW cooldown, and `+6` missiles.
 - **13th Special Weapon — `SAAM` Semi-Active Sniper Missile (Lv 3):** Classic Ace Combat precision guided missile with a green HUD guidance ring (`11x` homing turn rate, `7.5 km` reach, `140` dmg), plus a crisp radial HUD shockwave ring on Mach 1.0 sonic booms.
 - **27th & 28th Playable Real-Life Jets — `F-104G Starfighter` (Lv 2) & `Tornado GR.4` (Lv 7):** Custom 3D silhouettes — razor-winged `F-104G` Mach 2+ early speed demon (`+34%` speed at Lv 2, `+22%` M61 Vulcan punch, `+14%` lock) and tall-tailed swing-wing `Tornado GR.4` strike fighter (`+10` precision bombs, `1.50x` blast, `1.30x` hull, `+4` missiles).
