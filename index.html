@@ -38,7 +38,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <div id="menu">
 <h1 id="title">Sundown Strike</h1>
 <p id="sub">Four bandits stand between you and the sea fortress. Clear the sky, then end it with the big one.</p>
-<div id="keys" hidden><span><b>Mouse</b> or <b>WASD</b> steer</span><span><b>Shift / Z</b> throttle</span><span><b>Space / right click</b> missile</span><span><b>Left click</b> guns</span><span><b>F</b> flares</span><span><b>Q / E</b> barrel roll</span><span><b>N</b> nuke</span><span><b>G</b> bomb</span><span><b>C</b> cycle cameras</span><span><b>B</b> afterburner</span><span><b>V</b> look back</span><span><b>X</b> airbrake</span><span><b>T</b> hold for thrust vectoring</span><span><b>H</b> missile barrage</span><span><b>R</b> special weapon</span><span><b>L</b> ILS runway guidance</span><span><b>1-4</b> wingman orders</span><span><b>Touch</b> drag to steer, buttons to fire</span><span><b>P</b> pause</span><span><b>M</b> mute</span></div>
+<div id="keys" hidden><span><b>Mouse</b> or <b>WASD</b> steer</span><span><b>Shift / Z</b> throttle</span><span><b>Space / right click</b> missile</span><span><b>Left click</b> guns</span><span><b>F</b> flares</span><span><b>Q / E</b> barrel roll</span><span><b>N</b> nuke</span><span><b>G</b> bomb</span><span><b>C</b> cycle cameras</span><span><b>B</b> afterburner</span><span><b>V</b> look back</span><span><b>X</b> airbrake</span><span><b>T</b> hold for thrust vectoring</span><span><b>H</b> missile barrage</span><span><b>R</b> special weapon</span><span><b>O</b> photo mode (freeze, drag to orbit, scroll zoom, <b>H</b> hide HUD, <b>O</b>/<b>Esc</b> exit)</span><span><b>L</b> ILS runway guidance</span><span><b>1-4</b> wingman orders</span><span><b>Touch</b> drag to steer, buttons to fire</span><span><b>P</b> pause</span><span><b>M</b> mute</span></div>
 <div id="missions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go">TAKE OFF</button><button id="nextMissionBtn" type="button" hidden>NEXT MISSION →</button><button id="bindsBtn" type="button">KEYBINDS</button><button type="button" onclick="const k=document.getElementById('keys');k.hidden=!k.hidden">CONTROLS</button><button id="upgBtn" type="button">UPGRADES</button><button id="rwyStartBtn" type="button">RUNWAY START: OFF</button><button id="skyBtn" type="button">SKY: SUNDOWN</button><button id="liveryBtn" type="button">LIVERY: STOCK</button><button id="freeFlightBtn" type="button">FREE FLIGHT</button><button id="skirmishBtn" type="button">SKIRMISH</button></div>
 <div id="pilotLine" style="color:var(--dim);letter-spacing:.08em"></div>
@@ -1002,7 +1002,7 @@ function updateLayers(){if(!AC)return;initLayers();if(!whine)return;const on=(st
  windF.frequency.setTargetAtTime(450+P.spd*1.4,AC.currentTime,.2);
  abG.gain.setTargetAtTime(on?a*.55:0,AC.currentTime,.15);abF.frequency.setTargetAtTime(300+a*500,AC.currentTime,.2);}
 // ---------- game state ----------
-let P,enemies,missiles,parts,state='menu',time=0,cine=false,camMode=0,lookBack=false,camEye=null,ab=0,msg='',msgT=0,nuke=null,lock=null,lockT=0,target_=null,shake=0,hurt=0,paused=false,beepT=0,endT=0,bomb=null;
+let P,enemies,missiles,parts,state='menu',time=0,cine=false,camMode=0,lookBack=false,camEye=null,ab=0,msg='',msgT=0,nuke=null,lock=null,lockT=0,target_=null,shake=0,hurt=0,paused=false,photoMode=false,photoHideHud=false,photoYaw=0,photoPitch=.25,photoDist=46,photoDrag=false,photoLX=0,photoLY=0,photoMouse=null,beepT=0,endT=0,bomb=null;
 // ===== Phase 2: Real 3D Heightmap Terrain World & Playable Airports/Runways (Greg) =====
 const AIRPORTS=[
  {id:'SUN-INTL',name:'Sundown Intl',rwy:'RWY 36/18',x:2600,y:11.4,z:2400,h:0,len:2600,wid:92},
@@ -1409,7 +1409,9 @@ const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
  {id:'faeb',name:'FAEB Fuel-Air Bomb',short:'FAEB',lv:5,ammo:4,cd:2.2,desc:'Thermobaric bomb, 320 m blast, wipes SAM/AA clusters and heavy ground targets'},
- {id:'ecm',name:'ECM Jammer Pod',short:'ECM',lv:7,ammo:4,cd:8,desc:'6 s jamming field: breaks incoming missile locks and slows enemy fire'}];
+ {id:'ecm',name:'ECM Jammer Pod',short:'ECM',lv:7,ammo:4,cd:8,desc:'6 s jamming field: breaks incoming missile locks and slows enemy fire'},
+ {id:'lasm',name:'LASM Long-Range Anti-Ship Missile',short:'LASM',lv:6,ammo:6,cd:2.4,desc:'Locks ships, SAMs, flak, reactors, bosses & the Sky Leviathan out to 8,500 m. Sea-skims, pops up, then dives: 480 damage, 180 m splash'},
+ {id:'tls',name:'TLS Tactical Laser System',short:'TLS',lv:10,ammo:5,cd:2.2,desc:'1.8 s continuous piercing crimson laser straight ahead, 3,800 m, 380 DPS burn through everything in the beam'}];
 const MEDALS=[
  {id:'gunslinger',name:'Gunslinger',desc:'5 gun kills in one sortie'},
  {id:'solar_trickster',name:'Solar Trickster',desc:'Spoof 2 enemy missiles into the sun in one sortie'},
@@ -1463,17 +1465,17 @@ let killFeed=[],machBoomCd=0,wasSupersonic=false,psmActive=false,tacMap=false,ba
 const BAY_RINGS=[[1800,320,1000],[800,260,-1800],[0,85,-4200],[-1200,240,-5800],[-2800,300,-7200],[-3600,190,-9000],[-1800,420,-6200],[1400,260,-3800],[4800,160,-2400],[3400,340,600]];
 function pushKillFeed(e,kind){
  const tgt=kind==='jet'?(e.boss?'ACE BOSS':e.bomber?'HEAVY BOMBER':'BANDIT'):kind==='ground'?(e.kind==='sam'?'SAM SITE':e.aa?'FLAK BATTERY':'WARSHIP'):kind==='cruise'?'CRUISE MSL':'DRONE';
- const wpn=e.lastHit==='gun'?'GUNS':e.lastHit==='rail'?'EML RAILGUN':e.lastHit==='faeb'?'FAEB':e.lastHit==='4aam'?'4AAM':'MISSILE';
+ const wpn=e.lastHit==='gun'?'GUNS':e.lastHit==='rail'?'EML RAILGUN':e.lastHit==='faeb'?'FAEB':e.lastHit==='4aam'?'4AAM':e.lastHit==='tls'?'TLS LASER':e.lastHit==='lasm'?'LASM':'MISSILE';
  const stk=combo>=2?'  x'+combo:'';
  killFeed.push({txt:'VIPER-1  ▸  '+tgt+'  ['+wpn+']'+stk,t:4.8,boss:!!(e&&e.boss)});
  if(killFeed.length>4)killFeed.shift();
 }
 function killXp(e,kind){if(!e||e.xpDone)return;e.xpDone=true;pilot.kills++;noteKill(e);pushKillFeed(e,kind);if(kind==='jet'&&(e.boss||e.rival||e.bomber)){slowT=Math.max(slowT,.55);popT=Math.max(popT,1.4);}
- if(e.lastHit==='wing'){}else if(e.lastHit==='gun')sortie.gunKills++;else if(e.lastHit==='rail'||e.lastHit==='faeb'||e.lastHit==='4aam')sortie.spwKills++;else sortie.mslKills++;
+ if(e.lastHit==='wing'){}else if(e.lastHit==='gun')sortie.gunKills++;else if(e.lastHit==='rail'||e.lastHit==='faeb'||e.lastHit==='4aam'||e.lastHit==='tls'||e.lastHit==='lasm')sortie.spwKills++;else sortie.mslKills++;
  if(e.rival){sortie.acesDowned++;pilot.career.acesDowned++;grantXp(350,'ACE BOUNTY: '+e.call);killFeed.push({txt:'VIPER-1  ▸  '+e.call+'  [ACE BOUNTY]  +350 XP',t:4.8,boss:true});if(killFeed.length>4)killFeed.shift();awardMedal('ace_hunter');radio('AWACS: '+e.call+' is down! Outstanding kill, Lead.')}
  if(e.wingHit&&!e.assistDone){e.assistDone=true;sortie.wingAssists++;grantXp(40,'WINGMAN ASSIST');killFeed.push({txt:(e.wingBy||'VIPER-2')+'  ▸  '+(e.wingKill?'KILL':'ASSIST')+'  [WINGMAN]  +40 XP',t:4.8,boss:false});if(killFeed.length>4)killFeed.shift()}
  if(kind==='jet'&&e.boss)grantXp(400,'BOSS KILL');else if(kind==='jet'&&e.bomber)grantXp(250,'BOMBER KILL');
- else if(kind==='jet'){if(e.lastHit==='gun')grantXp(140,'GUN KILL');else grantXp(100,'MISSILE KILL')}
+ else if(kind==='jet'){if(e.lastHit==='gun')grantXp(140,'GUN KILL');else if(e.lastHit!=='tls'&&e.lastHit!=='lasm')grantXp(100,'MISSILE KILL')}
  else if(kind==='ground')grantXp(90,e.kind==='sam'?'SAM KILL':e.aa?'FLAK KILL':'SHIP KILL');
  else if(kind==='cruise')grantXp(120,'CRUISE KILL');
  else if(kind==='drone')grantXp(40,'DRONE KILL');
@@ -1610,6 +1612,66 @@ function drawRivalHud(g,w,h){if(state!=='play'&&state!=='won')return;
   g.font='600 10px ui-monospace,Consolas,monospace';g.fillStyle='#ff6f86';g.fillText('RIVAL ACE',0,r+14);
   g.restore()}}
 let spwAmmo=0,spwCd=0,ecmT=0,railBeams=[],faebs=[],multiLocks=[],spwFlash=0;
+// ---------- Hoppy: TLS Tactical Laser & LASM Long-Range Anti-Ship Missile ----------
+let tlsBeam=null,lasms=[],lasmLock=null;
+function sfxLaser(){if(!AC||muted)return;try{const t=AC.currentTime,dur=1.8;
+ const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.05);g.gain.setValueAtTime(.2,t+dur-.25);g.gain.exponentialRampToValueAtTime(.0001,t+dur);g.connect(master);
+ const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=2.2;f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(2600,t+.25);f.frequency.exponentialRampToValueAtTime(1500,t+dur);f.connect(g);
+ for(const [type,fr,det] of [['sawtooth',220,0],['square',330,7],['sawtooth',110,-5]]){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(fr,t);o.frequency.exponentialRampToValueAtTime(fr*1.9,t+.22);o.detune.value=det;o.connect(f);o.start(t);o.stop(t+dur+.05)}
+ const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=28;lg.gain.value=.06;lfo.connect(lg).connect(g.gain);lfo.start(t);lfo.stop(t+dur+.05);
+ hiss(dur,5200,2400,.08)}catch(e){}}
+function lasmTargets(){return grounds.filter(g=>g.hp>0).concat(aa.filter(g=>g.hp>0),enemies.filter(e=>e.hp>0&&(e.boss||e.bomber||e.levPart||e.levCore)))}
+function pickLasmTarget(){const b=basis(P.h,P.p,P.roll),list=lasmTargets();
+ if(lock&&lock.hp>0&&list.includes(lock)&&len(sub(lock.pos,P.pos))<=8500)return lock;
+ let best=null,bs=-9;
+ for(const e of list){const v=sub(e.pos,P.pos),d=len(v);if(d>8500||d<1)continue;const k=dot(v,b.f)/d;if(k<.2)continue;const sc=k-d/30000;if(sc>bs){bs=sc;best=e}}
+ return best}
+function lasmImpact(m){const p=m.pos.slice();const water=terrainHeight(p[0],p[2])<3&&p[1]<40;
+ explode(p,3.4);shake=Math.max(shake,1.8);
+ secondaries.push({pos:p.slice(),t:.3,big:2.4});secondaries.push({pos:add(p,[rnd(-50,50),18,rnd(-50,50)]),t:.65,big:1.8});
+ for(let i=0;i<70;i++){const a=i/70*6.283;part(add(p,[Math.cos(a)*8,2,Math.sin(a)*8]),[Math.cos(a)*rnd(120,380),rnd(water?60:10,water?260:120),Math.sin(a)*rnd(120,380)],rnd(.8,1.6),water?5:6,water?22:30,water?[6,7,8]:[14,8,3],true,.85)}
+ for(let i=0;i<26;i++)part(add(p,[rnd(-20,20),rnd(0,10),rnd(-20,20)]),[rnd(-20,20),rnd(30,90),rnd(-20,20)],rnd(1.4,2.6),10,40,[1.6,1.2,.8],false,.5);
+ // explode(p,3.4) above already deals blast damage (enemies 238, grounds 204, cruise 272), so top up to 480 total at the center
+ const R=180,one=cheat.oneShot,ex=state==='play';
+ for(const e of enemies)if(e.hp>0&&len(sub(e.pos,p))<R+(e.levPart||e.levCore?40:e.boss?20:0)){e.hp-=one?2000:(ex?480-70*3.4:480);e.lastHit='lasm'}
+ for(const g of grounds)if(g.hp>0&&len(sub(g.pos,p))<R+(g.kind==='ship'?30:0)){g.hp-=one?2000:(ex?480-60*3.4:480);g.lastHit='lasm'}
+ for(const g of aa)if(g.hp>0&&len(sub(g.pos,p))<R){g.hp-=one?2000:480;g.lastHit='lasm'}
+ for(const c of cruise)if(c.hp>0&&len(sub(c.pos,p))<R){c.hp-=one?2000:(ex?480-80*3.4:480);c.lastHit='lasm'}
+ for(const c of drones)if(c.hp>0&&len(sub(c.pos,p))<R){c.hp=0;c.lastHit='lasm'}
+ hitT=.25;boom(1.8,260,3.2);if(water)hiss(1.4,1800,300,.4);say(water?'LASM terminal strike — water plume!':'LASM terminal strike!',1.6)}
+function updateLasm(dt){for(const m of lasms){m.t+=dt;m.life-=dt;
+  if(m.tgt&&m.tgt.hp>0)m.aim=m.tgt.pos.slice();
+  const aim=m.aim,dx=aim[0]-m.pos[0],dz=aim[2]-m.pos[2],hd=Math.hypot(dx,dz),hx=hd>1?dx/hd:Math.sin(m.h),hz=hd>1?dz/hd:Math.cos(m.h);
+  m.h=Math.atan2(hx,hz);
+  const surf=Math.max(0,terrainHeight(m.pos[0],m.pos[2]));
+  if(m.phase==='drop'){m.spd=Math.min(560,m.spd+260*dt);m.pos=add(m.pos,[hx*m.spd*dt,-34*dt,hz*m.spd*dt]);
+   if(m.t>.55)m.phase='skim'}
+  else if(m.phase==='skim'){m.spd=Math.min(640,m.spd+200*dt);const want=surf+22;m.pos[0]+=hx*m.spd*dt;m.pos[2]+=hz*m.spd*dt;m.pos[1]+=(want-m.pos[1])*Math.min(1,dt*3.2);
+   if(hd<820){m.phase='pop';m.popY=m.pos[1]}}
+  else if(m.phase==='pop'){m.pos[0]+=hx*m.spd*.8*dt;m.pos[2]+=hz*m.spd*.8*dt;m.pos[1]+=Math.max(120,(aim[1]+260-m.popY)*1.1)*dt;
+   if(m.pos[1]>=aim[1]+240||hd<300)m.phase='dive'}
+  else{const to=sub(aim,m.pos),d=len(to),step=Math.min(d,Math.max(m.spd,700)*dt);if(d>0)m.pos=add(m.pos,mul(to,step/d));
+   if(d<26){m.dead=true;lasmImpact(m);continue}}
+  if(m.phase!=='dive'&&m.pos[1]<surf+6)m.pos[1]=surf+6;
+  if(m.phase==='dive'&&m.pos[1]<surf-2){m.dead=true;lasmImpact(m);continue}
+  if(m.life<=0){m.dead=true;lasmImpact(m);continue}
+  m.dir=m.phase==='dive'?norm(sub(aim,m.pos)):norm([hx,m.phase==='pop'?.35:0,hz]);
+  if(Math.random()<dt*40)part(m.pos,mul(m.dir,-20),.5,.6,2.2,m.phase==='dive'?[12,6,2]:[.8,.75,.7],m.phase==='dive',.4)}
+ lasms=lasms.filter(m=>!m.dead)}
+function updateTls(dt){if(!tlsBeam)return;tlsBeam.t-=dt;
+ const b=basis(P.h,P.p,P.roll),o=add(P.pos,add(mul(b.f,11),mul(b.u,-.6))),dir=b.f,R=3800;let end=add(o,mul(dir,R));
+ if(dir[1]<0){for(let k=1;k<=40;k++){const q=add(o,mul(dir,R*k/40));if(q[1]<Math.max(0,terrainHeight(q[0],q[2]))){end=q;break}}}
+ tlsBeam.a=o;tlsBeam.b=end;
+ const L=len(sub(end,o));let hits=0;
+ for(const e of allTargets()){const ap=sub(e.pos,o),proj=dot(ap,dir);if(proj<0||proj>L)continue;
+  const hpnt=add(o,mul(dir,proj)),d=len(sub(e.pos,hpnt));
+  const rad=(e.levCore?46:e.levPart?26:e.boss?40:e.bomber?34:e.kind==='ship'?38:e.kind?28:e.drone?16:22)+4;
+  if(d<rad){hits++;if(e.hp>0){e.hp-=(cheat.oneShot?3000:380)*dt;e.lastHit='tls';hitT=.12;hitKill=e.hp<=0}
+   for(let k=0;k<(dt*90|0)+1;k++)if(Math.random()<.7)part(hpnt,[rnd(-70,70),rnd(-20,90),rnd(-70,70)],rnd(.15,.4),1.6,4.5,[16,5,2],true)}}
+ tlsBeam.hits=hits;
+ for(let k=0;k<3;k++){const q=add(o,mul(dir,rnd(20,Math.max(30,L))));part(q,[rnd(-6,6),rnd(-6,6),rnd(-6,6)],.12,2,5,[14,3,2],true,.6)}
+ if(tlsBeam.t<=0)tlsBeam=null}
+
 function awardMedal(id){if(!pilot.medals||pilot.medals[id])return;const m=MEDALS.find(x=>x.id===id);if(!m)return;
  pilot.medals[id]=true;medalBanner={t:4.2,txt:'MEDAL UNLOCKED: '+m.name.toUpperCase()+'  +'+(m.xp||250)+' XP'};savePilot();grantXp(m.xp||250,'MEDAL '+m.name.toUpperCase());
  try{tone(880,1320,.2,.1,'triangle');tone(1320,1760,.3,.08,'triangle',.18)}catch(e){}}
@@ -1617,6 +1679,7 @@ function noteKill(e){if(!e)return;sortie.kills++;
  if(e.lastHit==='gun'){sortie.gun++;if(sortie.gun>=5)awardMedal('gunslinger')}
  if(e.boss)awardMedal('boss_slayer');
  if(e.lastHit==='rail'){grantXp(180,'RAILGUN KILL');awardMedal('rail_sniper')}
+ if(e.lastHit==='tls')grantXp(160,'LASER KILL');
  if(e.lastHit==='4aam'||e.lastHit==='barrage'){sortie.multi.push(time);sortie.multi=sortie.multi.filter(t=>time-t<=4);if(sortie.multi.length>=2)awardMedal('multi_lock')}
  if(sortie.kills>=10)awardMedal('ace_in_a_day')}
 function noteSunSpoof(){sortie.sunDecoys++;sortie.sun++;if(sortie.sun>=2)awardMedal('solar_trickster')}
@@ -1655,7 +1718,14 @@ function fireSpw(){if(state!=='play')return;
  else if(s.id==='ecm'){spwAmmo--;spwCd=s.cd*curJet().spwCdMul;ecmT=6;let n=0;
   for(const m of missiles)if(m.foe&&m.tgt){m.tgt=null;m.jammed=true;m.life=Math.min(m.life,3.5);n++}
   for(const e of enemies)e.cd+=rnd(3,6);for(const g of grounds)if(g.kind==='sam')g.cd+=rnd(3,6);for(const g of aa)g.cd+=rnd(2,4);
-  say('ECM ACTIVE · '+n+' missile'+(n===1?'':'s')+' jammed',2.2);tone(300,1800,.5,.12,'sawtooth');hiss(.6,3000,600,.18);radio('WINGMAN: Jamming pod lit! Their seekers are blind!')}}
+  say('ECM ACTIVE · '+n+' missile'+(n===1?'':'s')+' jammed',2.2);tone(300,1800,.5,.12,'sawtooth');hiss(.6,3000,600,.18);radio('WINGMAN: Jamming pod lit! Their seekers are blind!')}
+ else if(s.id==='tls'){spwAmmo--;spwCd=s.cd*curJet().spwCdMul;tlsBeam={t:1.8,max:1.8,a:P.pos.slice(),b:P.pos.slice(),hits:0};
+  say('TLS FIRING · TACTICAL LASER',1.6);sfxLaser();shake=Math.max(shake,.3)}
+ else if(s.id==='lasm'){const t=pickLasmTarget();if(!t){say('LASM: no ship, ground or heavy target within 8,500 m ahead.',1.8);beep(200);return}
+  spwAmmo--;spwCd=s.cd*curJet().spwCdMul;lasmLock=t;
+  const side=lasms.length%2?1:-1;
+  lasms.push({pos:add(P.pos,add(mul(b.u,-2.2),mul(b.r,side*3.4))),spd:Math.max(220,P.spd*.8),tgt:t,aim:t.pos.slice(),phase:'drop',t:0,life:40,h:P.h,dir:b.f.slice()});
+  say('LASM away · sea-skimming to target ('+(len(sub(t.pos,P.pos))/1000).toFixed(1)+' km)',1.8);sfxRelease();hiss(.8,700,2600,.3);shake=Math.max(shake,.25)}}
 function updateSpw(dt){spwCd=Math.max(0,spwCd-dt);spwFlash=Math.max(0,spwFlash-dt);ecmT=Math.max(0,ecmT-dt);
  for(const r of railBeams)r.t-=dt;railBeams=railBeams.filter(r=>r.t>0);
  if(ecmT>0)for(const m of missiles)if(m.foe&&m.tgt){m.tgt=null;m.jammed=true;m.life=Math.min(m.life,3.5)}
@@ -1673,8 +1743,10 @@ function updateSpw(dt){spwCd=Math.max(0,spwCd-dt);spwFlash=Math.max(0,spwFlash-d
    for(const c of cruise)if(c.hp>0&&len(sub(c.pos,p))<R){c.hp-=300;c.lastHit='faeb'}
    for(const c of drones)if(c.hp>0&&len(sub(c.pos,p))<R){c.hp=0;c.lastHit='faeb'}
    boom(1.6,300,3);say('FAEB detonation!',1.6)}}
- faebs=faebs.filter(b=>!b.dead);updateMultiLocks()}
-function drawSpwWorld(){for(const bm of faebs){const v=norm(bm.vel);drawMesh(bombMesh,mat(bm.pos,basis(Math.atan2(v[0],v[2]),Math.asin(clamp(v[1],-1,1)),0),2.4),[.3,.28,.18],.1)}}
+ faebs=faebs.filter(b=>!b.dead);updateMultiLocks();updateTls(dt);updateLasm(dt);
+ if(curSpw().id==='lasm'&&state==='play')lasmLock=pickLasmTarget();else lasmLock=null}
+function drawSpwWorld(){for(const bm of faebs){const v=norm(bm.vel);drawMesh(bombMesh,mat(bm.pos,basis(Math.atan2(v[0],v[2]),Math.asin(clamp(v[1],-1,1)),0),2.4),[.3,.28,.18],.1)}
+ for(const m of lasms){const v=m.dir||[0,0,1];drawMesh(bombMesh,mat(m.pos,basis(Math.atan2(v[0],v[2]),Math.asin(clamp(v[1],-1,1)),0),1.7),[.62,.64,.6],m.phase==='dive'?1.2:.3)}}
 function drawSpwHud(g,w,h){if(state!=='play'&&state!=='won')return;const s=curSpw(),a=curJet();
  g.save();
  for(const r of railBeams){const p0=project(r.a),p1=project(r.b);if(p0&&p1){g.globalAlpha=clamp(r.t/.28,0,1);g.lineCap='round';
@@ -1685,6 +1757,15 @@ function drawSpwHud(g,w,h){if(state!=='play'&&state!=='won')return;const s=curSp
  if(state==='play'&&s.id==='4aam')for(const t of multiLocks){const p=project(t.pos);if(!p)continue;const r=20;
   g.strokeStyle='#3fe6ff';g.lineWidth=2;g.beginPath();g.moveTo(p[0],p[1]-r);g.lineTo(p[0]+r,p[1]);g.lineTo(p[0],p[1]+r);g.lineTo(p[0]-r,p[1]);g.closePath();g.stroke();
   g.fillStyle='#3fe6ff';g.font='700 10px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillText('4AAM',p[0],p[1]-r-5)}
+ if(tlsBeam&&tlsBeam.a&&tlsBeam.b){const p0=project(tlsBeam.a),p1=project(tlsBeam.b);if(p0&&p1){const fade=clamp(tlsBeam.t/.25,0,1),pulse=.85+.15*Math.sin(time*60);g.save();g.lineCap='round';g.globalAlpha=fade;
+   g.strokeStyle='rgba(255,40,60,'+(.28*pulse).toFixed(3)+')';g.lineWidth=26;g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.stroke();
+   g.strokeStyle='rgba(255,90,110,'+(.7*pulse).toFixed(3)+')';g.lineWidth=11;g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.stroke();
+   g.strokeStyle='#fff4f6';g.lineWidth=3.5;g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.stroke();
+   g.fillStyle='rgba(255,220,230,.9)';g.beginPath();g.arc(p0[0],p0[1],7+3*pulse,0,7);g.fill();g.restore()}
+  if(state==='play'){g.save();g.textAlign='center';g.font='800 13px ui-monospace,Consolas,monospace';g.fillStyle='#ff6f86';g.fillText('TLS LASER  '+tlsBeam.t.toFixed(1)+'s'+(tlsBeam.hits?'  ·  '+tlsBeam.hits+' IN BEAM':''),w/2,h*.2);g.restore()}}
+ for(const m of lasms){const p=project(m.pos);if(!p)continue;g.save();g.strokeStyle='#ffd27a';g.lineWidth=1.5;g.strokeRect(p[0]-6,p[1]-6,12,12);g.fillStyle='#ffd27a';g.font='700 10px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillText('LASM',p[0],p[1]-10);g.restore()}
+ if(state==='play'&&s.id==='lasm'&&lasmLock&&lasmLock.hp>0){const p=project(lasmLock.pos);if(p){g.save();g.strokeStyle='#ffb347';g.lineWidth=2;const r=24;g.beginPath();g.moveTo(p[0]-r,p[1]-r+8);g.lineTo(p[0]-r,p[1]-r);g.lineTo(p[0]-r+8,p[1]-r);g.moveTo(p[0]+r-8,p[1]-r);g.lineTo(p[0]+r,p[1]-r);g.lineTo(p[0]+r,p[1]-r+8);g.moveTo(p[0]+r,p[1]+r-8);g.lineTo(p[0]+r,p[1]+r);g.lineTo(p[0]+r-8,p[1]+r);g.moveTo(p[0]-r+8,p[1]+r);g.lineTo(p[0]-r,p[1]+r);g.lineTo(p[0]-r,p[1]+r-8);g.stroke();
+  g.fillStyle='#ffb347';g.font='700 10px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillText('LASM LOCK  '+(len(sub(lasmLock.pos,P.pos))/1000).toFixed(1)+' KM',p[0],p[1]+r+12);g.restore()}}
  if(ecmT>0&&state==='play'){const cx=w/2,cy=h/2,R=Math.min(w,h)*.2+Math.sin(time*6)*6;g.strokeStyle='rgba(190,140,255,.8)';g.lineWidth=2;g.setLineDash([10,8]);g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.setLineDash([]);
   g.fillStyle='#d7b8ff';g.font='700 13px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillText('ECM ACTIVE  '+ecmT.toFixed(1)+'s',cx,cy+R+18)}
  // SPW readout + active jet name
@@ -1871,7 +1952,7 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.finale?(rwyMode===0
  else if(M0.finale){P={pos:[4800,760,-900],h:0.62,p:0,roll:0,spd:320,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
  else if(M0.stealth){P={pos:[-6200,190,2600],h:-0.42,p:0,roll:0,spd:260,thr:.52,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
  else{P={pos:[0,2100,0],h:0,p:0,roll:0,spd:340,thr:.7,hp:100,ammo:12,flares:8,cd:0,gcd:0,barrel:0,bdir:0};onRunway=null;}
- rearmCd=0;terrainWarn=false;archCd=0;vtolOn=false;typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};sortie=sortieBlank();debrief=null;showDebrief();ecmT=0;faebs=[];railBeams=[];multiLocks=[];
+ rearmCd=0;terrainWarn=false;archCd=0;vtolOn=false;typhoonSub={pos:[-1800,-34,6400],h:0.45,depth:-34,surfaced:false,launchCd:7,obj:null,active:false};sortie=sortieBlank();debrief=null;showDebrief();ecmT=0;faebs=[];railBeams=[];multiLocks=[];tlsBeam=null;lasms=[];lasmLock=null;photoMode=false;photoHideHud=false;photoDrag=false;
  const M=MISSIONS[mission];wave=1;score=0;combo=0;comboT=0;enemies=spawnWave(M.count,1);P.ammo=M.ammo;P.bombs=M.ground?10:0;bombs=[];bombCd=0;supplies=[];supplyT=14;supplyN=0;secondaries=[];gunShots=[];allies=[];cruise=[];salvoLeft=0;leaks=0;ultCd=0;ultQ=[];bossSpawned=false;
  if(M.boss){const b0=spawnWave(1,1)[0];b0.pos=[12800,2300,1800];b0.hp=900;b0.boss=true;b0.cd=3;enemies.push(b0);bossSpawned=true}
  wingOrder=1;wingStandby=!!M.stealth;allies=(M.groundCmd||M.stealth)?[]:makeWingmen();
@@ -1994,6 +2075,12 @@ function paintCheats(){const box=document.getElementById('cheatPanel');if(!box)r
   b.onclick=ev=>{ev.stopPropagation();cheat[k]=!cheat[k];if(k==='hangarAll'){pilot.cheatAll=cheat[k];savePilot();paintPilot()}paintCheats()};box.appendChild(b)}
  const c=document.createElement('button');c.type='button';c.textContent='CLOSE';c.onclick=ev=>{ev.stopPropagation();box.hidden=true};box.appendChild(c)}
 document.getElementById('bindsBtn').onclick=ev=>{ev.stopPropagation();bindWait=null;paintBinds();document.getElementById('bindPanel').hidden=false};
+// ---------- Hoppy: Cinematic Photo / Freeze-Frame Orbit Mode (O) ----------
+function setPhoto(on){on=!!on;if(on===photoMode)return;
+ if(on){if(state!=='play'||!P)return;photoMode=true;photoHideHud=false;photoDrag=false;photoMouse=[mouse.x,mouse.y];
+  photoYaw=P.h+Math.PI;photoPitch=.26;photoDist=48;mouse.l=false}
+ else{photoMode=false;photoHideHud=false;photoDrag=false;if(photoMouse){mouse.x=photoMouse[0];mouse.y=photoMouse[1]}mouse.l=false;photoMouse=null}}
+function photoOrbit(dx,dy){photoYaw-=dx*.008;photoPitch=clamp(photoPitch+dy*.006,-1.35,1.35)}
 addEventListener('keydown',e=>{
  const menuOpen=state==='menu'||state==='menu_end';
  if(bindWait){e.preventDefault();if(e.code!=='Escape'){binds[bindWait]=e.code;saveBinds()}bindWait=null;paintBinds();return}
@@ -2002,9 +2089,16 @@ addEventListener('keydown',e=>{
  if(e.shiftKey&&/^Key[A-Z]$/.test(e.code)){e.preventDefault();cheatBuf=(cheatBuf+e.code.slice(3)).slice(-8);if(cheatBuf.endsWith('CHAOS')){cheatBuf='';paintCheats();document.getElementById('cheatPanel').hidden=false}}
 },true);
 addEventListener('keydown',e=>{if(state==='menu'||state==='menu_end')return;if(bindWait)return;keys[e.code]=true;if(/Space|Arrow|Control/.test(e.code)||e.ctrlKey)e.preventDefault();if(e.repeat)return;
+ if(photoMode&&e.code==='Escape'){setPhoto(false);return}
  if(e.code===binds.pause||e.code==='Escape'){paused=!paused;AC&&(paused?AC.suspend():AC.resume())}
  if(e.code===binds.mute){muted=!muted;master&&(master.gain.value=muted?0:.5)}
  if(paused)return;
+ if(e.code==='KeyO'&&state==='play'){setPhoto(!photoMode);return}
+ if(photoMode){
+  if(e.code==='KeyH')photoHideHud=!photoHideHud;
+  else if(e.code==='Equal'||e.code==='NumpadAdd')photoDist=clamp(photoDist*.86,5,340);
+  else if(e.code==='Minus'||e.code==='NumpadSubtract')photoDist=clamp(photoDist*1.16,5,340);
+  return}
  if(e.code===binds.cam){if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.6)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.4)}}if(e.code===binds.missile)fire();if(e.code===binds.flare)flare();if(e.code===binds.nuke)dropNuke();if(e.code===binds.bomb)dropBomb();if(e.code==='KeyL'){ilsOn=!ilsOn;say(ilsOn?'ILS runway guidance ON (green approach boxes)':'ILS runway guidance OFF',2)}if(e.code==='Tab'&&state==='play'){e.preventDefault();tacMap=!tacMap}if(e.code==='KeyK'&&freeFlight&&state==='play'){ffWaveN++;const isB=ffWaveN%3===0;enemies.push(...spawnWave(isB?3:4,1));if(isB)enemies[enemies.length-1].boss=true;say(isB?'FREE FLIGHT: Ace Boss flight spawned!':'FREE FLIGHT: 4 bandits spawned!',2.5)}
  if(e.code==='KeyU'&&state==='play'&&!MISSIONS[mission].groundCmd){if(curJet().vtol){vtolOn=!vtolOn;beep(vtolOn?920:620,.12);say(vtolOn?'VTOL HOVER ENGAGED · LIFT FAN ACTIVE':'VTOL HOVER OFF · FORWARD FLIGHT',2)}else say('VTOL Hover requires the F-35B Lightning II (Lv 8)',2)}
  if(e.code==='KeyJ'&&freeFlight&&state==='play'){const sx=P.pos[0]+Math.sin(P.h)*3200,sz=P.pos[2]+Math.cos(P.h)*3200;typhoonSub={pos:[sx,-34,sz],h:P.h+Math.PI*.5,depth:-34,surfaced:false,launchCd:6,obj:null,active:true};say('SONAR CONTACT! Typhoon-Class SSBN surfacing ahead!',3.2);radio('AWACS: Emergency sonar contact! A Typhoon-Class ballistic sub is surfacing off your nose!')}
@@ -2017,14 +2111,16 @@ addEventListener('keyup',e=>keys[e.code]=false);
 const touch={on:false,id:null,ox:0,oy:0};let tvcTouch=null,gunTouch=null;
 function touchBtn(x,y,id){const w=innerWidth,h=innerHeight;const btns=[['MIS',w-78,h-210,fire],['GUN',w-78,h-150,()=>{gunTouch=id;mouse.l=true}],['FLR',w-150,h-150,flare],['CAM',w-150,h-210,()=>{if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.4)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.2)}}],['AB',w-78,h-270,()=>{keys.KeyB=!keys.KeyB}],['ULT',w-150,h-270,barrage],['NUKE',w-222,h-210,()=>{if(nukeScene())skipNuke();else dropNuke()}],['TVC',w-222,h-270,()=>{tvcTouch=id;keys[binds.tvc]=true}],['SPW',w-222,h-150,fireSpw],['WING',w-294,h-210,cycleWingOrder],...(curJet().vtol?[['VTOL',w-294,h-150,()=>{vtolOn=!vtolOn;beep(vtolOn?920:620,.12);say(vtolOn?'VTOL HOVER ENGAGED':'VTOL HOVER OFF',1.6)}]]:[])];
  for(const b of btns){if(Math.hypot(x-b[1],y-b[2])<28){b[3]();return true}}return false}
-hc.addEventListener('touchstart',e=>{e.preventDefault();if(state!=='play')return;for(const t of e.changedTouches){if(touchBtn(t.clientX,t.clientY,t.identifier))continue;if(t.clientX<innerWidth*.55&&touch.id===null){touch.id=t.identifier;touch.ox=t.clientX;touch.oy=t.clientY;touch.on=true;mouse.used=true}}}, {passive:false});
-hc.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===touch.id){mouse.x=clamp((t.clientX-touch.ox)/90,-1,1);mouse.y=clamp((t.clientY-touch.oy)/90,-1,1);mouse.used=true}}}, {passive:false});
+hc.addEventListener('touchstart',e=>{e.preventDefault();if(state!=='play')return;if(photoMode){const t=e.changedTouches[0];if(t){photoDrag=true;photoLX=t.clientX;photoLY=t.clientY}return}for(const t of e.changedTouches){if(touchBtn(t.clientX,t.clientY,t.identifier))continue;if(t.clientX<innerWidth*.55&&touch.id===null){touch.id=t.identifier;touch.ox=t.clientX;touch.oy=t.clientY;touch.on=true;mouse.used=true}}}, {passive:false});
+hc.addEventListener('touchmove',e=>{e.preventDefault();if(photoMode){const t=e.changedTouches[0];if(t&&photoDrag){photoOrbit(t.clientX-photoLX,t.clientY-photoLY);photoLX=t.clientX;photoLY=t.clientY}return}for(const t of e.changedTouches){if(t.identifier===touch.id){mouse.x=clamp((t.clientX-touch.ox)/90,-1,1);mouse.y=clamp((t.clientY-touch.oy)/90,-1,1);mouse.used=true}}}, {passive:false});
 hc.addEventListener('touchcancel',e=>{for(const t of e.changedTouches){if(t.identifier===tvcTouch){tvcTouch=null;keys[binds.tvc]=false}if(t.identifier===gunTouch){gunTouch=null;mouse.l=false}}});
 hc.addEventListener('touchend',e=>{for(const t of e.changedTouches){if(t.identifier===touch.id){touch.id=null;touch.on=false;mouse.x=mouse.y=0}if(t.identifier===tvcTouch){tvcTouch=null;keys[binds.tvc]=false}if(t.identifier===gunTouch){gunTouch=null;mouse.l=false}}},{passive:false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.l=false});
-addEventListener('mousemove',e=>{const s=Math.min(innerWidth,innerHeight)*.38;mouse.x=clamp((e.clientX-innerWidth/2)/s,-1,1);mouse.y=clamp((e.clientY-innerHeight/2)/s,-1,1);mouse.used=true});
+addEventListener('mousemove',e=>{if(photoMode&&state==='play'){if(photoDrag)photoOrbit(e.clientX-photoLX,e.clientY-photoLY);photoLX=e.clientX;photoLY=e.clientY;return}
+ const s=Math.min(innerWidth,innerHeight)*.38;mouse.x=clamp((e.clientX-innerWidth/2)/s,-1,1);mouse.y=clamp((e.clientY-innerHeight/2)/s,-1,1);mouse.used=true});
 
-hc.addEventListener('mousedown',e=>{if(e.button===0)mouse.l=true;if(e.button===2)fire()});addEventListener('mouseup',e=>{if(e.button===0)mouse.l=false});addEventListener('contextmenu',e=>e.preventDefault());
+hc.addEventListener('mousedown',e=>{if(photoMode&&state==='play'){photoDrag=true;photoLX=e.clientX;photoLY=e.clientY;return}if(e.button===0)mouse.l=true;if(e.button===2)fire()});addEventListener('mouseup',e=>{if(e.button===0)mouse.l=false;photoDrag=false});
+addEventListener('wheel',e=>{if(!photoMode||state!=='play')return;e.preventDefault();photoDist=clamp(photoDist*(e.deltaY>0?1.12:.89),5,340)},{passive:false});addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){paused=true;AC&&AC.suspend()}});
 btn.onclick=(ev)=>{if(ev&&ev.isTrusted)freeFlight=false;initAudio();AC&&AC.resume();if(ended==='won'){mission=mission<MISSIONS.length-1?mission+1:0}ended='';reset();state='play';paused=false;introT=MISSIONS[mission].groundCmd?0:3.5;slowT=popT=0;warned=lowSaid=false;gee=0;lastH=P.h;lastP=P.p;menu.hidden=true;radio('TOWER: Lead, you are cleared hot. Bring it home.');btn.blur();mouse.x=mouse.y=0;paintMissions()};
 function part(pos,vel,life,s0,s1,col,addv,a=1){if(parts.length<2400)parts.push({pos:pos.slice(),vel,life,max:life,s0,s1,col,addv,a})}
@@ -2775,6 +2871,9 @@ function resize(){const w=Math.max(2,innerWidth*scale|0),h=Math.max(2,innerHeigh
  W=cv.width=w;Hh=cv.height=h;sceneT=target(w,h,true);bgT=target(w>>1||1,h>>1||1);mips=[];for(let i=1;i<=6;i++)mips.push(target(Math.max(1,w>>i),Math.max(1,h>>i)))}
 let cam={eye:[0,2105,-30],look:[0,2100,0]},VP;
 function camera(dt){const b=basis(P.h,P.p,0);let eye,look,fov=1.05,up=[0,1,0];
+ if(photoMode&&state==='play'){const cp=Math.cos(photoPitch);
+  eye=add(P.pos,[Math.sin(photoYaw)*cp*photoDist,Math.sin(photoPitch)*photoDist,Math.cos(photoYaw)*cp*photoDist]);look=P.pos.slice();fov=photoDist<14?.78:.88;
+  eye[1]=Math.max(eye[1],Math.min(20,P.pos[1]-1.5));cam={eye,look};const f=norm(sub(look,eye)),r=norm(cross(f,up)),u=cross(r,f);return{eye,f,r,u,fov}}
  if(state==='menu'){const a=time*.11+2.5;eye=add(P.pos,[Math.sin(a)*27,3.5+Math.sin(time*.23)*3,Math.cos(a)*27]);look=add(P.pos,[0,.3,0]);fov=.8}
  else if(MISSIONS[mission].groundCmd){
   if(gCam===1&&gSwarm.length){
@@ -2884,6 +2983,7 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
 function project(p){const x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];return w>0?[(x/w*.5+.5)*innerWidth,(.5-y/w*.5)*innerHeight]:null}
 function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.width!==(w*d|0)||hc.height!==(h*d|0)){hc.width=w*d;hc.height=h*d}
  const g=H2;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);if(state==='menu'||state==='menu_end')return;
+ if(photoMode&&photoHideHud&&state==='play')return;
  g.font='600 13px ui-monospace,Consolas,monospace';g.textAlign='center';g.lineWidth=1.5;g.shadowColor='#000';g.shadowBlur=4;const ink='#ffe9cf',red='#ff6a50';
  const text=(s,x,y,c=ink)=>{g.fillStyle=c;g.fillText(s,x,y)},circle=(x,y,r,c)=>{g.strokeStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.stroke()};
  if(!cine&&state==='play'&&MISSIONS[mission].groundCmd){
@@ -3006,7 +3106,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
     // Avionics Caution Strip (Missile inbound distance, GPWS Pull-Up, Low Ordnance)
     {
      let nearM=1e9;for(const m of missiles){if(m.foe){const d=len(sub(m.pos,P.pos));if(d<nearM)nearM=d}}
-     const agl=P.pos[1]-terrainY(P.pos[0],P.pos[2]);
+     const agl=P.pos[1]-terrainHeight(P.pos[0],P.pos[2]);
      let warnTxt='',warnCol='#ff4c4c';
      if(nearM<2600){warnTxt='⚠ MISSILE INBOUND · '+Math.round(nearM)+' m · FLARES ['+keyName(binds.flare)+']';warnCol=(Math.floor(time*10)%2)?'#ff3838':'#ffae42'}
      else if(!onRunway&&agl<95&&P.p<-0.16){warnTxt='⚠ PULL UP · TERRAIN';warnCol=(Math.floor(time*12)%2)?'#ff3838':'#ffd27a'}
@@ -3139,6 +3239,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
  if(msgT>0)text(msg,w/2,h*.16);
  if(nukeScene()){g.save();g.font='700 14px ui-monospace,Consolas,monospace';const lab=keyName(binds.rollR)+'  SKIP';const tw=g.measureText(lab).width;g.fillStyle='rgba(7,6,13,.55)';g.fillRect(w-tw-44,h-150,tw+22,26);g.strokeStyle='rgba(255,233,207,.6)';g.strokeRect(w-tw-44,h-150,tw+22,26);text(lab,w-33,h-132);g.restore()}
  if(paused){g.font='200 34px system-ui';text('PAUSED  ·  press P',w/2,h/2)}
+ if(photoMode&&state==='play'&&!photoHideHud){g.save();g.shadowBlur=0;const lab='PHOTO MODE · DRAG TO ORBIT · SCROLL ZOOM · H HIDE HUD · O EXIT';g.font='600 11px ui-monospace,Consolas,monospace';const tw=g.measureText(lab).width,pw=Math.min(w-24,tw+28),px=(w-pw)/2,py=h-46;g.fillStyle='rgba(7,9,18,.55)';g.beginPath();if(g.roundRect)g.roundRect(px,py,pw,24,12);else g.rect(px,py,pw,24);g.fill();g.strokeStyle='rgba(255,233,207,.28)';g.lineWidth=1;g.stroke();g.textAlign='center';g.fillStyle='rgba(255,233,207,.85)';g.fillText(lab,w/2,py+16);g.restore()}
  if(tacMap&&state==='play'&&!cine){
   g.save();g.shadowBlur=0;
   const mw=Math.min(w-64,620),mh=Math.min(h-96,460),mx=(w-mw)/2,my=(h-mh)/2;
@@ -3189,7 +3290,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
 }
 let last=performance.now();
 function frame(now){const raw=(now-last)/1000;last=now;const dt=clamp(raw,0,.05);
- if(!paused){slowT=Math.max(0,slowT-dt);introT=Math.max(0,introT-dt);popT=Math.max(0,popT-dt);update(dt*(slowT>0?.35:1));rT=Math.max(0,rT-dt);tickPilot(dt);
+ if(!paused&&!photoMode){slowT=Math.max(0,slowT-dt);introT=Math.max(0,introT-dt);popT=Math.max(0,popT-dt);update(dt*(slowT>0?.35:1));rT=Math.max(0,rT-dt);tickPilot(dt);
   const rate=Math.hypot(Math.atan2(Math.sin(P.h-lastH),Math.cos(P.h-lastH)),P.p-lastP)/Math.max(dt*(slowT>0?.35:1),.001);lastH=P.h;lastP=P.p;
   gee=mix(gee,state==='play'&&!MISSIONS[mission].groundCmd?clamp((rate-.55)*1.8,0,1):0,1-Math.exp(-dt*(rate>.55?1.2:3)));
   if(state==='play'){const inc=missiles.some(m=>m.foe&&m.tgt);if(inc&&!warned)radio('WINGMAN: Missile on you! Break, break!');warned=inc;

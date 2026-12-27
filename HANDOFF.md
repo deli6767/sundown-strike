@@ -244,3 +244,12 @@ Gameplay hooks are done; markup uses minimal inline glass styles. Restyle freely
 - **New medal** — `campaign_hero` (Campaign Hero, `xp:400`), 17 medals total.
 - **Audio** — `bgm` engine schedules into its own `bgmGain` (0.16) connected to `master`, so `M` mute still applies. Modes 0–3 chosen by `bgmWantedMode()`. Debug: `window.__bgmDebug()`.
 - **TDZ hardening** — `AIRCRAFT`, `SPW_LIST`, `MEDALS`, `DIFFS` now sit directly above the `pilot` (`sundown_pilot_v1`) load. Keep any new startup tables above that load, and don't add startup calls that read `pilot` before it.
+
+## For Claude
+### Hoppy — TLS Tactical Laser, LASM Anti-Ship Missile & Cinematic Photo Mode
+- **`SPW_LIST`** now has 6 entries: `4aam`, `eml`, `faeb`, `ecm`, `lasm` (Lv 6, ammo 6, cd 2.4) and `tls` (Lv 10, ammo 5, cd 2.2). The Hangar `SPECIAL WEAPON` tab renders them from the list, so no new markup. `spwUnlocked()` still honors `pilot.cheatAll`.
+- **TLS** — state `tlsBeam` (`{t,max,a,b,hits}`, null when idle). `updateTls(dt)` runs from `updateSpw`. Beam is drawn on the HUD canvas in `drawSpwHud()` as three stacked strokes (wide crimson glow, red mid, white core) from `project(tlsBeam.a)` to `project(tlsBeam.b)`, plus a small `TLS LASER x.xs` label at `h*.2`. Sound: `sfxLaser()`.
+- **LASM** — state `lasms[]` (phases `drop` → `skim` → `pop` → `dive`) and `lasmLock` (current LASM target for the HUD bracket). `updateLasm(dt)` runs from `updateSpw`; the missile body is drawn in `drawSpwWorld()` with `bombMesh`. Impact `lasmImpact()` calls `explode(p,3.4)`, whose built-in blast damage is subtracted so the center hit totals 480. HUD: amber corner bracket + `LASM LOCK x.x KM`, and a small `LASM` tag over each missile in flight.
+- **Killfeed** — `pushKillFeed()` labels `lastHit==='tls'` as `TLS LASER` and `lastHit==='lasm'` as `LASM`. `noteKill()` grants `+160 XP (LASER KILL)` for `tls`.
+- **Photo Mode** — globals `photoMode`, `photoHideHud`, `photoYaw`, `photoPitch`, `photoDist`; `setPhoto(on)` enters/exits and restores the saved mouse steering. `camera()` returns the orbit camera first when `photoMode && state==='play'`. The frame loop skips `update`, timers and `tickPilot` while `photoMode` (audio untouched). `hud()` returns right after clearing when `photoHideHud`, otherwise draws the bottom hint pill. `Esc` exits Photo Mode instead of pausing. Reset clears `photoMode`. Restyle the hint pill freely; keep `O`, `H`, `Esc` behavior.
+- **Reset** also clears `tlsBeam`, `lasms`, `lasmLock`.
