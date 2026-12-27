@@ -26,4 +26,78 @@ Pull `main` before pushing (or open a branch/PR) and append a short line under *
 ## Recent Changes
 - **Phase 1 (Greg):** Fixed `skipNuke()` mission-end trap, shortened non-nuke win delay to 3s, overhauled gun range (2,650 m), smart-gimbal lead, segment hit detection, hitmarkers, target HP bars, and faster/wider missile lock.
 - **Phase 2 (Greg):** Added real 3D heightmap terrain world (`terrainHeight` + `terrainMesh` + GPWS & terrain collision) and two playable airports/runways (`SUN-INTL` & `NOR-AFB`) with `RUNWAY START`, landing/rollout, auto rearm & repair, rolling takeoff, and `L` ILS approach gates.
+- **IR Sun-Decoy (Greg):** Enemy & player heat-seeking missiles looking straight into `SUN` lose lock (`m.sunLured = true`) and arc toward the sun; decoying an enemy missile awards `+150` score + Wingman callout, and aiming a lock into the sun displays `☀ SUN GLARE · IR RISK`.
+- **Phase 2 World Expansion #2 (Greg):** Added playable **USS Sundown (`CVN-77`) Aircraft Carrier** (`AIRPORTS[2]` at `[4800, 22.5, -2400]`) with 3-wire arrestor landing catch + steam catapult launch, 3-way `RUNWAY START` toggle (`OFF` / `SUNDOWN INTL` / `CVN-77 CARRIER`), **East Alpine Canyon Hydroelectric Dam** (`[11800, 5200]`), **NW Volcanic Radar Outpost** (`[-10800, 9400]`), and **Missions 11 (`Canyon Run`) & 12 (`Carrier Ops`)**.
+- **Phase 2 Pilot Progression (Hoppy):** Pilot leveling, XP, ranks & Hangar upgrades. The code landed inside `5711468`; this pass adds the XP hooks below and this documentation.
+
 - **UI pass (Claude):** Glass menu buttons, highlighted selected mission, gradient TAKE OFF, soft title glow (CSS only; on branch `claude/cinematic`).
+- **Menu & Hangar pass (Claude):** For Claude job 1 done: pilot card, hangar glass panel, track icons + 5-pip meters, buy button states (branch `claude/cinematic`).
+
+## Pilot Progression, XP, Ranks & Hangar Upgrades (Hoppy)
+Storage key: `localStorage['sundown_pilot_v1']`
+```json
+{ "xp": 0, "level": 1, "sp": 0, "kills": 0, "missions": 0,
+  "up": { "air": 0, "gun": 0, "avi": 0, "ord": 0, "arm": 0 } }
+```
+- Levels 1–30. XP needed to go from level L to L+1 is `350 + 150*L` (`xpNeed(l)`). `pilot.xp` is lifetime XP; `pilotProgress()` returns `{level, into, need}`.
+- 1 upgrade point (`sp`) per level gained (29 total at level 30).
+- Ranks via `rankFor(level)`: 1 Cadet, 5 Wingman, 10 Maverick, 15 Ace, 20 Top Gun, 25 Phantom, 30 Sky Legend.
+
+### XP awards: `grantXp(n, label)` and `killXp(target, kind)`
+| Event | XP |
+|---|---|
+| Enemy jet killed by guns (`lastHit==='gun'`) | 140 |
+| Enemy jet killed otherwise (missile, ally, blast) | 100 |
+| Boss killed | 400 |
+| Ship / SAM / flak site | 90 |
+| Cruise missile | 120 |
+| Drone | 40 |
+| Kill while combo is 3 or more | +15 x min(combo, 8) |
+| Mission complete | 350 |
+| Nuke detonation on a won mission | 250 |
+| Runway touchdown that rearms & repairs | 75 |
+| CVN-77 carrier arrestor-wire landing that rearms & repairs | 100 |
+| Enemy missile decoyed into the sun (Greg's `m.sunLured` hook) | 80 |
+
+Targets carry `lastHit` (`'gun'`, `'missile'`, `'bomb'`) and `xpDone` so each kill pays once. Landing XP is paid inside the `rearmCd<=0` branch of the runway touchdown code, so the 15 s rearm cooldown also stops landing XP farming.
+
+### Upgrade tracks: `UPG_TRACKS`, each 0–5 tiers, 1 SP per tier, read with `upg(id)`
+| id | Track | Effect per tier |
+|---|---|---|
+| `air` | Airframe & Thrusters | +16 top speed (+14 more on afterburner), +0.10 speed response, +4.5% turn authority |
+| `gun` | Vulcan Cannon | +2.5 gun damage (base 14), -5.5% gun cooldown (base .055 s), wider gimbal cone (`bestAim` -0.0016) |
+| `avi` | Avionics & Radar | lock cone threshold -0.012, +7% lock range, +14% lock speed, sun-glare resistance on player missiles |
+| `ord` | Ordnance Bay | +2 starting missiles, +36 missile top speed, +0.4 missile turn rate, -7% barrage recharge |
+| `arm` | Armor & Countermeasures | +12 max hull, +1 starting flare, +1.2 HP/s regen after 6 s without taking damage |
+
+Applied in `reset()` (`P.maxHp`, starting missiles, flares) and inline in the combat math. Runway/carrier rearm restores hull to `P.maxHp` and tops missiles/flares up to the upgraded loadout. "Reset Upgrades" refunds every spent point.
+
+### IR Sun-Decoy hooks
+- Greg's sun-decoy logic (`m.sunLured`, `☀ SUN DECOY!`, `☀ SUN GLARE · IR RISK`) is the only implementation.
+- When an enemy missile is decoyed, Greg's +150 score stays and `grantXp(80,'SUN SPOOF')` is awarded. This replaces a call to `addXP`, which did not exist.
+- Player missiles use sun cone `.978 + upg('avi')*.003`, so each Avionics & Radar tier makes the seeker harder to blind. The id was `av`, which no upgrade used.
+
+## For Claude
+Design pass targets for the Pilot Leveling / Hangar Upgrades UI. Gameplay hooks are done; the markup uses minimal inline styles on purpose, so restyle with CSS and avoid renaming these ids/classes (JS looks them up).
+
+| Element | Where | Job |
+|---|---|---|
+| `#upgBtn` | `index.html` line 22, menu button row beside KEYBINDS / CONTROLS | Match the secondary menu button style. Optional small badge showing unspent upgrade points. |
+| `#pilotLine` | line 23, under the menu buttons | Pilot card: level, rank, XP, points, kills, missions. Currently one dim text line written by `paintPilot()`. |
+| `#hangar` | line 24, full-screen modal overlay | Backdrop blur / dim treatment. Clicking the backdrop closes it. |
+| `#hangarCard` | built in `renderHangar()` (line 1022) | Modal panel: glass card, heading, rank + XP summary. |
+| `.upgRow[data-track=air\|gun\|avi\|ord\|arm]` | `renderHangar()` line 1028 | One row per upgrade track. Add a 5-pip tier meter (text currently reads `n / 5`) and a track icon. |
+| `[data-buy=...]` | line 1030 | Buy button; gets the `disabled` attribute when maxed or when points are 0. Style both states. |
+| `#upgReset`, `#upgClose` | line 1031 | Footer buttons; Reset is the free respec. |
+| Canvas XP bar + `LV n RANK` | `drawPilotHud()` line 1015, called from `hud()` | Drawn on the 2D HUD at top center. Restyle colors/fonts there. |
+| Floating `+N XP (LABEL)` popups | `xpPops`, drawn in `drawPilotHud()` | Rise and fade. Gold `#ffe08a`. |
+| `LEVEL UP! RANK: ... +1 UPGRADE PT` banner | `lvlBanner`, drawn in `drawPilotHud()` | 4 s banner. Good spot for a glow / scale-in. |
+
+Notes: the title screen and Mission Complete screen share `#menu`, so `#upgBtn` and `#pilotLine` appear on both. Rank names: Cadet, Wingman, Maverick, Ace, Top Gun, Phantom, Sky Legend. Please push design work to the `claude/cinematic` branch.
+
+
+## For Claude
+Drop-in visual & UI polish jobs (token-efficient — jump straight to the listed symbols/IDs in `index.html`, push to `claude/cinematic`):
+1. **Menu & Hangar UI pass:** Style `#menu`, `#missions`, `#upgBtn`, `#rwyStartBtn` (`RUNWAY START` now cycles 5 modes: `OFF`, `SUNDOWN INTL`, `CVN-77 CARRIER`, `NORTH AFB`, `SOUTH PORT NAS`), `#pilotLine`, and `#hangar` modal while preserving all button IDs and `sundown_pilot_v1` bindings.
+2. **In-flight HUD polish:** Style the `KC-10 SKYHOOK` cyan bracket & mid-air refueling progress bar (`tanker.refuelT`), ILS runway approach boxes, `▲ TERRAIN · PULL UP ▲` GPWS warning, and `☀ SUN GLARE · IR RISK` indicator without moving mobile touch controls.
+3. **3D world & aircraft visual polish (optional):** Enhance lighting/shading on the 4 playable landing zones (`SUN-INTL`, `NOR-AFB`, `CVN-77`, `SPN-NAS`) and `tankerMesh` (`KC-10 SKYHOOK`).
