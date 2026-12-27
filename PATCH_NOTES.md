@@ -5,6 +5,7 @@ Play live: https://deli6767.github.io/sundown-strike/
 ## Aircraft, Loadouts & Progression
 - **5 Real-Life Playable Jets (Hangar → `AIRCRAFT`):**
   - **F-22A Raptor** (Lv 1) — balanced 5th-gen stealth fighter
+  - **F-35C Lightning II** (Lv 5) — stealth carrier multirole (0.60x RCS, +15% faster lock-on, faster SPW cooldown, +2 missiles)
   - **F-14D Super Tomcat** (Lv 3) — fast naval interceptor with extra missiles & hull
   - **YF-23 Black Widow II** (Lv 6) — Mach 2+ stealth interceptor with faster locks & sun-glare resistance
   - **Su-47 Berkut** (Lv 9) — forward-swept super-maneuverable dogfighter (+32% turn & TVC)
@@ -29,6 +30,8 @@ Play live: https://deli6767.github.io/sundown-strike/
   - **Mach 1.0+ Sonic Boom Vapor Cone**, **RWR Directional Missile Threat Chevrons** around the radar ring, **Tactical Killfeed Ticker**, and **Tactical Wingman Commands (`1`–`4` / `WING`)**.
   - **Full-Theater Tactical Airspace Map (`Tab`):** Press `Tab` mid-flight to view the entire 30 km × 30 km map with all airfields, landmarks, `KC-10`, `AWACS`, bosses, and live bandits.
   - **High-G Wingtip Condensation Contrails:** Pulling hard G turns or cruising above 2,600 m streams live white wingtip vapor trails.
+  - **Avionics Caution Strip:** Live pulsing warnings for incoming missile distance (`MISSILE INBOUND · XXX m`), terrain GPWS (`PULL UP`), and low ordnance (`RTB OR KC-10 SKYHOOK`).
+  - **Free-Flight Bay Ring Rally:** 10 glowing aerial acrobatics rings across Sundown Bay Bridge, `CVN-77`, and South Port (`+250 XP` full run).
   - **Predictive Gun Lead Pipper:** Locked air targets within 2,650 m project a live green lead circle (turns gold `GUN SOLUTION` when your nose lines up!).
   - **Ace Slow-Mo Killcam Punch:** Downing any Ace Boss, Named Rival Ace, or Heavy Bomber pops a crisp 0.55 s cinematic slow-mo impact.
   - **Instant Randomized `SKIRMISH` Button:** One-click random mission & weather generator for endless replayability.

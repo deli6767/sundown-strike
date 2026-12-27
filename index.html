@@ -642,6 +642,16 @@ jetMeshes.a10=build(({loft,slab})=>{
   slab([[s*3.2,-.25,-5.5],[s*3.45,-.25,-5.5],[s*3.45,2.2,-7.1],[s*3.2,2.2,-7.1]],[.05*s,0,0],0); // twin H-tail vertical fins
  }
 });
+jetMeshes.f35c=build(({loft,slab})=>{
+ // Chiseled single-engine stealth fuselage + wide carrier wings + twin canted stealth tails
+ loft([[9.5,0,0,0],[5.2,1.25,.85,0],[-3.8,1.35,.95,0],[-7.8,.95,.85,0],[-8.9,.55,.55,0]],0,0,10);
+ slab([[-.6,.6,4.2],[.6,.6,4.2],[.5,.9,1.2],[-.5,.9,1.2]],[0,.55,0],2);
+ for(const q of[-1,1]){
+  slab([[q*1.2,-.1,2.2],[q*7.6,-.2,-2.0],[q*7.6,-.2,-4.4],[q*1.2,-.1,-3.8]],[0,.28,0],10);
+  slab([[q*1.1,-.05,-4.6],[q*4.2,-.05,-6.8],[q*4.2,-.05,-8.1],[q*1.1,-.05,-7.2]],[0,.22,0],10);
+  slab([[q*1.05,.4,-4.8],[q*2.35,2.4,-7.5],[q*2.35,2.4,-8.4],[q*1.05,.4,-7.4]],[0,.18,0],10);
+ }
+});
 const enemyJet=build(({loft,slab})=>{
  loft([[10.2,0,0,0],[8.6,.22,.2,0],[6.2,.55,.45,.02],[3.2,.95,.62,.02],[0,1.35,.66,0],[-4.5,1.6,.6,0],[-6.8,1.5,.5,0]],0,0,26);
  loft([[6.4,0,0,.42],[5.4,.36,.34,.46],[3.6,.5,.58,.48],[1.6,.42,.46,.46],[.2,.08,.1,.46]],0,1);
@@ -1357,7 +1367,8 @@ const AIRCRAFT=[
  {id:'su47',name:'Su-47 Berkut',lv:9,rcs:1,spdMul:1.03,turnMul:1.32,gunMul:1.25,hpMul:1.05,lockMul:1,spwCdMul:1,extraAmmo:0,tvc:.45,sun:0,tint:[.2,.07,.08],role:'Forward-swept super-maneuverable dogfighter: +32% turn & TVC boost, heavier cannon'},
  {id:'su57',name:'Su-57 Felon',lv:13,rcs:.72,spdMul:1.22,turnMul:1.18,gunMul:1.15,hpMul:1.25,lockMul:1.15,spwCdMul:.75,extraAmmo:0,tvc:.15,sun:0,tint:[.5,.47,.4],role:'5th-gen super-cruiser: top speed, strong agility, high hull, faster SPW cooldown'},
  {id:'darkstar',name:'SR-72 Darkstar',lv:16,rcs:.42,spdMul:1.48,turnMul:.98,gunMul:1.15,hpMul:1.15,lockMul:1.3,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.01,tint:[.06,.06,.09],role:'Hypersonic Mach 3+ stealth scramjet: extreme speed, ultra-low 0.42x RCS, rapid lock-on'},
- {id:'a10',name:'A-10C Warthog',lv:4,rcs:1.15,spdMul:.86,turnMul:1.14,gunMul:2.05,hpMul:1.55,lockMul:1,spwCdMul:.9,extraAmmo:4,tvc:0,sun:0,tint:[.32,.34,.35],role:'Close-air-support tank buster: 2.05x GAU-8 BRRRRT rotary cannon, 1.55x titanium hull, +4 missiles'}];
+ {id:'a10',name:'A-10C Warthog',lv:4,rcs:1.15,spdMul:.86,turnMul:1.14,gunMul:2.05,hpMul:1.55,lockMul:1,spwCdMul:.9,extraAmmo:4,tvc:0,sun:0,tint:[.32,.34,.35],role:'Close-air-support tank buster: 2.05x GAU-8 BRRRRT rotary cannon, 1.55x titanium hull, +4 missiles'},
+ {id:'f35c',name:'F-35C Lightning II',lv:5,rcs:.60,spdMul:1.09,turnMul:1.08,gunMul:1.12,hpMul:1.12,lockMul:1.15,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.004,tint:[.24,.27,.32],role:'Carrier stealth multirole: 0.60x RCS, +15% faster lock-on, faster SPW cooldown, +2 missiles'}];
 const SPW_LIST=[
  {id:'4aam',name:'4AAM Multi-Lock',short:'4AAM',lv:1,ammo:6,cd:1.6,desc:'Locks up to 4 targets in the forward cone and fires a synchronized salvo'},
  {id:'eml',name:'EML Railgun',short:'EML',lv:3,ammo:8,cd:.9,desc:'Instant hypersonic slug, 4,500 m, 220 damage, pierces. Manual aim'},
@@ -1412,7 +1423,8 @@ function grantXp(n,label){if(!(n>0))return;pilot.xp+=n;xpPops.push({txt:'+'+n+' 
  savePilot();paintPilot()}
 function paintPilot(){const el=document.getElementById('pilotLine');if(!el)return;const pr=pilotProgress();
  el.textContent='PILOT  LV '+pilot.level+'  '+rankFor(pilot.level).toUpperCase()+'   XP '+pr.into+(pr.need?' / '+pr.need:' (MAX)')+'   UPGRADE PTS '+pilot.sp+'   KILLS '+pilot.kills+'   MISSIONS '+pilot.missions+'   JET '+curJet().name.toUpperCase()+'   SPW '+curSpw().short}
-let killFeed=[],machBoomCd=0,wasSupersonic=false,psmActive=false,tacMap=false;
+let killFeed=[],machBoomCd=0,wasSupersonic=false,psmActive=false,tacMap=false,bayRing=0;
+const BAY_RINGS=[[1800,320,1000],[800,260,-1800],[0,85,-4200],[-1200,240,-5800],[-2800,300,-7200],[-3600,190,-9000],[-1800,420,-6200],[1400,260,-3800],[4800,160,-2400],[3400,340,600]];
 function pushKillFeed(e,kind){
  const tgt=kind==='jet'?(e.boss?'ACE BOSS':e.bomber?'HEAVY BOMBER':'BANDIT'):kind==='ground'?(e.kind==='sam'?'SAM SITE':e.aa?'FLAK BATTERY':'WARSHIP'):kind==='cruise'?'CRUISE MSL':'DRONE';
  const wpn=e.lastHit==='gun'?'GUNS':e.lastHit==='rail'?'EML RAILGUN':e.lastHit==='faeb'?'FAEB':e.lastHit==='4aam'?'4AAM':'MISSILE';
@@ -2356,6 +2368,20 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    }else tanker.refuelT=Math.max(0,tanker.refuelT-dt*1.5);
   }else tanker.refuelT=0;
  }
+ // --- Smith: Free-Flight Bay Acrobatics Ring Rally ---
+ if(freeFlight&&state==='play'){
+  const rp=BAY_RINGS[bayRing%BAY_RINGS.length];
+  if(len(sub(P.pos,rp))<135){
+   bayRing++;
+   try{tone(620+bayRing*40,940+bayRing*40,.14,.1,'triangle')}catch(e){}
+   if(bayRing>=BAY_RINGS.length){
+    bayRing=0;addScore(1500);grantXp(250,'BAY RING RALLY');
+    say('BAY RING RALLY COMPLETE! +250 XP',3.2);radio('TOWER: Clean flying through all 10 Bay Rally rings!');
+   }else{
+    addScore(150);say('BAY RING '+bayRing+' / '+BAY_RINGS.length+'  +150',1.4);
+   }
+  }
+ }
  // --- Smith: High-G Wingtip Condensation Contrails ---
  if(state==='play'&&!onRunway&&!MISSIONS[mission].groundCmd&&(gee>.16||P.pos[1]>2600)&&Math.random()<dt*28){
   const bc=basis(P.h,P.p,P.roll);
@@ -2881,6 +2907,31 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
      }
     }
     if(psmActive){g.save();g.font='800 12px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#ff9df5';g.fillText('◈ PSM ACTIVE · COBRA MANEUVER',w/2,70);g.restore()}
+    // Avionics Caution Strip (Missile inbound distance, GPWS Pull-Up, Low Ordnance)
+    {
+     let nearM=1e9;for(const m of missiles){if(m.foe){const d=len(sub(m.pos,P.pos));if(d<nearM)nearM=d}}
+     const agl=P.pos[1]-terrainY(P.pos[0],P.pos[2]);
+     let warnTxt='',warnCol='#ff4c4c';
+     if(nearM<2600){warnTxt='⚠ MISSILE INBOUND · '+Math.round(nearM)+' m · FLARES ['+keyName(binds.flare)+']';warnCol=(Math.floor(time*10)%2)?'#ff3838':'#ffae42'}
+     else if(!onRunway&&agl<95&&P.p<-0.16){warnTxt='⚠ PULL UP · TERRAIN';warnCol=(Math.floor(time*12)%2)?'#ff3838':'#ffd27a'}
+     else if(!freeFlight&&P.ammo<=2){warnTxt='◈ LOW MISSILES ('+P.ammo+') · RTB OR KC-10 SKYHOOK';warnCol='#ffd27a'}
+     if(warnTxt){
+      g.save();g.font='800 12px ui-monospace,Consolas,monospace';g.textAlign='center';
+      const tw=g.measureText(warnTxt).width+24;
+      g.fillStyle='rgba(14,8,12,.72)';g.fillRect(w/2-tw/2,h*.73-15,tw,22);
+      g.strokeStyle=warnCol;g.lineWidth=1.4;g.strokeRect(w/2-tw/2,h*.73-15,tw,22);
+      g.fillStyle=warnCol;g.fillText(warnTxt,w/2,h*.73);g.restore();
+     }
+    }
+    if(freeFlight){
+     const rp=BAY_RINGS[bayRing%BAY_RINGS.length];
+     const sR=project(rp),dR=len(sub(rp,P.pos));
+     if(sR&&sR[0]>0&&sR[0]<w&&sR[1]>0&&sR[1]<h){
+      const rad=clamp(36000/(dR+220),14,64);
+      g.save();g.strokeStyle='#5ef2ff';g.lineWidth=2.4;g.beginPath();g.arc(sR[0],sR[1],rad,0,7);g.stroke();
+      text('RING '+(bayRing+1)+'/'+BAY_RINGS.length+'  '+(dR/1000).toFixed(1)+' km',sR[0],sR[1]-rad-8,'#5ef2ff');g.restore();
+     }
+    }
     if(vip&&vip.hp>0){
      const sV=project(vip.pos);if(sV&&sV[0]>0&&sV[0]<w&&sV[1]>0&&sV[1]<h){g.strokeStyle='#6ad4ff';g.lineWidth=2;g.strokeRect(sV[0]-14,sV[1]-14,28,28);text('AIR FORCE ONE  '+(len(sub(vip.pos,P.pos))/1000).toFixed(1)+' km',sV[0],sV[1]-20,'#6ad4ff')}
      g.save();g.fillStyle='rgba(7,10,18,.68)';g.fillRect(w/2-135,80,270,22);g.fillStyle='#6ad4ff';g.fillRect(w/2-131,93,262*clamp(vip.hp/vip.maxHp,0,1),5);
