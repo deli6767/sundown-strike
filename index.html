@@ -1273,7 +1273,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
      if(curRwy.carrier)P.spd*=0.22; // 3-wire arrestor catch!
      for(let k=0;k<10;k++)part([P.pos[0]+rnd(-4,4),curRwy.y+1,P.pos[2]+rnd(-4,4)],[rnd(-16,16),rnd(4,16),rnd(-16,16)],.9,1.2,4.8,curRwy.carrier?[1,.75,.3]:[.85,.82,.8],curRwy.carrier,.55);
      boom(.35,420,.28);
-     if(rearmCd<=0){rearmCd=15;P.hp=P.maxHp||100;P.ammo=Math.max(P.ammo,MISSIONS[mission].ammo);P.flares=Math.max(P.flares,8);if(MISSIONS[mission].ground||MISSIONS[mission].swarm||aa.length)P.bombs=Math.max(P.bombs,10);
+     if(rearmCd<=0){rearmCd=15;P.hp=P.maxHp||100;P.ammo=Math.max(P.ammo,MISSIONS[mission].ammo+(MISSIONS[mission].groundCmd?0:upg('ord')*2));P.flares=Math.max(P.flares,8+upg('arm'));grantXp(curRwy.carrier?100:75,curRwy.carrier?'CARRIER TRAP':'RUNWAY LANDING');if(MISSIONS[mission].ground||MISSIONS[mission].swarm||aa.length)P.bombs=Math.max(P.bombs,10);
       radio(curRwy.carrier?'TOWER: 3-wire caught on USS Sundown! Rearmed & repaired — throttle up for catapult!':'TOWER: Touchdown at '+curRwy.name+'! Rearmed & repaired — throttle up to launch.');
       say((curRwy.carrier?'3-WIRE CAUGHT · ':'')+'REARMED & REPAIRED AT '+curRwy.name.toUpperCase(),3)}
     }
@@ -1355,10 +1355,10 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
    const v=sub(m.tgt.pos,m.pos),d=len(v),toT=norm(v);
    // IR Sun-Seeking Decoy: missiles looking straight into the golden-hour sun lose lock & chase the sun
    const sunAlign=dot(m.dir,SUN),tgtSun=dot(toT,SUN);
-   const sunCone=m.foe?.942:(.978+upg('av')*.003);
+   const sunCone=m.foe?.942:(.978+upg('avi')*.003);
    if(sunAlign>sunCone&&tgtSun>sunCone-.02&&(m.foe?d>120:d>280)){
     m.tgt=null;m.sunLured=true;m.life=Math.min(m.life,2.8);
-    if(m.foe){score+=150;say('☀ SUN DECOY! +150',2.2);radio('WINGMAN: Nice! That Fox-2 just chased the sun!');if(typeof addXP==='function')addXP(35,'SUN DECOY')}
+    if(m.foe){score+=150;say('☀ SUN DECOY! +150',2.2);radio('WINGMAN: Nice! That Fox-2 just chased the sun!');grantXp(80,'SUN SPOOF')}
     else{say('☀ IR seeker blinded by the sun!',1.8)}
    }else{
     m.dir=norm(add(m.dir,mul(sub(toT,m.dir),Math.min(1,dt*(m.foe?1.7:6.4+upg('ord')*.4)))));
