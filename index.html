@@ -1162,7 +1162,15 @@ function grantXp(n,label){if(!(n>0))return;pilot.xp+=n;xpPops.push({txt:'+'+n+' 
  savePilot();paintPilot()}
 function paintPilot(){const el=document.getElementById('pilotLine');if(!el)return;const pr=pilotProgress();
  el.textContent='PILOT  LV '+pilot.level+'  '+rankFor(pilot.level).toUpperCase()+'   XP '+pr.into+(pr.need?' / '+pr.need:' (MAX)')+'   UPGRADE PTS '+pilot.sp+'   KILLS '+pilot.kills+'   MISSIONS '+pilot.missions+'   JET '+curJet().name.toUpperCase()+'   SPW '+curSpw().short}
-function killXp(e,kind){if(!e||e.xpDone)return;e.xpDone=true;pilot.kills++;noteKill(e);
+let killFeed=[],machBoomCd=0,wasSupersonic=false;
+function pushKillFeed(e,kind){
+ const tgt=kind==='jet'?(e.boss?'ACE BOSS':'BANDIT'):kind==='ground'?(e.kind==='sam'?'SAM SITE':e.aa?'FLAK BATTERY':'WARSHIP'):kind==='cruise'?'CRUISE MSL':'DRONE';
+ const wpn=e.lastHit==='gun'?'GUNS':e.lastHit==='rail'?'EML RAILGUN':e.lastHit==='faeb'?'FAEB':e.lastHit==='4aam'?'4AAM':'MISSILE';
+ const stk=combo>=2?'  x'+combo:'';
+ killFeed.push({txt:'VIPER-1  ▸  '+tgt+'  ['+wpn+']'+stk,t:4.8,boss:!!(e&&e.boss)});
+ if(killFeed.length>4)killFeed.shift();
+}
+function killXp(e,kind){if(!e||e.xpDone)return;e.xpDone=true;pilot.kills++;noteKill(e);pushKillFeed(e,kind);
  if(kind==='jet'&&e.boss)grantXp(400,'BOSS KILL');
  else if(kind==='jet'){if(e.lastHit==='gun')grantXp(140,'GUN KILL');else grantXp(100,'MISSILE KILL')}
  else if(kind==='ground')grantXp(90,e.kind==='sam'?'SAM KILL':e.aa?'FLAK KILL':'SHIP KILL');
@@ -1604,6 +1612,20 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    }else tanker.refuelT=Math.max(0,tanker.refuelT-dt*1.5);
   }else tanker.refuelT=0;
  }
+ // --- Smith: Tactical Killfeed decay & Mach 1 Sonic Boom vapor cone ---
+ for(const kf of killFeed)kf.t-=dt;if(killFeed.length)killFeed=killFeed.filter(k=>k.t>0);
+ if(machBoomCd>0)machBoomCd-=dt;
+ if(state==='play'&&!onRunway&&!MISSIONS[mission].groundCmd){
+  const isSup=P.spd>=345;
+  if(isSup&&!wasSupersonic&&machBoomCd<=0){
+   machBoomCd=8;shake=Math.max(shake,.65);boom(.38,52,.45);
+   const bb=basis(P.h,P.p,P.roll);
+   for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const rdir=add(mul(bb.r,Math.cos(a)),mul(bb.u,Math.sin(a)));
+    part(add(P.pos,mul(bb.f,-1.5)),add(mul(rdir,36+rnd(0,14)),mul(bb.f,-14)),2.2,.42,16,[.92,.96,1],false,.55);}
+   say('MACH '+(P.spd/340).toFixed(2)+' · SONIC BOOM',1.6);
+  }
+  wasSupersonic=isSup;
+ }else wasSupersonic=false;
  // --- Smith: Storm Squall crosswind turbulence & distant lightning ---
  if(skyMode===3){
   bolt=Math.max(0,bolt-dt*3.8);boltT-=dt;
@@ -2037,6 +2059,43 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
    if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){const is=e===lock;g.strokeStyle=red;g.beginPath();g.moveTo(s[0],s[1]-20);g.lineTo(s[0]-6,s[1]-30);g.lineTo(s[0]+6,s[1]-30);g.closePath();g.stroke();text(dist,s[0],s[1]+30,red);
     if(is){const r=44-Math.min(lockT,1)*26;g.save();g.translate(s[0],s[1]);g.rotate(lockT>=1?.785:time*4);g.strokeStyle=lockT>=1?red:ink;g.strokeRect(-r,-r,r*2,r*2);g.restore();const maxHp=e.boss?520:100,hf=clamp(e.hp/maxHp,0,1);g.save();g.shadowBlur=0;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(s[0]-22,s[1]-32,44,4);g.fillStyle=hf<.35?red:'#7dffb0';g.fillRect(s[0]-22,s[1]-32,44*hf,4);g.restore();if(lockT>=1)text('LOCK',s[0],s[1]+46,red)}}
    else{const v=sub(e.pos,C.eye),x=dot(v,C.r),y=dot(v,C.u),a=Math.atan2(-y,x),rr=Math.min(w,h)*.4;g.save();g.translate(w/2+Math.cos(a)*rr,h/2+Math.sin(a)*rr);g.rotate(a);g.fillStyle=red;g.beginPath();g.moveTo(14,0);g.lineTo(-6,8);g.lineTo(-6,-8);g.fill();g.restore()}}
+  {if(state==='play'&&camMode===1&&!MISSIONS[mission].groundCmd){
+   // Fighter Cockpit Glass HUD: Canopy bow, Bank Arc, Rotating Pitch Ladder
+   g.save();
+   // Subtle canopy frame arch at top corners
+   g.strokeStyle='rgba(12,16,24,.72)';g.lineWidth=18;g.beginPath();g.arc(w/2,h*0.95,Math.min(w,h)*0.96,Math.PI*1.12,Math.PI*1.88);g.stroke();
+   g.strokeStyle='rgba(105,255,175,.55)';g.fillStyle='rgba(105,255,175,.78)';g.lineWidth=1.4;
+   g.font='600 10px ui-monospace,Consolas,monospace';g.textAlign='center';
+   // Rotating pitch ladder centered on screen
+   g.save();g.translate(w/2,h/2);g.rotate(-P.roll);
+   const pxPerDeg=h/54,pitchDeg=P.p*180/Math.PI;
+   for(let deg=-30;deg<=30;deg+=10){
+    const yy=(pitchDeg-deg)*pxPerDeg;
+    if(Math.abs(yy)>h*0.28)continue;
+    const hw=deg===0?82:46;
+    g.setLineDash(deg<0?[6,5]:[]);
+    g.beginPath();g.moveTo(-hw,yy);g.lineTo(-16,yy);g.moveTo(16,yy);g.lineTo(hw,yy);g.stroke();
+    if(deg!==0){g.fillText((deg>0?'+':'')+deg,hw+18,yy+3);g.fillText((deg>0?'+':'')+deg,-hw-18,yy+3)}
+   }
+   g.setLineDash([]);g.restore();
+   // Bank angle arc & aircraft datum symbol
+   g.beginPath();g.arc(w/2,h/2,Math.min(w,h)*0.24,-Math.PI*0.72,-Math.PI*0.28);g.stroke();
+   const bankA=-Math.PI/2+clamp(P.roll,-0.65,0.65);const brR=Math.min(w,h)*0.24;
+   g.beginPath();g.moveTo(w/2+Math.cos(bankA)*brR,h/2+Math.sin(bankA)*brR);
+   g.lineTo(w/2+Math.cos(bankA)*(brR-9),h/2+Math.sin(bankA)*(brR-9));g.stroke();
+   g.fillText('MACH '+(P.spd/340).toFixed(2)+'  ·  '+curJet().name.toUpperCase(),w/2,h/2+Math.min(w,h)*0.27);
+   g.restore();
+  }}
+  {if(killFeed.length&&(state==='play'||state==='won')){
+   g.save();g.textAlign='right';g.font='600 11px ui-monospace,Consolas,monospace';
+   killFeed.forEach((kf,idx)=>{
+    const a=clamp(kf.t,0,1);const yy=94+idx*20;
+    g.fillStyle='rgba(7,10,18,'+(0.52*a).toFixed(2)+')';g.fillRect(w-296,yy-13,278,17);
+    g.fillStyle=kf.boss?('rgba(255,210,110,'+a.toFixed(2)+')'):('rgba(220,242,255,'+a.toFixed(2)+')');
+    g.fillText(kf.txt,w-24,yy);
+   });
+   g.restore();
+  }}
   {if(skyMode===3&&state==='play'){g.save();g.strokeStyle='rgba(195,220,255,.22)';g.lineWidth=1;g.beginPath();for(let i=0;i<36;i++){const rx=((i*197+time*420)%w),ry=((i*131+time*980)%h);g.moveTo(rx,ry);g.lineTo(rx-8,ry+24)}g.stroke();g.restore()}}
   {if(state==='play'&&!MISSIONS[mission].groundCmd){
    const dTk=len(sub(tanker.pos,P.pos));
