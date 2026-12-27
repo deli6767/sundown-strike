@@ -11,6 +11,18 @@ h1{margin:0;font:200 clamp(32px,7vw,84px)/1 "Segoe UI",system-ui,sans-serif;lett
 p{margin:0;max-width:62ch;color:var(--dim)}
 #keys{display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--dim)}b{color:var(--ink);font-weight:600}
 button{align-self:flex-start;font:600 15px system-ui,sans-serif;letter-spacing:.2em;padding:14px 34px;background:var(--hot);color:#1a0b04;border:0;cursor:pointer}
+#menu button{background:rgba(20,12,24,.48);color:var(--ink);border:1px solid rgba(255,190,120,.35);border-radius:8px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .15s,border-color .15s,transform .15s}
+#menu button:hover{background:rgba(255,154,77,.28);border-color:var(--hot);transform:translateY(-1px)}
+#menu #missions button[style*="opacity: 1"]{border-color:var(--hot);box-shadow:inset 0 -3px 0 var(--hot)}
+#menu #go{background:linear-gradient(135deg,#ffc27a,#ff7a3d);color:#1a0b04;border-color:transparent;padding:14px 56px;box-shadow:0 6px 28px rgba(255,122,61,.45)}
+h1{text-shadow:0 2px 30px rgba(255,140,70,.45)}
+#menu #pilotLine{align-self:flex-start;padding:9px 16px;border-left:3px solid var(--hot);border-radius:6px;background:rgba(20,12,24,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink)!important;font-size:12px;white-space:pre-wrap}
+#menu #hangar{background:rgba(7,6,13,.6)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#menu #hangarCard{background:linear-gradient(160deg,rgba(42,24,40,.95),rgba(13,11,20,.96))!important;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.55),0 0 40px rgba(255,122,61,.18)}
+.pips{display:inline-flex;gap:4px;margin-left:10px;vertical-align:middle}.pips i{width:18px;height:6px;border-radius:2px;background:rgba(255,233,207,.16)}.pips i.on{background:var(--hot);box-shadow:0 0 8px var(--hot)}
+.ico{display:inline-block;width:1.6em;color:var(--hot)}
+#menu #hangar [data-buy]:not([disabled]){background:linear-gradient(135deg,#ffc27a,#ff7a3d);color:#1a0b04}
+#menu #hangar button:disabled{opacity:.35;cursor:default;transform:none}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </style>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
@@ -1133,7 +1145,7 @@ function renderHangar(){const box=document.getElementById('hangar');if(!box)retu
  h+='<p>Kills '+pilot.kills+' &middot; Missions cleared '+pilot.missions+'</p>';
  for(const t of UPG_TRACKS){const lv=upg(t.id);
   h+='<div class="upgRow" data-track="'+t.id+'" style="display:flex;align-items:center;gap:12px;margin:12px 0;border-top:1px solid rgba(255,190,120,.18);padding-top:10px">';
-  h+='<div style="flex:1"><b>'+t.name+'</b> <span>'+lv+' / 5</span><br><span style="color:var(--dim)">'+t.desc+'</span></div>';
+  h+='<div style="flex:1"><span class="ico">'+({air:'✈',gun:'⌖',avi:'◎',ord:'➤',arm:'⛨'}[t.id]||'')+'</span><b>'+t.name+'</b><span class="pips" role="img" aria-label="'+lv+' of 5">'+[0,1,2,3,4].map(i=>'<i'+(i<lv?' class="on"':'')+'></i>').join('')+'</span><br><span style="color:var(--dim)">'+t.desc+'</span></div>';
   h+='<button type="button" data-buy="'+t.id+'" style="padding:8px 14px;letter-spacing:.1em"'+(lv>=5||pilot.sp<1?' disabled':'')+'>'+(lv>=5?'MAX':'UPGRADE (1 PT)')+'</button></div>'}
  h+='<div style="display:flex;gap:8px;margin-top:16px"><button type="button" id="upgReset" style="padding:10px 16px;letter-spacing:.1em">RESET UPGRADES</button><button type="button" id="upgClose" style="padding:10px 16px;letter-spacing:.1em">CLOSE</button></div></div>';
  box.innerHTML=h;

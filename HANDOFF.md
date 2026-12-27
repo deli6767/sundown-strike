@@ -30,6 +30,9 @@ Pull `main` before pushing (or open a branch/PR) and append a short line under *
 - **Phase 2 World Expansion #2 (Greg):** Added playable **USS Sundown (`CVN-77`) Aircraft Carrier** (`AIRPORTS[2]` at `[4800, 22.5, -2400]`) with 3-wire arrestor landing catch + steam catapult launch, 3-way `RUNWAY START` toggle (`OFF` / `SUNDOWN INTL` / `CVN-77 CARRIER`), **East Alpine Canyon Hydroelectric Dam** (`[11800, 5200]`), **NW Volcanic Radar Outpost** (`[-10800, 9400]`), and **Missions 11 (`Canyon Run`) & 12 (`Carrier Ops`)**.
 - **Phase 2 Pilot Progression (Hoppy):** Pilot leveling, XP, ranks & Hangar upgrades. The code landed inside `5711468`; this pass adds the XP hooks below and this documentation.
 
+- **UI pass (Claude):** Glass menu buttons, highlighted selected mission, gradient TAKE OFF, soft title glow (CSS only; on branch `claude/cinematic`).
+- **Menu & Hangar pass (Claude):** For Claude job 1 done: pilot card, hangar glass panel, track icons + 5-pip meters, buy button states (branch `claude/cinematic`).
+
 ## Pilot Progression, XP, Ranks & Hangar Upgrades (Hoppy)
 Storage key: `localStorage['sundown_pilot_v1']`
 ```json
