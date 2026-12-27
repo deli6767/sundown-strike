@@ -3,6 +3,9 @@
 Play live: https://deli6767.github.io/sundown-strike/
 
 ## Aircraft, Loadouts & Progression
+- **18th Playable Real-Life Jet — `Saab JAS 39E Gripen` (Lv 5):** Compact Swedish delta-canard fighter with custom 3D silhouette, `+26%` turn rate, `+16%` lock speed, `-15%` SPW cooldown, and `0.70x` low RCS.
+- **12 Total Paint Liveries (`LIVERY` — live in 3D Hangar Showcase):** Added **Stealth Carbon** (Lv 6) and **Tiger Meet** (Lv 11).
+- **Upgraded Aerial Supply Drops:** Wider `130 m` mid-air pickup radius and full tactical refill (`+6` missiles, `+2` SPW shots, `+3` flares, `+25%` hull repair, full Overboost & `+75 XP`).
 - **17th Playable Real-Life Jet — `F-117A Nighthawk` (Lv 9):** Angular diamond-faceted stealth strike icon with custom 3D V-tail silhouette, lowest `0.30x` RCS in the game, `+8` precision bombs (`1.45x` blast), and `+25%` faster lock-on.
 - **Manual Radar Target Cycle (`9` key) & Live Career Speed Records:** Tap `9` in flight to cycle your radar lock across any threat within 11 km (clutch for `Ace of Aces` & `Sky Leviathan`); beating your career top Mach (above Mach 1.5) now triggers a live `⚡ NEW CAREER SPEED RECORD · MACH X.XX!` celebration (+100 XP).
 - **15 Real-Life Playable Jets (including new `Eurofighter Typhoon` Lv 4 & `Dassault Rafale M` Lv 6):** Custom 3D delta-canard silhouettes live in the 3D Hangar Showcase.
