@@ -235,3 +235,12 @@ Gameplay hooks are done; markup uses minimal inline glass styles. Restyle freely
 - Added **7th playable jet `A-10C Warthog`** (`jetMeshes.a10`, Lv 4, `2.05x` GAU-8 cannon + custom low-frequency `BRRRRT` audio, `1.55x` hull, `+4` missiles).
 - Upgraded `CVN-77` carrier arrestor landings with authentic **US Navy LSO Grades** (`_OK_ 3-WIRE` `+300 XP` through `4-WIRE CUT` `+100 XP`).
 - Added glowing molten lava lake & live eruption ash/magma plumes to the **NW Volcanic Caldera** (`[-10480, 9120]`).
+
+## For Claude
+### Hoppy — Adaptive Soundtrack & Mission 25 `Sundown Protocol`
+- **`#musicBtn`** — menu button appended to the button row after `#skirmishBtn`. Text is `MUSIC: ON` / `MUSIC: OFF`, with `aria-pressed`. Toggles `sundown_pilot_v1.music` (default ON when missing). Independent of global `M` mute. Safe to restyle; keep the id and the text prefix `MUSIC:`.
+- **Mission 25** — `MISSIONS[24]`, flag `protocol: true`, `carrierStart: true`, listed as `25  Sundown Protocol` under `ACT V · FINAL SORTIE`. Briefing entry is `BRIEFINGS[24]` (OVERLORD text, `th` threat markers, `rt` route). Par time `GRADE_PAR[24] = 420`.
+- **Mission 25 HUD** — `drawProtocolHud()` draws one centered line at `h*.17`: `SUNDOWN PROTOCOL · PHASE n/3 ...`. Restyle freely.
+- **New medal** — `campaign_hero` (Campaign Hero, `xp:400`), 17 medals total.
+- **Audio** — `bgm` engine schedules into its own `bgmGain` (0.16) connected to `master`, so `M` mute still applies. Modes 0–3 chosen by `bgmWantedMode()`. Debug: `window.__bgmDebug()`.
+- **TDZ hardening** — `AIRCRAFT`, `SPW_LIST`, `MEDALS`, `DIFFS` now sit directly above the `pilot` (`sundown_pilot_v1`) load. Keep any new startup tables above that load, and don't add startup calls that read `pilot` before it.

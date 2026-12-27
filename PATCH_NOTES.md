@@ -76,3 +76,17 @@ Play live: https://deli6767.github.io/sundown-strike/
 - **7th Playable Jet — `A-10C Warthog` (Lv 4 or Chaos Unlock All):** Custom 3D Warthog mesh (straight broad wings, twin high rear turbofan pods, twin H-tail fins, GAU-8 nose barrel), `1.55x` titanium bathtub hull, `+4` extra starting missiles, **`2.05x` GAU-8 Avenger cannon damage**, and authentic low-frequency **`BRRRRRRT`** procedural rotary cannon audio!
 - **Real US Navy `LSO` Carrier Landing Grades on `CVN-77`:** Every arrestor trap on `USS Sundown` is graded live by the Landing Signal Officer (`_OK_ 3-WIRE · +300 XP`, `OK 2-WIRE · +200 XP`, `FAIR 1-WIRE · +120 XP`, `4-WIRE CUT · +100 XP`) based on your wire catch and centerline alignment.
 - **Live Erupting NW Volcanic Caldera (`[-10480, 9120]`):** Glowing molten lava crater lake beside the NW Radar Outpost emitting rising magma embers and dark volcanic ash plumes.
+
+## Adaptive Soundtrack & Mission 25 Grand Finale (`Sundown Protocol`)
+- **Adaptive Procedural Ace Combat-Style Soundtrack:** A fully synthesized WebAudio score (no audio files) that starts on your first click or key press and shifts intensity with what's happening:
+  - **Hangar / Briefing / Menu:** warm D-minor synth pads with a slow sonar pulse (~96 BPM).
+  - **Cruise / Free Flight:** driving muted synth bass and a shimmering golden-hour arpeggio (~122 BPM).
+  - **Dogfight** (bandits within 5 km or a missile on your tail): punchy kick, hi-hat/snare groove and a minor-key lead riff (~136 BPM).
+  - **Boss / Rival Ace / Sky Leviathan / Tunnel Collapse / Sundown Protocol climax:** heroic brass-saw chord stabs and a rapid 16th-note arpeggio surge (~148 BPM).
+  - New **`MUSIC: ON/OFF`** button on the menu (saved, default ON). It is independent of the global **`M`** mute, which still silences everything. Music sits low in the mix so radio calls, guns, missiles and sonic booms stay clear.
+- **Mission 25 — `25  Sundown Protocol` (Grand Campaign Finale, ACT V · FINAL SORTIE):** Catapult off `CVN-77 USS Sundown` with `VIPER-2` & `VIPER-3` on your wing.
+  - **Phase 1:** Defend the Carrier Strike Group and Sundown Bay from a 6-bandit vanguard and 4 cruise missiles.
+  - **Phase 2:** High-altitude intercept of the **Sky Leviathan** airborne carrier and its 4 escorts (destroy the 4 wing engines, then the core).
+  - **Phase 3:** Final showdown with Commander **`SOL-PRIME`** & **`CRIMSON-ZERO`**, twin hyper-agile ace bosses who pop flares and trade radio taunts with your callsign.
+  - **Reward:** `+1,000 XP`, `+8,000` score, victory salutes from `OVERLORD`, `VIPER-2` and `CVN-77 PRI-FLY`, and the 17th medal **Campaign Hero** (`+400 XP`). Par time 7:00. Has its own OVERLORD tactical briefing and map markers.
+- **Stability:** The jet, special weapon, medal and difficulty tables are now declared before the saved pilot profile loads, so returning players never hit a startup `ReferenceError`. Also guarded the explosion sound against invalid audio values that could interrupt a kill.
