@@ -147,3 +147,23 @@ New Hangar tabs and HUD from the jets / SPW / medals pass. Markup is minimal inl
 ### Greg — Free Flight Sandbox, Canyon Speed-Trial Gates & Mach-1 Sonic Boom
 - Added `#freeFlightBtn` (`FREE FLIGHT`) beside `#skyBtn` on the main menu: launches Free Flight Sandbox with 0 initial enemies, 99 missiles, all 4 playable airfields + `CVN-77` carrier + `KC-10 SKYHOOK` tanker, `K` key to spawn an instant 4-bandit dogfight (or Ace Boss every 3rd press), and 8 glowing Canyon Run Speed-Trial Gates (`CANYON_GATES`) through the East Alpine Canyon with persistent best time (`sundown_canyon_best`) and `+150 XP`.
 - Added real Mach-1 Sonic Boom (`P.spd >= 340` m/s): Prandtl–Glauert vapor cone burst, sonic boom thump, camera jolt, and cyan `M1.XX` supersonic readout next to `SPD` on the HUD.
+
+### Hoppy — Tactical Wingman Commands, HUD readout fix & Mission 16 Operation Sundown
+- **Wingmen (`VIPER-2`, `VIPER-3`):** `makeWingmen()` spawns both in every playable sortie (including Free Flight; not in Mission 9 Ground Salvo). Mission 13 keeps them on standby (`wingStandby`) until `stealthAlert`, then they join. Orders `1`–`4` (`Digit1`–`Digit4` / numpad, or mobile `WING` cycle button at w-294, h-210): `1` COVER form-up + intercept threats near the player, `2` ATTACK the player's `lock` (radio `VIPER-2: Fox 2 on your mark!`), `3` SEAD dives on SAMs, flak (`aa`) and ground/destroyer targets, `4` HUNT nearest air threats. `updateWingmen(dt)` replaces the old Mission 7 ally loop. Fire rate/damage scale subtly with Pilot Level; wingman damage marks `wingHit`, and `killXp` pays `+40 XP` (`WINGMAN ASSIST`) once per target plus a killfeed line.
+- **HUD fix:** top-left jet/SPW readout now uses `spwHudY(h)` = `max(64, h*0.085+24)`, so it sits below the letterbox bars (`h*.085`) during takeoff intro, kill-cam slow-mo and the nuke scene.
+- **Mission 16 (`16  Operation Sundown`, `finale: true`):** carrier launch off `CVN-77` unless Runway Start is `OFF` (then airborne). `setupFinale()` / `updateFinale(dt)` run 3 phases: coastal SAMs + flak + 3 destroyers (`kind:'ship'`), then 8 cruise missiles + 4 escorts over the bay, then Twin-Ace bosses `SOL-1` & `SOL-2` (`ace:true`, faster turns, `updateAceFlares` pops flares at incoming missiles). Clear awards `+600 XP` (`OPERATION SUNDOWN`) and medal `sundown_ace` (14 medals). Generic win checks skip `M.finale`.
+
+## For Claude
+Wingman HUD and Mission 16 hooks (minimal canvas text on purpose; restyle freely, keep the logic):
+
+| Element | Where | Job |
+|---|---|---|
+| `SQUAD: [1] COVER  [2] ATTACK  [3] SEAD  [4] HUNT` order bar | `drawWingHud()` line 1425, text around line 1431 | Top-left, one line under the jet/SPW readout. Active order is cyan `#3fe6ff` with an underline; others dim. Shows `SQUAD: STANDBY` on Mission 13 before the alarm. |
+| Cyan diamond ally markers `V-2` / `V-3` | `drawWingHud()` | World-space diamonds above each wingman, `#3fe6ff`. |
+| Minimap wingman diamonds | `drawWingMap()` line 1434, called from the minimap plot block | Small cyan diamonds with `V-2`/`V-3` labels, clamped to the radar edge. |
+| Mobile `WING` touch button | `touchBtn()` line 1574 and the touch draw list line 2324, at w-294, h-210 | Cycles orders 1→4. Match the other round touch buttons. |
+| Top-left jet + SPW readout | `drawSpwHud()`, y from `spwHudY(h)` line 1436 | Moved down to clear the letterbox. Keep it below `h*.085`. |
+| `OPERATION SUNDOWN · PHASE n/3 ...` | `drawFinaleHud()` line 1480 | Centered phase readout at `h*.135`, gold `#ffd27a`. |
+| `SOL-1` / `SOL-2` labels | `drawFinaleHud()` | Orange labels above the twin aces. |
+| Killfeed wingman lines `VIPER-2 ▸ KILL/ASSIST [WINGMAN] +40 XP` | `killXp()` line 1179 | Uses Smith's killfeed styling. |
+| Mission 16 menu button | `MISSIONS` line 1091 | Appears in `#missions` automatically. |
