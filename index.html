@@ -1191,6 +1191,8 @@ const MISSIONS=[
  {name:'17  Sky Fortress', blurb:'HIGH-ALTITUDE INTERCEPT: 4 Heavy Strategic Bombers & 4 escorts are inbound at 2,800 m toward Sundown International. Shoot down all bombers before they cross the bay!', count:8, waves:1, nuke:false, ammo:24, bomberRaid:true},
  {name:'18  Bridgehead Strike', blurb:'Enemy destroyers and SAM platforms have seized the Offshore Oil Rig and are pushing toward Sundown Bay Bridge. Thread the bay low, neutralize the oil rig defenses, and clear the escort fighters.', count:6, waves:1, nuke:false, ground:true, rigStrike:true, ammo:22},
  {name:'19  Sea Skimmer', blurb:'SEA-SKIMMING STRIKE: Fly below 150 m over the waves to evade long-range naval SAMs and sink 6 hostile destroyers & 4 fleet interceptors!', count:4, waves:1, nuke:false, ammo:24, ground:true, seaSkim:true},
+ {name:'20  Air Force One', blurb:'VIP ESCORT: Protect Air Force One on its flight from South Port to North AFB against 3 waves of hostile interceptors. Keep VIP hull intact!', count:4, waves:3, nuke:false, ammo:28, vipEscort:true},
+ {name:'21  Sky Leviathan', blurb:'SUPERWEAPON BOSS: Take down the 140 m Sky Leviathan flying-wing drone carrier! Destroy its 4 wing engines and defending drones, then shatter its central core.', count:0, waves:1, nuke:false, ammo:34, leviathan:true},
 ];
 let grounds=[],bombs=[],bombCd=0,stealthDet=0,stealthAlert=false,stealthMasked=false;
 const radarDomeMesh=build(({loft,slab})=>{
@@ -1229,6 +1231,21 @@ const awacsMesh=build(({loft,slab})=>{
  slab([[-5.5,6.4,2.2],[5.5,6.4,2.2],[5.5,6.4,-8.2],[-5.5,6.4,-8.2]],[0,1.2,0],12);
 });
 let awacs={pos:[600,3650,1400],h:0,ang:1.2,linked:false};
+// --- Smith: 3D Sky Leviathan Giant Flying-Wing Airborne Drone Carrier (140m span) ---
+const leviathanMesh=build(({loft,slab})=>{
+ // Central command fuselage & glowing core
+ loft([[22,0,0,0],[14,5.5,4.2,0],[-14,5.2,3.8,0],[-26,2.2,1.6,0]],0,0,10);
+ // Swept 140m delta flying-wing halves + winglets + underwing drone bays
+ for(const q of[-1,1]){
+  slab([[q*4,-1,16],[q*72,-2.2,-18],[q*72,-2.2,-30],[q*4,-1,-14]],[0,2.8,0],10);
+  slab([[q*70,-2,-18],[q*74,9,-28],[q*74,9,-34],[q*70,-2,-30]],[0,1.2,0],3);
+  slab([[q*24,-3.8,-2],[q*30,-3.8,-2],[q*30,-3.8,-14],[q*24,-3.8,-14]],[0,3.2,0],13);
+  slab([[q*48,-3.8,-12],[q*54,-3.8,-12],[q*54,-3.8,-22],[q*48,-3.8,-22]],[0,3.0,0],13);
+ }
+ // Dorsal energy spine
+ slab([[-3.2,4.2,8],[3.2,4.2,8],[3.2,4.2,-16],[-3.2,4.2,-16]],[0,1.5,0],12);
+});
+let vip=null,lev=null;
 let bestWave=1;try{bestWave=+localStorage.getItem('sundownBestWave')||1}catch(e){}
 // --- Smith: Living World Ambient Air Traffic (civilian airliners between SUN-INTL, NOR-AFB, SPN-NAS) ---
 const airTraffic=[
@@ -1690,6 +1707,21 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.finale?(rwyMode===0
   grounds.push({pos:[-3400,12,11800],hp:95,cd:0,kind:'radar',rad:4600,name:'BAY EARLY-WARNING'});
   grounds.push({pos:[1800,12,16200],hp:95,cd:0,kind:'radar',rad:4600,name:'NORTH AFB RADAR'});
   aa=[];
+ }else vip=null;lev=null;
+ if(M.vipEscort){
+  vip={pos:[-3400,1750,-8400],h:0.22,hp:320,maxHp:320,prog:0,hitCd:0};
+  P.pos=[-3250,1780,-8700];P.h=0.22;
+  enemies.forEach((e,i)=>{e.pos=[-2400+(i-1.5)*700,1950+(i%2)*160,-3200];e.h=Math.PI});
+  radio('AIR FORCE ONE: Escort Lead, we are wheels-up for North AFB. Keep those bandits off our tail!');
+ }else if(M.leviathan){
+  lev={pos:[0,2350,4800],h:0,ang:0,droneCd:4,coreOpen:false};
+  P.pos=[0,2200,-1200];P.h=0;
+  enemies=[];
+  // 4 destructible wing engines + 1 central core (locked until engines fall)
+  const offs=[[-50,-16],[-26,-6],[26,-6],[50,-16]];
+  offs.forEach((o,i)=>enemies.push({pos:[lev.pos[0]+o[0],lev.pos[1],lev.pos[2]+o[1]],h:0,p:0,roll:0,spd:90,hp:140,maxHp:140,cd:rnd(2,4),levPart:true,ox:o[0],oz:o[1],aceName:'ENG-'+(i+1)}));
+  enemies.push({pos:lev.pos.slice(),h:0,p:0,roll:0,spd:90,hp:420,maxHp:420,cd:3,boss:true,levCore:true,ox:0,oz:0,aceName:'LEVIATHAN CORE'});
+  radio('AWACS: Massive airborne contact! That is the Sky Leviathan — knock out its 4 wing engines first!');
  }else if(M.seaSkim){
   P.pos=[2400,95,-1800];P.h=Math.PI*.85;P.bombs=14;
   const sPts=[[-3800,-4200],[-4800,-4800],[-5800,-4300],[-4400,-5600],[-5400,-5900],[-6400,-5200]];
@@ -1986,7 +2018,54 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
   if(state==='play'&&spdK>.05){shake=Math.max(shake,spdK*.22+ab*.12);
    const bb=basis(P.h,P.p,P.roll);for(let i=0;i<Math.round(spdK*5);i++){const a=rnd(0,6.283),r=rnd(9,16);part(add(P.pos,add(mul(bb.f,rnd(-6,4)),add(mul(bb.r,Math.cos(a)*r),mul(bb.u,Math.sin(a)*r)))),mul(dirOf(P.h,P.p),-P.spd*.15),rnd(.18,.35),.5,2.2,[1.6,1.7,1.9],true,.35)}
    if(spdK>.55&&Math.random()<dt*3)boom(.18,90,.5)}
-  // --- Smith: E-767 OVERLORD AWACS orbit + Datalink lock boost ---
+  // --- Smith: Mission 20 VIP Escort & Mission 21 Sky Leviathan Boss logic ---
+ if(vip&&state==='play'){
+  const goal=[1800,1750,14200];const dv=sub(goal,vip.pos);const dd=len(dv);
+  vip.h=Math.atan2(dv[0],dv[2]);
+  const step=Math.min(dd,118*dt);
+  if(dd>1){vip.pos[0]+=dv[0]/dd*step;vip.pos[2]+=dv[2]/dd*step}
+  vip.prog=clamp(1-dd/23200,0,1);
+  if(vip.hitCd>0)vip.hitCd-=dt;
+  // Nearby bandits strafe Air Force One if player doesn't intercept them
+  for(const e of enemies){
+   if(len(sub(e.pos,vip.pos))<1350&&vip.hitCd<=0){
+    vip.hp-=18;vip.hitCd=2.2;
+    part(vip.pos,[0,12,0],4,1.2,12,[1,.5,.2],true,.8);
+    if(vip.hp>0)radio('AIR FORCE ONE: Taking fire! Escort, clear our six!');
+   }
+  }
+  if(vip.hp<=0){vip.hp=0;state='dead';endT=0;say('AIR FORCE ONE LOST — MISSION FAILED',3.5);boom(1.4,110,1.2)}
+  else if(dd<450){state='won';endT=0;cine=true;addScore(3500);grantXp(450,'VIP ESCORT CLEAR');say('AIR FORCE ONE SAFE AT NORTH AFB!',3.5);radio('AIR FORCE ONE: Touchdown North AFB — outstanding escort, Lead!')}
+ }
+ if(lev&&state==='play'){
+  lev.ang+=dt*.028;
+  const lx=Math.sin(lev.ang)*3200,lz=4400+Math.cos(lev.ang)*3200;
+  lev.h=Math.atan2(lx-lev.pos[0],lz-lev.pos[2]);
+  lev.pos=[lx,2350+Math.sin(time*.35)*45,lz];
+  const lb=basis(lev.h,0,0);
+  const partsLeft=enemies.filter(e=>e.levPart&&e.hp>0).length;
+  if(!partsLeft&&!lev.coreOpen){lev.coreOpen=true;say('LEVIATHAN SHIELD DOWN — STRIKE THE CORE!',3.2);radio('AWACS: All 4 wing engines destroyed! Central core is exposed — finish it!')}
+  for(const e of enemies){
+   if(e.levPart||e.levCore){
+    e.pos=add(lev.pos,add(mul(lb.r,e.ox),mul(lb.f,e.oz)));e.h=lev.h;e.p=0;e.roll=0;
+    if(e.levCore&&partsLeft>0&&e.hp<e.maxHp)e.hp=e.maxHp; // Core shielded until 4 engines fall
+   }
+  }
+  lev.droneCd-=dt;
+  if(lev.droneCd<=0&&enemies.length<10){
+   lev.droneCd=11;
+   for(const q of[-1,1])enemies.push({pos:add(lev.pos,mul(lb.r,q*34)),h:lev.h+q*.4,p:0,roll:0,spd:265,hp:55,maxHp:55,cd:rnd(1.5,3)});
+   say('SKY LEVIATHAN LAUNCHED INTERCEPTORS!',1.8);
+  }
+  if(!enemies.some(e=>e.levCore&&e.hp>0)){
+   for(let k=0;k<24;k++)part(add(lev.pos,[rnd(-55,55),rnd(-12,12),rnd(-28,28)]),[rnd(-40,40),rnd(10,55),rnd(-40,40)],14,2.2,45,[1,.55,.15],true,.95);
+   boom(1.8,70,1.6);shake=2.4;lev=null;enemies=[];
+   grantXp(750,'SKY LEVIATHAN SLAIN');addScore(6000);
+   state='won';endT=0;cine=true;say('SKY LEVIATHAN DESTROYED! (+6000)',4);
+   radio('AWACS: Splash one Sky Leviathan! The entire sky belongs to Viper-1!');
+  }
+ }
+ // --- Smith: E-767 OVERLORD AWACS orbit + Datalink lock boost ---
  if(!MISSIONS[mission].groundCmd){
   awacs.ang+=dt*.024;
   const ax=Math.cos(awacs.ang)*4600,az=2200+Math.sin(awacs.ang)*4600;
@@ -2352,8 +2431,10 @@ function render(dt){resize();const C=camera(dt),a=W/Hh,ty=Math.tan(C.fov/2);VP=m
  if(state!=='dead'&&P.hp>0&&camMode!==1&&camMode!==4&&!MISSIONS[mission].groundCmd){const roll=P.roll+(P.barrel>0?P.bdir*(1-P.barrel/1.1)*6.28318:0);drawMesh(jetMeshFor(curJet()),mat(P.pos,basis(P.h,P.p,roll)),curJet().tint,P.thr+ab,1)}
  if(!MISSIONS[mission].groundCmd)drawMesh(tankerMesh,mat(tanker.pos,basis(tanker.h,0,-.12),1),[.55,.58,.64],.45,0);
  if(!MISSIONS[mission].groundCmd)drawMesh(awacsMesh,mat(awacs.pos,basis(awacs.h,0,-.08),1.08),[.62,.68,.76],.45,0);
+ if(vip&&vip.hp>0)drawMesh(tankerMesh,mat(vip.pos,basis(vip.h,0,0),1.05),[.92,.95,1.0],.35,0);
+ if(lev)drawMesh(leviathanMesh,mat(lev.pos,basis(lev.h,0,0),1.15),[.22,.26,.34],.55,0);
  for(const af of airTraffic)drawMesh(tankerMesh,mat(af.pos,basis(af.h,0,0),.72),[.86,.88,.92],.35,0);
- for(const e of enemies){if(e.bomber)drawMesh(tankerMesh,mat(e.pos,basis(e.h,e.p,e.roll*.4),1.15),[.18,.20,.24],.55,0);else drawMesh(enemyJet,mat(e.pos,basis(e.h,e.p,e.roll),e.boss?3.4:1),e.rival?[.42,.06,.1]:e.boss?[.18,.08,.08]:[.26,.12,.1],.6,2);}
+ for(const e of enemies){if(e.bomber)drawMesh(tankerMesh,mat(e.pos,basis(e.h,e.p,e.roll*.4),1.15),[.18,.20,.24],.55,0);else if(!e.levPart&&!e.levCore)drawMesh(enemyJet,mat(e.pos,basis(e.h,e.p,e.roll),e.boss?3.4:1),e.rival?[.42,.06,.1]:e.boss?[.18,.08,.08]:[.26,.12,.1],.6,2);}
  for(const a of allies)drawMesh(jet,mat(a.pos,basis(a.h,a.p,a.roll)),[.16,.24,.28],.7,1);
  for(const c of cruise){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));drawMesh(missile,mat(c.pos,basis(h,p,0),1.7),[.45,.42,.32],.4)}
  for(const c of gSwarm){const h=Math.atan2(c.dir[0],c.dir[2]),p=Math.asin(clamp(c.dir[1],-1,1));if(c.drone)drawMesh(enemyJet,mat(c.pos,basis(h,p,0),.38),[.22,.26,.3],.8);else drawMesh(missile,mat(c.pos,basis(h,p,0),2.2),[.68,.64,.55],1.2)}
@@ -2510,6 +2591,20 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
     const dAw=len(sub(awacs.pos,P.pos));if(dAw<8500){const sAw=project(awacs.pos);if(sAw&&sAw[0]>0&&sAw[0]<w&&sAw[1]>0&&sAw[1]<h){g.strokeStyle='#7affd4';g.strokeRect(sAw[0]-11,sAw[1]-11,22,22);text('E-767 AWACS  '+(dAw/1000).toFixed(1)+' km',sAw[0],sAw[1]-17,'#7affd4')}}
     if(awacs.linked){g.save();g.font='700 11px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#7affd4';g.fillText('◈ AWACS DATALINK · +30% LOCK',w/2,54);g.restore()}
     if(psmActive){g.save();g.font='800 12px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#ff9df5';g.fillText('◈ PSM ACTIVE · COBRA MANEUVER',w/2,70);g.restore()}
+    if(vip&&vip.hp>0){
+     const sV=project(vip.pos);if(sV&&sV[0]>0&&sV[0]<w&&sV[1]>0&&sV[1]<h){g.strokeStyle='#6ad4ff';g.lineWidth=2;g.strokeRect(sV[0]-14,sV[1]-14,28,28);text('AIR FORCE ONE  '+(len(sub(vip.pos,P.pos))/1000).toFixed(1)+' km',sV[0],sV[1]-20,'#6ad4ff')}
+     g.save();g.fillStyle='rgba(7,10,18,.68)';g.fillRect(w/2-135,80,270,22);g.fillStyle='#6ad4ff';g.fillRect(w/2-131,93,262*clamp(vip.hp/vip.maxHp,0,1),5);
+     g.font='700 11px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#eef6ff';g.fillText('AIR FORCE ONE  '+Math.ceil(vip.hp/vip.maxHp*100)+'%  ·  ROUTE '+Math.round(vip.prog*100)+'%',w/2,90);g.restore();
+    }
+    if(lev){
+     const partsLeft=enemies.filter(e=>e.levPart&&e.hp>0).length;
+     const core=enemies.find(e=>e.levCore);
+     const totHp=enemies.filter(e=>e.levPart||e.levCore).reduce((a,e)=>a+Math.max(0,e.hp),0);
+     const pct=clamp(totHp/980,0,1);
+     g.save();g.fillStyle='rgba(7,10,18,.72)';g.fillRect(w/2-155,80,310,24);g.fillStyle=partsLeft?'#ff9838':'#ff4258';g.fillRect(w/2-151,95,302*pct,5);
+     g.font='800 11px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#ffe8d4';
+     g.fillText(partsLeft?('SKY LEVIATHAN · DESTROY '+partsLeft+' WING ENGINES'):('SKY LEVIATHAN · CORE EXPOSED '+Math.ceil((core?core.hp:0)/420*100)+'%'),w/2,91);g.restore();
+    }
     if((skyMode===2||skyMode===3)&&grounds.length){
      g.save();
      for(let gi=0;gi<grounds.length;gi++){
@@ -2592,7 +2687,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
  if(paused){g.font='200 34px system-ui';text('PAUSED  ·  press P',w/2,h/2)}
  if(state==='play'&&!cine){const cx=w-168,cy=118,R=62;g.save();g.globalAlpha=.85;g.strokeStyle='rgba(255,233,207,.55)';g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.beginPath();g.arc(cx,cy,R*.5,0,7);g.stroke();
   const plot=(pos,col,sz)=>{const dx=(pos[0]-P.pos[0]),dz=(pos[2]-P.pos[2]);const ch=Math.cos(-P.h),sh=Math.sin(-P.h);const x=dx*ch-dz*sh,z=dx*sh+dz*ch;const sc=R/9000;const px=cx+x*sc,py=cy-z*sc;if(Math.hypot(px-cx,py-cy)<R-3){g.fillStyle=col;g.beginPath();g.arc(px,py,sz,0,7);g.fill()}};
-  plot(CITY,'#ffd27a',3);plot(FORT,'#ff6a50',3);if(!MISSIONS[mission].groundCmd)plot(tanker.pos,'#5ef2ff',3.2);if(!MISSIONS[mission].groundCmd)plot(awacs.pos,'#7affd4',3.2);
+  plot(CITY,'#ffd27a',3);plot(FORT,'#ff6a50',3);if(!MISSIONS[mission].groundCmd)plot(tanker.pos,'#5ef2ff',3.2);if(!MISSIONS[mission].groundCmd)plot(awacs.pos,'#7affd4',3.2);if(vip&&vip.hp>0)plot(vip.pos,'#6ad4ff',4.2);if(lev)plot(lev.pos,'#ff4258',5.5);
   for(const m of missiles){if(!m.foe)continue;const dx=m.pos[0]-P.pos[0],dz=m.pos[2]-P.pos[2],ch=Math.cos(-P.h),sh=Math.sin(-P.h);const rx=dx*ch-dz*sh,rz=dx*sh+dz*ch;const ang=Math.atan2(rx,rz);const tx=cx+Math.sin(ang)*(R+7),ty=cy-Math.cos(ang)*(R+7);g.save();g.translate(tx,ty);g.rotate(ang);g.fillStyle=(Math.floor(time*12)%2)?'#ff3838':'#ffaa44';g.beginPath();g.moveTo(0,-5);g.lineTo(-4,4);g.lineTo(4,4);g.closePath();g.fill();g.restore()}plot([-11200,0,-800],'#ffd27a',2.2);plot([1800,0,16800],'#9fd7ff',2.2);plot([12800,0,1400],'#c9b6a8',2.2);plot([-3600,0,-9200],'#ffd27a',2);for(const c of cruise)plot(c.pos,'#ffb04a',1.4);for(const c of drones)plot(c.pos,'#ff6a50',1.2);for(const g of aa)if(g.hp>0)plot(g.pos,'#ffb04a',1.8);for(const c of gSwarm)plot(c.pos,c.drone?'#7dffb0':'#ffb04a',1.6);for(const c of fcruise)plot(c.pos,'#9fd7ff',1.2);drawWingMap(g,cx,cy,R);for(const e of enemies)plot(e.pos,'#ff6a50',2.4);for(const sh of ships)if(!(sh.hostile&&sh.hp<=0))plot(sh.pos,sh.hostile?'#ffb04a':'#9fd7ff',1.6);for(const gr of grounds){if(gr.hp<=0)continue;if(gr.kind==='sam')plot(gr.pos,'#ffb04a',2);
    else if(gr.kind==='radar'){plot(gr.pos,'#ff5a45',3.2);
     const dx=gr.pos[0]-P.pos[0],dz=gr.pos[2]-P.pos[2],ch=Math.cos(-P.h),sh=Math.sin(-P.h),sc=R/9000;
