@@ -1070,7 +1070,62 @@ const airportMesh=build(({slab})=>{
  // NW Volcanic Caldera Radar Outpost at [-10800, 9400]
  const rx=-10800,rz=9400,ry=Math.max(20,terrainHeight(rx,rz));
  box(rx,ry-10,rz,65,18,65,10);box(rx,ry+8,rz,22,22,22,14);box(rx+42,ry+8,rz+30,4,55,4,3);box(rx+42,ry+63,rz+30,3,4,3,12);
+ // 3D Suspension Bridges: Sundown Bay Bridge ([200, 2800], 2200m) & South Port Bridge ([-3600, -6800], 1400m)
+ function suspensionBridge(bx,bz,span,deckY,towerH){
+  const twOff=span*.25;
+  // Roadway asphalt deck, girders, white center stripe & golden streetlamps
+  box(bx,deckY,bz,span,5,32,16);
+  box(bx,deckY-4,bz,span,4,26,3);
+  for(let x=-span/2+80;x<=span/2-80;x+=110){
+   box(bx+x,deckY+5.2,bz,50,.6,2.2,14);
+   box(bx+x,deckY+5,bz-14,1.2,11,1.2,3);box(bx+x,deckY+16,bz-14,2.8,2,2.8,2);
+   box(bx+x,deckY+5,bz+14,1.2,11,1.2,3);box(bx+x,deckY+16,bz+14,2.8,2,2.8,2);
+  }
+  // Twin Golden-Gate-red steel towers + cross-bracing + aviation beacons
+  for(const s of[-twOff,twOff]){
+   const tx=bx+s;
+   box(tx,0,bz-18,16,towerH,12,18);box(tx,0,bz+18,16,towerH,12,18);
+   box(tx,towerH*.48,bz,12,10,36,18);box(tx,towerH*.76,bz,12,10,36,18);box(tx,towerH-10,bz,14,12,38,18);
+   box(tx,towerH,bz-18,4,8,4,12);box(tx,towerH,bz+18,4,8,4,12);
+   towers.push({x:tx,z:bz-18,w:18,d:14,top:towerH+4});
+   towers.push({x:tx,z:bz+18,w:18,d:14,top:towerH+4});
+  }
+  // Sweeping catenary suspension cables & vertical hanger cables
+  const segs=44;
+  for(let i=0;i<segs;i++){
+   const t0=i/segs,t1=(i+1)/segs,tm=(t0+t1)*.5;
+   const xm=bx-twOff+tm*twOff*2,sag=4*(tm-.5)*(tm-.5);
+   const cy=deckY+14+(towerH-deckY-18)*sag;
+   const stepW=(twOff*2)/segs+2;
+   for(const cz of[bz-17,bz+17]){
+    box(xm,cy,cz,stepW,3.2,3.2,3);
+    if(i%4===0&&cy>deckY+18)box(xm,deckY+5,cz,1.6,cy-deckY-5,1.6,3);
+   }
+  }
+  for(const side of[-1,1]){
+   for(let i=0;i<6;i++){
+    const tm=(i+.5)/6,xm=bx+side*(twOff+tm*(span*.5-twOff));
+    const cy=deckY+6+(towerH-deckY-12)*(1-tm)*(1-tm);
+    for(const cz of[bz-17,bz+17])box(xm,cy,cz,(span*.5-twOff)/6+4,3,3,3);
+   }
+  }
+ }
+ suspensionBridge(200,2800,2200,105,260);
+ suspensionBridge(-3600,-6800,1400,95,230);
+ // Offshore Oil Platform Complex at [-4600, 8200] with helipad, cranes & gas flare tower
+ const ox=-4600,oz=8200;
+ for(const lx of[-52,52])for(const lz of[-42,42])box(ox+lx,0,oz+lz,14,48,14,3);
+ box(ox,46,oz,136,12,110,10);box(ox,58,oz,118,10,92,3);
+ box(ox-22,68,oz-14,38,24,32,14);box(ox-22,92,oz-14,14,16,14,1);
+ // Yellow drilling derrick + cranes + H-marked helipad + angled red gas flare boom
+ box(ox+14,68,oz+8,18,62,18,17);box(ox+14,130,oz+8,10,18,10,18);box(ox+14,148,oz+8,4,8,4,12);
+ box(ox-76,62,oz+32,48,5,48,16);box(ox-76,67.3,oz+32,24,.6,4,14);box(ox-86,67.3,oz+32,4,.6,24,14);box(ox-66,67.3,oz+32,4,.6,24,14);
+ box(ox+74,72,oz-42,68,6,6,18);box(ox+106,78,oz-42,8,16,8,18);box(ox+106,94,oz-42,6,8,6,2);
+ towers.push({x:ox,z:oz,w:136,d:110,top:92});
 });
+const BRIDGES=[{name:'Sundown Bay Bridge',x:200,z:2800,halfSpan:540,deckY:105},{name:'South Port Bridge',x:-3600,z:-6800,halfSpan:350,deckY:95}];
+const OIL_RIG=[-4600,0,8200];
+let bridgeCd=0,flarePt=0;
 const FORT=[900,0,9500];
 const MISSIONS=[
  {name:'1  Sundown Patrol', blurb:'Splash four bandits, then erase the sea fortress.', count:4, waves:1, nuke:true, ammo:18},
@@ -1090,6 +1145,7 @@ const MISSIONS=[
  {name:'15  Blackout Raid', blurb:'NIGHT OPS RAID: Hit 5 South Port fuel depots & channel bridge pylons under cover of darkness while dodging defending fighters.', count:5, waves:1, nuke:false, ammo:22, ground:true, blackout:true},
  {name:'16  Operation Sundown', blurb:'FINALE: Launch off CVN-77 USS Sundown (or airborne if Runway Start is OFF). Phase 1: knock out the coastal SAM & flak batteries and naval destroyers guarding the East Alpine Canyon. Phase 2: intercept cruise missiles and escorts over the bay. Phase 3: duel the Twin-Ace squadron SOL-1 & SOL-2.', count:0, waves:1, nuke:false, ammo:26, finale:true},
  {name:'17  Sky Fortress', blurb:'HIGH-ALTITUDE INTERCEPT: 4 Heavy Strategic Bombers & 4 escorts are inbound at 2,800 m toward Sundown International. Shoot down all bombers before they cross the bay!', count:8, waves:1, nuke:false, ammo:24, bomberRaid:true},
+ {name:'18  Bridgehead Strike', blurb:'Enemy destroyers and SAM platforms have seized the Offshore Oil Rig and are pushing toward Sundown Bay Bridge. Thread the bay low, neutralize the oil rig defenses, and clear the escort fighters.', count:6, waves:1, nuke:false, ground:true, rigStrike:true, ammo:22},
 ];
 let grounds=[],bombs=[],bombCd=0,stealthDet=0,stealthAlert=false,stealthMasked=false;
 const radarDomeMesh=build(({loft,slab})=>{
@@ -1537,7 +1593,7 @@ function reset(){const M0=MISSIONS[mission];const spawnAp=M0.finale?(rwyMode===0
   const bPts=[[-4000,-8940],[-3720,-8940],[-3440,-8940],[-3160,-8940],[-2900,-9100]];
   for(const[bx,bz] of bPts)grounds.push({pos:[bx,28,bz],hp:85,cd:rnd(2.5,6),kind:'sam'});
   enemies.forEach((e,i)=>{e.pos=[-3600+(i-2)*620,1250+i*110,-9400+(i%2?500:-500)];e.h=0});
- }else if(M.ground){
+ }else if(M.rigStrike){const ox=OIL_RIG[0],oz=OIL_RIG[2];grounds=[{pos:[ox-24,69,oz-14],hp:55,kind:'sam',fire:2},{pos:[ox+18,69,oz+14],hp:55,kind:'sam',fire:2.8},{pos:[ox+420,0,oz-280],hp:85,kind:'ship',h:.6,fire:2.2},{pos:[ox-460,0,oz-340],hp:85,kind:'ship',h:-.4,fire:3.0},{pos:[ox+900,0,oz-1800],hp:85,kind:'ship',h:.2,fire:3.4}];aa=[{pos:[ox-38,68,oz+22],hp:35,fire:1.4},{pos:[ox+32,68,oz-26],hp:35,fire:1.8}];if(!onRunway){P.pos=[200,190,1200];P.h=Math.atan2(ox-200,oz-1200);P.p=0;P.spd=260}}else if(M.ground){
   const spots=[[CITY[0]-300,CITY[2]-2440],[CITY[0]+700,CITY[2]-2310],[CITY[0]-1300,CITY[2]-2100],[CITY[0]+1750,CITY[2]+1360],[CITY[0]+4550,CITY[2]+4150]];
   for(const[x,z] of spots)grounds.push({pos:[x,12,z],hp:70,cd:rnd(3,7),kind:'sam'});
   ships.forEach((sh,i)=>{if(i<4){sh.hp=120;sh.hostile=true;grounds.push(sh)}else sh.hostile=false});
@@ -1741,6 +1797,26 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
     part(add(P.pos,mul(bm.f,-2)),add(rv,mul(bm.f,P.spd*.2)),.55,1.1,9.5,[.94,.96,1],false,.42)}
   }
   wasMach=isMach;machT=Math.max(0,machT-dt);
+  // Real Fly-Under Bridge Stunt (BRIDGE RUN!)
+  bridgeCd=Math.max(0,bridgeCd-dt);
+  if(state==='play'&&!onRunway&&bridgeCd<=0){
+   for(const br of BRIDGES){
+    if(Math.abs(P.pos[0]-br.x)<br.halfSpan&&Math.abs(P.pos[2]-br.z)<26&&P.pos[1]>5&&P.pos[1]<br.deckY-4){
+     bridgeCd=6;addScore(200);if(typeof grantXp==='function')grantXp(120,'BRIDGE RUN');
+     beep(1320,.14);say('BRIDGE RUN! Threaded '+br.name+' (+200)',2.8);
+     radio('VIPER-2: Whoa — Lead just threaded right under '+br.name+'!');
+    }
+   }
+  }
+  // Live Offshore Oil Rig burning gas flare particles
+  flarePt-=dt;
+  if(flarePt<=0){flarePt=.18;
+   const fx=OIL_RIG[0]+106,fy=100,fz=OIL_RIG[2]-42;
+   if(len(sub(P.pos,[fx,fy,fz]))<9500){
+    part([fx,fy,fz],[rnd(-4,4),rnd(14,26),rnd(-4,4)],.9,3.5,9,[1,.55,.15],true,.85);
+    part([fx,fy+12,fz],[rnd(-6,6),rnd(18,30),rnd(-6,6)],2.1,5,18,[.18,.18,.2],false,.45);
+   }
+  }
   if(freeFlight&&state==='play'){
    if(gateRun)gateT+=dt;
    const cg=CANYON_GATES[gateIdx];

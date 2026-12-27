@@ -167,3 +167,9 @@ Wingman HUD and Mission 16 hooks (minimal canvas text on purpose; restyle freely
 | `SOL-1` / `SOL-2` labels | `drawFinaleHud()` | Orange labels above the twin aces. |
 | Killfeed wingman lines `VIPER-2 ▸ KILL/ASSIST [WINGMAN] +40 XP` | `killXp()` line 1179 | Uses Smith's killfeed styling. |
 | Mission 16 menu button | `MISSIONS` line 1091 | Appears in `#missions` automatically. |
+
+### Greg — 3D Suspension Bridges, Bridge Run Stunt, Offshore Oil Rig & Mission 18 (`Bridgehead Strike`)
+- Added **Sundown Bay Bridge** (`[200, 0, 2800]`, 2,200 m span, 260 m twin red towers, 105 m lit highway deck, smooth catenary cables) and **South Port Harbor Bridge** (`[-3600, 0, -6800]`, 1,400 m span, 230 m towers, 95 m deck).
+- Added real **Bridge Run fly-under stunt**: threading under either bridge's center span (`5 m < y < deckY - 4`) awards `+200` score, `+120 XP`, chime, and a `VIPER-2` hype radio callout.
+- Added **Offshore Oil Platform Complex** (`OIL_RIG = [-4600, 0, 8200]`) with 4 sea legs, double-deck steel superstructure, yellow derrick, H-marked helipad, and a live burning gas flare stack emitting fire + smoke particles.
+- Added **Mission 18 (`18  Bridgehead Strike`)**: defend Sundown Bay Bridge and destroy SAMs, flak, patrol destroyers, and escort fighters staging out of the Offshore Oil Platform.
