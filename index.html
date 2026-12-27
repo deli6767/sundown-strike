@@ -61,7 +61,11 @@ const LIVERIES=[
  {id:'crimson',name:'CRIMSON ACE',lv:4,tint:[.48,.07,.10]},
  {id:'arctic',name:'ARCTIC SPLINTER',lv:7,tint:[.74,.80,.88]},
  {id:'specops',name:'MIDNIGHT OPS',lv:10,tint:[.08,.09,.13]},
- {id:'phoenix',name:'COBALT VIPER',lv:14,tint:[.10,.26,.54]}
+ {id:'phoenix',name:'COBALT VIPER',lv:14,tint:[.10,.26,.54]},
+ {id:'maverick',name:'MAVERICK BLACK/GOLD',lv:3,tint:[.18,.15,.10]},
+ {id:'blueangels',name:'BLUE ANGELS',lv:5,tint:[.07,.17,.46]},
+ {id:'desert',name:'DESERT AGGRESSOR',lv:8,tint:[.62,.52,.36]},
+ {id:'ghost',name:'PROTOTYPE WHITE',lv:12,tint:[.86,.88,.92]}
 ];
 let liveryIdx=0;try{liveryIdx=+localStorage.getItem('sundownLivery')||0}catch(e){}
 function curLiveryTint(){const lv=LIVERIES[liveryIdx%LIVERIES.length];return lv&&lv.tint?lv.tint:curJet().tint}
@@ -676,6 +680,19 @@ jetMeshes.f15ex=build(({loft,slab})=>{
   slab([[q*1.8,-.1,1.6],[q*7.9,-.15,-2.6],[q*7.9,-.15,-4.8],[q*1.8,-.1,-4.2]],[0,.26,0],10);
   slab([[q*1.4,-.05,-5.2],[q*4.5,-.05,-7.6],[q*4.5,-.05,-9.1],[q*1.4,-.05,-8.0]],[0,.22,0],10);
   slab([[q*1.65,.5,-5.2],[q*1.85,3.2,-7.8],[q*1.85,3.2,-9.2],[q*1.65,.5,-8.4]],[0,.22,0],10);
+ }
+});
+jetMeshes.fa18=build(({loft,slab})=>{
+ // Sleek Super Hornet fuselage + sweeping LERX strakes + mid carrier wings + twin canted V-tails
+ loft([[9.8,0,0,0],[5.2,1.15,.8,0],[-4.4,1.25,.85,0],[-8.8,1.05,.72,0],[-9.6,.75,.52,0]],0,0,10);
+ slab([[-.58,.62,4.4],[.58,.62,4.4],[.48,.92,1.0],[-.48,.92,1.0]],[0,.52,0],2);
+ for(const q of[-1,1]){
+  // Signature Super Hornet LERX strakes + slightly swept carrier wings
+  slab([[q*.95,-.05,4.8],[q*2.1,-.05,1.2],[q*2.1,-.05,-1.2],[q*.95,-.05,-1.2]],[0,.22,0],10);
+  slab([[q*1.5,-.08,1.2],[q*7.5,-.14,-1.8],[q*7.5,-.14,-3.9],[q*1.5,-.08,-3.5]],[0,.24,0],10);
+  slab([[q*1.15,-.05,-4.8],[q*4.2,-.05,-7.2],[q*4.2,-.05,-8.5],[q*1.15,-.05,-7.6]],[0,.20,0],10);
+  // Outward-canted twin tails
+  slab([[q*1.0,.42,-4.4],[q*2.35,2.65,-7.1],[q*2.35,2.65,-8.2],[q*1.0,.42,-7.0]],[0,.18,0],10);
  }
 });
 jetMeshes.f35b=build(({loft,slab})=>{
@@ -1465,6 +1482,7 @@ const AIRCRAFT=[
  {id:'a10',name:'A-10C Warthog',lv:4,rcs:1.15,spdMul:.86,turnMul:1.14,gunMul:2.05,hpMul:1.55,lockMul:1,spwCdMul:.9,extraAmmo:4,tvc:0,sun:0,tint:[.32,.34,.35],role:'Close-air-support tank buster: 2.05x GAU-8 BRRRRT rotary cannon, 1.55x titanium hull, +4 missiles'},
  {id:'f35c',name:'F-35C Lightning II',lv:5,rcs:.60,spdMul:1.09,turnMul:1.08,gunMul:1.12,hpMul:1.12,lockMul:1.15,spwCdMul:.85,extraAmmo:2,tvc:0,sun:.004,tint:[.24,.27,.32],role:'Carrier stealth multirole: 0.60x RCS, +15% faster lock-on, faster SPW cooldown, +2 missiles'},
  {id:'f15ex',name:'F-15EX Eagle II',lv:2,rcs:1.05,spdMul:1.16,turnMul:1.04,gunMul:1.12,hpMul:1.15,lockMul:1.08,spwCdMul:.95,extraAmmo:6,tvc:0,sun:0,tint:[.38,.41,.46],role:'Undefeated heavy missile truck: +6 starting missiles, high top speed, strong twin-engine hull'},
+ {id:'fa18',name:'F/A-18E Super Hornet',lv:1,rcs:.88,spdMul:1.06,turnMul:1.12,gunMul:1.10,hpMul:1.10,lockMul:1.10,spwCdMul:.92,extraAmmo:2,tvc:.1,sun:0,tint:[.34,.37,.41],role:'Carrier strike icon (Top Gun: Maverick): agile LERX dogfighter, +10% lock & gun, +2 missiles'},
   {id:'f35b',name:'F-35B Lightning II',lv:8,rcs:.58,spdMul:1.08,turnMul:1.12,gunMul:1.12,hpMul:1.1,lockMul:1.15,spwCdMul:.9,extraAmmo:2,tvc:.25,sun:0,vtol:true,tint:[.24,.26,.3],role:'STOVL 5th-gen stealth fighter: press U for real VTOL Hover Mode & vertical landings, 0.58x RCS, +15% lock'},
  {id:'b2',name:'B-2 Spirit',lv:11,rcs:.35,spdMul:.92,turnMul:.88,gunMul:.95,hpMul:1.4,lockMul:1.15,spwCdMul:.85,extraAmmo:2,extraBombs:12,bombMul:1.6,tvc:0,sun:.006,tint:[.10,.11,.13],role:'Stealth flying-wing strategic bomber: lowest 0.35x RCS, +12 heavy bombs (any mission), 1.6x bomb blast, 1.4x hull'}];
 const SPW_LIST=[
@@ -1526,7 +1544,7 @@ function grantXp(n,label){if(!(n>0))return;pilot.xp+=n;xpPops.push({txt:'+'+n+' 
  savePilot();paintPilot()}
 function paintPilot(){const el=document.getElementById('pilotLine');if(!el)return;const pr=pilotProgress();
  el.textContent='PILOT  LV '+pilot.level+'  '+rankFor(pilot.level).toUpperCase()+'   XP '+pr.into+(pr.need?' / '+pr.need:' (MAX)')+'   UPGRADE PTS '+pilot.sp+'   KILLS '+pilot.kills+'   MISSIONS '+pilot.missions+'   JET '+curJet().name.toUpperCase()+'   SPW '+curSpw().short}
-let killFeed=[],machBoomCd=0,wasSupersonic=false,psmActive=false,tacMap=false,bayRing=0;
+let killFeed=[],machBoomCd=0,wasSupersonic=false,psmActive=false,tacMap=false,bayRing=0,abBoost=1;
 const BAY_RINGS=[[1800,320,1000],[800,260,-1800],[0,85,-4200],[-1200,240,-5800],[-2800,300,-7200],[-3600,190,-9000],[-1800,420,-6200],[1400,260,-3800],[4800,160,-2400],[3400,340,600]];
 function pushKillFeed(e,kind){
  const tgt=kind==='jet'?(e.boss?'ACE BOSS':e.bomber?'HEAVY BOMBER':'BANDIT'):kind==='ground'?(e.kind==='sam'?'SAM SITE':e.aa?'FLAK BATTERY':'WARSHIP'):kind==='cruise'?'CRUISE MSL':'DRONE';
@@ -2753,6 +2771,11 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
    }
   }
  }
+ // --- Smith: Afterburner Overboost Reserve (+12% surge while reserve > 0) ---
+ if(state==='play'&&!onRunway&&!MISSIONS[mission].groundCmd){
+  if(ab>.5&&abBoost>0){abBoost=Math.max(0,abBoost-dt*.18);P.spd=Math.min(P.spd+26*dt,720)}
+  else if(ab<.2){abBoost=Math.min(1,abBoost+dt*.14)}
+ }else abBoost=1;
  // --- Smith: Crippled Enemy Battle-Damage Smoke & Spark Trails ---
  if(state==='play'&&Math.random()<dt*22){
   for(const e of enemies){
@@ -3326,6 +3349,12 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
      }
     }
     if(psmActive){g.save();g.font='800 12px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle='#ff9df5';g.fillText('◈ PSM ACTIVE · COBRA MANEUVER',w/2,70);g.restore()}
+    if(ab>.5&&abBoost>0.02){
+     g.save();g.fillStyle='rgba(7,10,18,.58)';g.fillRect(22,h-92,114,10);
+     g.fillStyle='#6ad4ff';g.fillRect(24,h-90,110*abBoost,6);
+     g.font='700 9px ui-monospace,Consolas,monospace';g.textAlign='left';g.fillStyle='#9fd7ff';
+     g.fillText('OVERBOOST '+Math.round(abBoost*100)+'%',22,h-96);g.restore();
+    }
     // Avionics Caution Strip (Missile inbound distance, GPWS Pull-Up, Low Ordnance)
     {
      let nearM=1e9;for(const m of missiles){if(m.foe){const d=len(sub(m.pos,P.pos));if(d<nearM)nearM=d}}
