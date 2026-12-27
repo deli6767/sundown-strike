@@ -26,3 +26,4 @@ Pull `main` before pushing (or open a branch/PR) and append a short line under *
 ## Recent Changes
 - **Phase 1 (Greg):** Fixed `skipNuke()` mission-end trap, shortened non-nuke win delay to 3s, overhauled gun range (2,650 m), smart-gimbal lead, segment hit detection, hitmarkers, target HP bars, and faster/wider missile lock.
 - **Phase 2 (Greg):** Added real 3D heightmap terrain world (`terrainHeight` + `terrainMesh` + GPWS & terrain collision) and two playable airports/runways (`SUN-INTL` & `NOR-AFB`) with `RUNWAY START`, landing/rollout, auto rearm & repair, rolling takeoff, and `L` ILS approach gates.
+- **IR Sun-Decoy (Greg):** Enemy & player heat-seeking missiles looking straight into `SUN` lose lock (`m.sunLured = true`) and arc toward the sun; decoying an enemy missile awards `+150` score + Wingman callout, and aiming a lock into the sun displays `☀ SUN GLARE · IR RISK`.

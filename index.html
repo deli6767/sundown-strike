@@ -1300,7 +1300,7 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
      if(Math.random()<.5)part(add(wt,mul(eb.u,.4)),mul(eb.f,-8),.8,.5,1.4,[.9,.9,.96],false,.2*vg)}}
    if(e.pos[1]>2400){const eb=basis(e.h,e.p,e.roll);for(const s of[-.8,.8])part(add(e.pos,add(mul(eb.r,s),mul(eb.f,-9))),[0,0,0],6,.6,6,[.7,.6,.58],false,.18)}
   if(e.hp<55&&Math.random()<dt*25)part(e.pos,[0,0,0],1.6,2,9,[.05,.04,.04],false,.6);
-  e.cd-=dt;if(state==='play'&&e.cd<0&&d<3200&&d>500&&dot(dirOf(e.h,e.p),norm(to))>.8&&!missiles.some(m=>m.foe&&m.tgt)){e.cd=rnd(8,14);missiles.push({pos:e.pos.slice(),dir:norm(to),spd:300,tgt:P,life:9,foe:true});sfxWarn();say('Missile inbound! Flares (F) or barrel roll (Q/E)!',2.5)}}
+  e.cd-=dt;if(state==='play'&&e.cd<0&&d<3200&&d>500&&dot(dirOf(e.h,e.p),norm(to))>.8&&!missiles.some(m=>m.foe&&m.tgt)){e.cd=rnd(8,14);missiles.push({pos:e.pos.slice(),dir:norm(to),spd:300,tgt:P,life:9,foe:true});sfxWarn();say('Missile inbound! Flares (F), roll (Q/E), or pull into the SUN!',2.6)}}
  bombCd-=dt;
  for(const g of grounds){if(g.hp<=0||g.kind!=='sam'||state!=='play')continue;g.cd-=dt;const d=len(sub(P.pos,g.pos));
   if(g.cd<0&&d<4200&&d>350){g.cd=rnd(5,9);missiles.push({pos:add(g.pos,[0,8,0]),dir:norm(sub(P.pos,g.pos)),spd:260,tgt:P,life:10,foe:true});say('SAM launch from the harbor! Flares (F) or barrel roll.',2.2);boom(.4,1600,.5)}}
@@ -1314,8 +1314,22 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
    for(const g of drones)if(g.hp>0&&g.launch&&len(sub(g.pos,bm.pos))<220)g.hp=0}}
  bombs=bombs.filter(b=>!b.dead);
  for(const m of missiles){m.life-=dt;m.spd=Math.min(m.foe?470:900+upg('ord')*36,m.spd+(m.foe?140:540+upg('ord')*30)*dt);
-  if(m.tgt){const v=sub(m.tgt.pos,m.pos),d=len(v);m.dir=norm(add(m.dir,mul(sub(norm(v),m.dir),Math.min(1,dt*(m.foe?1.7:6.4+upg('ord')*.4)))));
-   if(d<Math.max(m.foe?16:28,m.spd*dt*1.35)){m.life=0;if(m.foe){if(P.barrel>0){say('Dodged it!',1.5);m.life=1;m.tgt=null}else{explode(m.pos,.7);hurtP(34)}}else{m.tgt.hp-=m.tgt.boss?55:100;m.tgt.lastHit='missile';hitT=.25;hitKill=m.tgt.hp<=0}}}
+  if(m.tgt){
+   const v=sub(m.tgt.pos,m.pos),d=len(v),toT=norm(v);
+   // IR Sun-Seeking Decoy: missiles looking straight into the golden-hour sun lose lock & chase the sun
+   const sunAlign=dot(m.dir,SUN),tgtSun=dot(toT,SUN);
+   const sunCone=m.foe?.942:(.978+upg('av')*.003);
+   if(sunAlign>sunCone&&tgtSun>sunCone-.02&&(m.foe?d>120:d>280)){
+    m.tgt=null;m.sunLured=true;m.life=Math.min(m.life,2.8);
+    if(m.foe){score+=150;say('☀ SUN DECOY! +150',2.2);radio('WINGMAN: Nice! That Fox-2 just chased the sun!');if(typeof addXP==='function')addXP(35,'SUN DECOY')}
+    else{say('☀ IR seeker blinded by the sun!',1.8)}
+   }else{
+    m.dir=norm(add(m.dir,mul(sub(toT,m.dir),Math.min(1,dt*(m.foe?1.7:6.4+upg('ord')*.4)))));
+    if(d<Math.max(m.foe?16:28,m.spd*dt*1.35)){m.life=0;if(m.foe){if(P.barrel>0){say('Dodged it!',1.5);m.life=1;m.tgt=null}else{explode(m.pos,.7);hurtP(34)}}else{m.tgt.hp-=m.tgt.boss?55:100;m.tgt.lastHit='missile';hitT=.25;hitKill=m.tgt.hp<=0}}
+   }
+  }else if(m.sunLured){
+   m.dir=norm(add(m.dir,mul(sub(SUN,m.dir),Math.min(1,dt*3.8))));
+  }
   m.pos=add(m.pos,mul(m.dir,m.spd*dt));
   for(let i=0;i<3;i++){const p=sub(m.pos,mul(m.dir,m.spd*dt*i/3+2));part(p,[rnd(-2,2),rnd(-2,2),rnd(-2,2)],2.2,.8,6,[.5,.36,.33],false,.4)}
   part(sub(m.pos,mul(m.dir,2.2)),[0,0,0],.05,2.6,2.6,[16,8,2.5],true)}
@@ -1554,7 +1568,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   g.beginPath();g.arc(0,0,44,gap,Math.PI-gap);g.stroke();g.beginPath();g.arc(0,0,44,Math.PI+gap,Math.PI*2-gap);g.stroke();
   g.lineWidth=1.4;g.strokeStyle='rgba(255,233,207,.8)';g.beginPath();g.moveTo(-62,-6);g.lineTo(-54,-6);g.lineTo(-54,6);g.lineTo(-62,6);g.stroke();g.beginPath();g.moveTo(62,-6);g.lineTo(54,-6);g.lineTo(54,6);g.lineTo(62,6);g.stroke();
   const roll=P.roll||0;g.save();g.rotate(-roll);g.strokeStyle='rgba(255,233,207,.85)';g.beginPath();g.moveTo(0,-50);g.lineTo(-5,-57);g.lineTo(5,-57);g.closePath();g.stroke();g.restore();
-  if(lk){g.fillStyle=rc;g.font='700 11px ui-monospace,Consolas,monospace';g.fillText('LOCK',0,62);g.font='600 13px ui-monospace,Consolas,monospace'}
+  if(lk){g.fillStyle=rc;g.font='700 11px ui-monospace,Consolas,monospace';g.fillText(dot(b.f,SUN)>.965?'☀ SUN GLARE · IR RISK':'LOCK',0,62);g.font='600 13px ui-monospace,Consolas,monospace'}
   if(hitT>0){g.strokeStyle=hitKill?'#ff5a45':'#ffffff';g.lineWidth=hitKill?3:2.2;const hs=hitKill?15:11,hi=5;
    for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){g.beginPath();g.moveTo(sx*hi,sy*hi);g.lineTo(sx*hs,sy*hs);g.stroke()}}
   g.restore();
