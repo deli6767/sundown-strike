@@ -3,6 +3,8 @@
 Play live: https://deli6767.github.io/sundown-strike/
 
 ## Aircraft, Loadouts & Progression
+- **17th Playable Real-Life Jet — `F-117A Nighthawk` (Lv 9):** Angular diamond-faceted stealth strike icon with custom 3D V-tail silhouette, lowest `0.30x` RCS in the game, `+8` precision bombs (`1.45x` blast), and `+25%` faster lock-on.
+- **Manual Radar Target Cycle (`9` key) & Live Career Speed Records:** Tap `9` in flight to cycle your radar lock across any threat within 11 km (clutch for `Ace of Aces` & `Sky Leviathan`); beating your career top Mach (above Mach 1.5) now triggers a live `⚡ NEW CAREER SPEED RECORD · MACH X.XX!` celebration (+100 XP).
 - **15 Real-Life Playable Jets (including new `Eurofighter Typhoon` Lv 4 & `Dassault Rafale M` Lv 6):** Custom 3D delta-canard silhouettes live in the 3D Hangar Showcase.
 - **8 Special Weapons (`R` key / mobile `SPW` — added `8AAM` Octo-Salvo & `QAAM` Quick-Turn Agile Missile):** Lock up to 8 targets at once in a Macross swarm (`8AAM`) or shred weaving Rival Aces with 2x homing turn-rate `QAAM` Fox-2s.
 - **In-Flight `TARGET INTEL` HUD Card & Live Killstreak Banner:** Tracking/locking any enemy shows a bottom-right telemetry card (Class/Name, Hull %, Range, Relative Alt, Speed), and chained kills light up a live `DOUBLE KILL / TRIPLE KILL / ACE STREAK xN` banner.
