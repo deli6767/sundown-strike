@@ -770,7 +770,7 @@ const city=build(({slab})=>{const box=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,
  box(6.5,2.2,3,2.4,2.6,2.4,0);box(6.5,4.8,3,.3,2.2,.3,2)});
 const crateMesh=build(({slab})=>{const box=(x,y,z,w,h,d,m)=>slab([[x-w,y,z-d],[x+w,y,z-d],[x+w,y,z+d],[x-w,y,z+d]],[0,h,0],m);box(0,-3,0,4,6,4,10);box(0,2.4,0,4.3,.6,4.3,2);for(const q of[-1,1]){slab([[q*4.3,3,0],[q*1.2,12,0],[q*1.2,12,4]],[0,0,0],0);slab([[0,3,q*4.3],[0,12,q*1.2],[4,12,q*1.2]],[0,0,0],0)}});
 let supplies=[],supplyT=0,supplyN=0;let secondaries=[],spdK=0;let tvk=0;
-let allies=[],cruise=[],salvoLeft=0,leaks=0,ultCd=0,ultQ=[],bossSpawned=false;let gunShots=[];
+let allies=[],cruise=[],salvoLeft=0,leaks=0,ultCd=0,ultQ=[],bossSpawned=false;let gunShots=[],hitT=0,hitKill=false,lockDrop=0;
 let gSwarm=[],gSalvoQ=[],gSent=0,gHits=0,gFortHp=100,gCam=0,gYaw=0,gPitch=.14,gMode=0,gClickCd=0,gSfxCd=0;
 const G_LAUNCHERS=Array.from({length:8},(_,i)=>({x:1300+i*90,y:19,z:16520}));let fcruise=[],fLeft=0,fHits=0,fLost=0,fT=0,fDone=false;
 const bombMesh=build(({loft,slab})=>{loft([[1.6,0,0,0],[1.1,.32,.32,0],[-1.2,.32,.32,0],[-1.7,.12,.12,0]],0,3,8);for(const q of[-1,1]){slab([[0,0,-1.1],[q*.7,0,-1.7],[0,0,-1.7]],[0,.03,0],3);slab([[0,0,-1.1],[0,q*.7,-1.7],[0,0,-1.7]],[.03,0,0],3)}});
@@ -983,7 +983,7 @@ function barrage(){if(state!=='play')return;
  say('Missile barrage!',1.8);boom(.8,1800,1);shake=Math.max(shake,.45)}
 function fire(){if(state!=='play'||P.cd>0)return;
  if(MISSIONS[mission].groundCmd){P.cd=.45;queueGroundSalvo(10);say(['Mixed salvo away!','Cruise salvo away!','Drone swarm away!'][gMode],1.4);boom(.7,1600,.8);shake=Math.max(shake,.35);return}if(!lock||lockT<1){say('No lock yet. Keep a bandit inside the circle.',1.5);beep(200);return}if(P.ammo<=0&&!cheat.ammo){say('Out of missiles. Use guns.',1.5);return}
- if(!cheat.ammo)P.ammo--;P.cd=.8;const b=basis(P.h,P.p,P.roll);missiles.push({pos:add(P.pos,add(mul(b.u,-1.4),mul(b.r,P.ammo%2?4:-4))),dir:b.f.slice(),spd:P.spd+60,tgt:lock,life:9,foe:false});say('Fox two!',1.2);boom(.7,2400,.9);sfxLaunch()}
+ if(!cheat.ammo)P.ammo--;P.cd=.45;const b=basis(P.h,P.p,P.roll);missiles.push({pos:add(P.pos,add(mul(b.u,-1.4),mul(b.r,P.ammo%2?4:-4))),dir:b.f.slice(),spd:P.spd+140,tgt:lock,life:10,foe:false});say('Fox two!',1.0);boom(.7,2400,.9);sfxLaunch()}
 function flare(){if(state!=='play')return;
  if(MISSIONS[mission].groundCmd){gMode=(gMode+1)%3;say('Munition: '+['Mixed Swarm','Cruise Missiles','Attack Drones'][gMode],1.6);beep(1100,.06);return}
  if(P.flares<=0)return;P.flares--;const b=basis(P.h,P.p,P.roll);
@@ -1000,9 +1000,15 @@ function dropBomb(){if(state!=='play'||bombCd>0)return;if(!MISSIONS[mission].gro
  P.bombs--;bombCd=.5;const b=basis(P.h,P.p,P.roll);bombs.push({pos:add(P.pos,mul(b.u,-1.6)),vel:mul(dirOf(P.h,P.p),P.spd)});boom(.3,900,.4)}
 function groundLeft(){return grounds.filter(g=>g.hp>0).length}
 function hurtP(d){if(cheat.hull)return;P.hp-=d;hurt=1;shake=1;if(P.hp<=0&&state==='play'){P.hp=0;explode(P.pos,2);state='dead';endT=0}}
-function updateGunShots(dt){for(const sh of gunShots){const step=sh.spd*dt;sh.pos=add(sh.pos,mul(sh.dir,step));sh.life-=dt;
-  const dmg=cheat.oneShot?400:6;
-  for(const e of enemies.concat(grounds,cruise,drones,aa)){if(e.hp<=0)continue;const v=sub(e.pos,sh.pos),d=len(v);const rad=e.boss?34:e.drone?11:e.kind?22:16;if(d<rad+step){e.hp-=dmg;sh.life=0;break}}}
+function updateGunShots(dt){hitT=Math.max(0,hitT-dt);for(const sh of gunShots){const step=sh.spd*dt,prev=sh.pos;sh.pos=add(prev,mul(sh.dir,step));sh.life-=dt;
+  const dmg=cheat.oneShot?400:14;
+  for(const e of enemies.concat(grounds,cruise,drones,aa)){if(e.hp<=0)continue;
+   const ap=sub(e.pos,prev),proj=clamp(dot(ap,sh.dir),0,step),closest=add(prev,mul(sh.dir,proj)),d=len(sub(e.pos,closest));
+   const rad=e.boss?44:e.drone?18:e.kind?30:25;
+   if(d<rad){e.hp-=dmg;sh.life=0;hitT=.18;hitKill=e.hp<=0;
+    tone(hitKill?1650:1180,hitKill?900:680,.035,.09,'triangle');
+    for(let k=0;k<4;k++)part(closest,[rnd(-45,45),rnd(-45,45),rnd(-45,45)],.22,1.6,.4,[24,14,4],true);
+    break}}}
  gunShots=gunShots.filter(sh=>sh.life>0)}
 function updateSecondaries(dt){for(const q of secondaries){q.t-=dt;if(q.t<=0){q.done=true;explode(q.pos,q.big)}}secondaries=secondaries.filter(q=>!q.done)}
 function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;hurt=Math.max(0,hurt-dt*1.4);shake=Math.max(0,shake-dt*1.6);
@@ -1080,16 +1086,27 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
    for(const su of supplies){su.life-=dt;su.pos[1]-=6*dt;if(len(sub(su.pos,P.pos))<95){su.life=0;P.ammo+=6;P.flares=Math.min(P.flares+2,12);addScore(150);say('Missile supply: +6 missiles, +2 flares',2.5);beep(1300,.12);beep(1700,.16)}}
    supplies=supplies.filter(su=>su.life>0&&su.pos[1]>80)}
   const b=basis(P.h,P.p,P.roll);
-  if(mouse.l&&P.gcd<=0&&state==='play'){P.gcd=.07;const t=add(P.pos,add(mul(b.f,9),mul(b.u,.4)));const gv=1900+P.spd;part(t,add(mul(b.f,1900),mul(dirOf(P.h,P.p),P.spd)),1.1,2.6,1.6,[22,12,3],true);boom(.12,1800,.08);sfxGun();
-   gunShots.push({pos:t.slice(),dir:b.f.slice(),spd:gv,life:1100/gv})}
+  if(mouse.l&&P.gcd<=0&&state==='play'){P.gcd=.055;const side=(Math.floor(time*30)%2?1:-1)*1.15;const t=add(P.pos,add(mul(b.f,9),add(mul(b.r,side),mul(b.u,.2))));const gv=2400+P.spd;
+   // smart gun gimbal: converge onto locked/in-sight target lead point within ~7.5 deg cone
+   let shotDir=b.f.slice(),bestAim=.991,aimTgt=null;
+   const pool=lock&&lock.hp>0?[lock]:enemies.concat(drones,cruise,grounds,aa);
+   for(const e of pool){if(e.hp<=0)continue;const dist=len(sub(e.pos,t));if(dist>2700)continue;
+    let ev=[0,0,0];if(e.vel)ev=e.vel;else if(e.cruise||e.drone)ev=mul(e.dir,e.spd);
+    const leadPos=add(e.pos,mul(ev,dist/gv));const toLead=norm(sub(leadPos,t));const c=dot(toLead,b.f);
+    if(c>bestAim){bestAim=c;shotDir=toLead;aimTgt=e}}
+   part(t,mul(shotDir,gv),1.15,2.8,1.5,[26,15,4],true);
+   part(add(t,mul(b.f,1.5)),mul(b.f,P.spd),.045,2.2,.6,[28,18,8],true);
+   boom(.10,1900,.07);sfxGun();
+   gunShots.push({pos:t.slice(),dir:shotDir,spd:gv,life:2650/gv})}
   // wingtip vortices and contrails
   const hard=Math.abs(P.roll)>.6||Math.abs(iy)>.6;
   for(const s of[-7,7]){const w=add(P.pos,add(mul(b.r,s),mul(b.f,-3.8)));if(hard||P.pos[1]>3200)part(w,[0,0,0],1.2,.25,1.6,[.75,.6,.55],false,.32)}
   if(P.pos[1]>2400)for(const s of[-.85,.85]){const w=add(P.pos,add(mul(b.r,s),mul(b.f,-9)));part(w,[rnd(-1,1),rnd(0,1),rnd(-1,1)],7,.7,7,[.8,.68,.64],false,.22)}
   if(ab>.3)for(const s of[-.85,.85]){const w=add(P.pos,add(mul(b.r,s),mul(b.f,-10-ab*8)));part(w,[0,0,0],.25,.8,2.2,[1.2,.35,.9],true,.5)}
-  // lock
-  let best=null,bs=.93;for(const e of enemies.concat(grounds.filter(g=>g.hp>0),cruise.filter(c=>c.hp>0),drones.filter(c=>c.hp>0),aa.filter(c=>c.hp>0))){const v=sub(e.pos,P.pos),d=len(v),c=dot(v,b.f)/d;if(d<(e.kind||e.cruise||e.aa?6500:e.drone?3800:4500)&&c>bs){bs=c;best=e}}
-  if(best!==lock){lock=best;lockT=0}else if(lock){const was=lockT;lockT+=dt;if(was<1&&lockT>=1){beep(1500,.15);sfxLock()}}
+  // lock (wider 30-deg cone, faster lock-on, 0.35s grace decay so jitter doesn't wipe lock)
+  let best=null,bs=.86;for(const e of enemies.concat(grounds.filter(g=>g.hp>0),cruise.filter(c=>c.hp>0),drones.filter(c=>c.hp>0),aa.filter(c=>c.hp>0))){const v=sub(e.pos,P.pos),d=len(v),c=dot(v,b.f)/d;if(d<(e.kind||e.cruise||e.aa?6800:e.drone?4200:5200)&&c>bs){bs=c;best=e}}
+  if(best){if(best!==lock){lock=best;lockT=0;lockDrop=0}else{lockDrop=0;const was=lockT,dL=len(sub(lock.pos,P.pos));lockT=Math.min(1,lockT+dt*(dL<1600?2.6:1.85));if(was<1&&lockT>=1){beep(1500,.15);sfxLock()}}}
+  else if(lock){lockDrop+=dt;if(lockDrop>.35||lock.hp<=0){lock=null;lockT=0;lockDrop=0}}
   if(lock&&lockT<1){beepT-=dt;if(beepT<0){beep(900,.04,.05);beepT=.2}}
  }
  for(const e of enemies){e.t+=dt;const prev=e.pos.slice();const to=sub(P.pos,e.pos),d=len(to);
@@ -1115,9 +1132,9 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);time+=dt;msgT-=dt;h
    for(const g of aa)if(g.hp>0&&Math.hypot(g.pos[0]-bm.pos[0],g.pos[2]-bm.pos[2])<150){g.hp-=160}
    for(const g of drones)if(g.hp>0&&g.launch&&len(sub(g.pos,bm.pos))<220)g.hp=0}}
  bombs=bombs.filter(b=>!b.dead);
- for(const m of missiles){m.life-=dt;m.spd=Math.min(m.foe?470:760,m.spd+(m.foe?140:420)*dt);
-  if(m.tgt){const v=sub(m.tgt.pos,m.pos),d=len(v);m.dir=norm(add(m.dir,mul(sub(norm(v),m.dir),Math.min(1,dt*(m.foe?1.7:4.5)))));
-   if(d<Math.max(16,m.spd*dt*1.2)){m.life=0;if(m.foe){if(P.barrel>0){say('Dodged it!',1.5);m.life=1;m.tgt=null}else{explode(m.pos,.7);hurtP(34)}}else{m.tgt.hp-=m.tgt.boss?46:100}}}
+ for(const m of missiles){m.life-=dt;m.spd=Math.min(m.foe?470:900,m.spd+(m.foe?140:540)*dt);
+  if(m.tgt){const v=sub(m.tgt.pos,m.pos),d=len(v);m.dir=norm(add(m.dir,mul(sub(norm(v),m.dir),Math.min(1,dt*(m.foe?1.7:6.4)))));
+   if(d<Math.max(m.foe?16:28,m.spd*dt*1.35)){m.life=0;if(m.foe){if(P.barrel>0){say('Dodged it!',1.5);m.life=1;m.tgt=null}else{explode(m.pos,.7);hurtP(34)}}else{m.tgt.hp-=m.tgt.boss?55:100;hitT=.25;hitKill=m.tgt.hp<=0}}}
   m.pos=add(m.pos,mul(m.dir,m.spd*dt));
   for(let i=0;i<3;i++){const p=sub(m.pos,mul(m.dir,m.spd*dt*i/3+2));part(p,[rnd(-2,2),rnd(-2,2),rnd(-2,2)],2.2,.8,6,[.5,.36,.33],false,.4)}
   part(sub(m.pos,mul(m.dir,2.2)),[0,0,0],.05,2.6,2.6,[16,8,2.5],true)}
@@ -1355,6 +1372,8 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   g.lineWidth=1.4;g.strokeStyle='rgba(255,233,207,.8)';g.beginPath();g.moveTo(-62,-6);g.lineTo(-54,-6);g.lineTo(-54,6);g.lineTo(-62,6);g.stroke();g.beginPath();g.moveTo(62,-6);g.lineTo(54,-6);g.lineTo(54,6);g.lineTo(62,6);g.stroke();
   const roll=P.roll||0;g.save();g.rotate(-roll);g.strokeStyle='rgba(255,233,207,.85)';g.beginPath();g.moveTo(0,-50);g.lineTo(-5,-57);g.lineTo(5,-57);g.closePath();g.stroke();g.restore();
   if(lk){g.fillStyle=rc;g.font='700 11px ui-monospace,Consolas,monospace';g.fillText('LOCK',0,62);g.font='600 13px ui-monospace,Consolas,monospace'}
+  if(hitT>0){g.strokeStyle=hitKill?'#ff5a45':'#ffffff';g.lineWidth=hitKill?3:2.2;const hs=hitKill?15:11,hi=5;
+   for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){g.beginPath();g.moveTo(sx*hi,sy*hi);g.lineTo(sx*hs,sy*hs);g.stroke()}}
   g.restore();
   circle(X,Y,Math.min(w,h)*.14,'rgba(255,233,207,.18)')}
   {const nose=project(add(P.pos,mul(b.f,12)));const gx=n?n[0]:w/2,gy=n?n[1]:h/2;
@@ -1362,7 +1381,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
   if(lock&&lock.hp>0&&!lookBack){let tv=[0,0,0];
    if(lock.cruise||lock.drone)tv=mul(lock.dir,lock.spd);
    else if(enemies.includes(lock)){const dd=len(sub(P.pos,lock.pos));const es=lock.boss?(dd>2500?310:270):(dd>2500?280:240);tv=mul(dirOf(lock.h,lock.p),es)}
-   const bvel=add(mul(basis(P.h,P.p,P.roll).f,1900),mul(dirOf(P.h,P.p),P.spd));const bs=Math.max(400,len(bvel));
+   const bs=2400+P.spd;
    let tt=len(sub(lock.pos,P.pos))/bs;for(let i=0;i<4;i++){tt=len(sub(add(lock.pos,mul(tv,tt)),P.pos))/bs}
    const lp=project(add(lock.pos,mul(tv,tt)));
    if(lp){g.save();g.strokeStyle=mouse.l?'#ffb03c':'#7dffb0';g.lineWidth=2;g.beginPath();g.arc(lp[0],lp[1],11,0,7);g.stroke();
@@ -1378,7 +1397,7 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
    else{const v=sub(su.pos,C.eye),a=Math.atan2(-dot(v,C.u),dot(v,C.r)),rr=Math.min(w,h)*.34;g.save();g.translate(w/2+Math.cos(a)*rr,h/2+Math.sin(a)*rr);g.rotate(a);g.strokeStyle='#7dffb0';g.strokeRect(-7,-7,14,14);g.restore()}}
   for(const e of enemies){const s=project(e.pos),dist=(len(sub(e.pos,P.pos))/1000).toFixed(1)+' km';
    if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){const is=e===lock;g.strokeStyle=red;g.beginPath();g.moveTo(s[0],s[1]-20);g.lineTo(s[0]-6,s[1]-30);g.lineTo(s[0]+6,s[1]-30);g.closePath();g.stroke();text(dist,s[0],s[1]+30,red);
-    if(is){const r=44-Math.min(lockT,1)*26;g.save();g.translate(s[0],s[1]);g.rotate(lockT>=1?.785:time*4);g.strokeStyle=lockT>=1?red:ink;g.strokeRect(-r,-r,r*2,r*2);g.restore();if(lockT>=1)text('LOCK',s[0],s[1]+46,red)}}
+    if(is){const r=44-Math.min(lockT,1)*26;g.save();g.translate(s[0],s[1]);g.rotate(lockT>=1?.785:time*4);g.strokeStyle=lockT>=1?red:ink;g.strokeRect(-r,-r,r*2,r*2);g.restore();const maxHp=e.boss?520:100,hf=clamp(e.hp/maxHp,0,1);g.save();g.shadowBlur=0;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(s[0]-22,s[1]-32,44,4);g.fillStyle=hf<.35?red:'#7dffb0';g.fillRect(s[0]-22,s[1]-32,44*hf,4);g.restore();if(lockT>=1)text('LOCK',s[0],s[1]+46,red)}}
    else{const v=sub(e.pos,C.eye),x=dot(v,C.r),y=dot(v,C.u),a=Math.atan2(-y,x),rr=Math.min(w,h)*.4;g.save();g.translate(w/2+Math.cos(a)*rr,h/2+Math.sin(a)*rr);g.rotate(a);g.fillStyle=red;g.beginPath();g.moveTo(14,0);g.lineTo(-6,8);g.lineTo(-6,-8);g.fill();g.restore()}}
   if(!enemies.length&&!nuke&&!MISSIONS[mission].swarm&&!MISSIONS[mission].strike){const s=project(add(FORT,[0,160,0])),km=Math.hypot(FORT[0]-P.pos[0],FORT[2]-P.pos[2])/1000;
    if(s&&s[0]>0&&s[0]<w&&s[1]>0&&s[1]<h){g.strokeStyle=red;g.strokeRect(s[0]-12,s[1]-12,24,24);text('FORTRESS '+km.toFixed(1)+' km',s[0],s[1]-20,red)}
