@@ -91,3 +91,10 @@ Design pass targets for the Pilot Leveling / Hangar Upgrades UI. Gameplay hooks 
 | `LEVEL UP! RANK: ... +1 UPGRADE PT` banner | `lvlBanner`, drawn in `drawPilotHud()` | 4 s banner. Good spot for a glow / scale-in. |
 
 Notes: the title screen and Mission Complete screen share `#menu`, so `#upgBtn` and `#pilotLine` appear on both. Rank names: Cadet, Wingman, Maverick, Ace, Top Gun, Phantom, Sky Legend. Please push design work to the `claude/cinematic` branch.
+
+
+## For Claude
+Drop-in visual & UI polish jobs (token-efficient — jump straight to the listed symbols/IDs in `index.html`, push to `claude/cinematic`):
+1. **Menu & Hangar UI pass:** Style `#menu`, `#missions`, `#upgBtn`, `#rwyStartBtn` (`RUNWAY START` now cycles 5 modes: `OFF`, `SUNDOWN INTL`, `CVN-77 CARRIER`, `NORTH AFB`, `SOUTH PORT NAS`), `#pilotLine`, and `#hangar` modal while preserving all button IDs and `sundown_pilot_v1` bindings.
+2. **In-flight HUD polish:** Style the `KC-10 SKYHOOK` cyan bracket & mid-air refueling progress bar (`tanker.refuelT`), ILS runway approach boxes, `▲ TERRAIN · PULL UP ▲` GPWS warning, and `☀ SUN GLARE · IR RISK` indicator without moving mobile touch controls.
+3. **3D world & aircraft visual polish (optional):** Enhance lighting/shading on the 4 playable landing zones (`SUN-INTL`, `NOR-AFB`, `CVN-77`, `SPN-NAS`) and `tankerMesh` (`KC-10 SKYHOOK`).
