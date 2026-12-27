@@ -1333,7 +1333,7 @@ function grantXp(n,label){if(!(n>0))return;pilot.xp+=n;xpPops.push({txt:'+'+n+' 
  savePilot();paintPilot()}
 function paintPilot(){const el=document.getElementById('pilotLine');if(!el)return;const pr=pilotProgress();
  el.textContent='PILOT  LV '+pilot.level+'  '+rankFor(pilot.level).toUpperCase()+'   XP '+pr.into+(pr.need?' / '+pr.need:' (MAX)')+'   UPGRADE PTS '+pilot.sp+'   KILLS '+pilot.kills+'   MISSIONS '+pilot.missions+'   JET '+curJet().name.toUpperCase()+'   SPW '+curSpw().short}
-let killFeed=[],machBoomCd=0,wasSupersonic=false,psmActive=false;
+let killFeed=[],machBoomCd=0,wasSupersonic=false,psmActive=false,tacMap=false;
 function pushKillFeed(e,kind){
  const tgt=kind==='jet'?(e.boss?'ACE BOSS':e.bomber?'HEAVY BOMBER':'BANDIT'):kind==='ground'?(e.kind==='sam'?'SAM SITE':e.aa?'FLAK BATTERY':'WARSHIP'):kind==='cruise'?'CRUISE MSL':'DRONE';
  const wpn=e.lastHit==='gun'?'GUNS':e.lastHit==='rail'?'EML RAILGUN':e.lastHit==='faeb'?'FAEB':e.lastHit==='4aam'?'4AAM':'MISSILE';
@@ -1845,7 +1845,7 @@ addEventListener('keydown',e=>{if(state==='menu'||state==='menu_end')return;if(b
  if(e.code===binds.pause||e.code==='Escape'){paused=!paused;AC&&(paused?AC.suspend():AC.resume())}
  if(e.code===binds.mute){muted=!muted;master&&(master.gain.value=muted?0:.5)}
  if(paused)return;
- if(e.code===binds.cam){if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.6)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.4)}}if(e.code===binds.missile)fire();if(e.code===binds.flare)flare();if(e.code===binds.nuke)dropNuke();if(e.code===binds.bomb)dropBomb();if(e.code==='KeyL'){ilsOn=!ilsOn;say(ilsOn?'ILS runway guidance ON (green approach boxes)':'ILS runway guidance OFF',2)}if(e.code==='KeyK'&&freeFlight&&state==='play'){ffWaveN++;const isB=ffWaveN%3===0;enemies.push(...spawnWave(isB?3:4,1));if(isB)enemies[enemies.length-1].boss=true;say(isB?'FREE FLIGHT: Ace Boss flight spawned!':'FREE FLIGHT: 4 bandits spawned!',2.5)}
+ if(e.code===binds.cam){if(MISSIONS[mission].groundCmd){gCam=(gCam+1)%3;say(['Battery ground camera','Swarm follow camera','Fortress impact camera'][gCam],1.6)}else{camMode=(camMode+1)%7;cine=camMode===2;say(['Chase camera','Cockpit camera','Cinematic camera','Wing camera','Nose camera','Missile camera','Orbit camera'][camMode],1.4)}}if(e.code===binds.missile)fire();if(e.code===binds.flare)flare();if(e.code===binds.nuke)dropNuke();if(e.code===binds.bomb)dropBomb();if(e.code==='KeyL'){ilsOn=!ilsOn;say(ilsOn?'ILS runway guidance ON (green approach boxes)':'ILS runway guidance OFF',2)}if(e.code==='Tab'&&state==='play'){e.preventDefault();tacMap=!tacMap}if(e.code==='KeyK'&&freeFlight&&state==='play'){ffWaveN++;const isB=ffWaveN%3===0;enemies.push(...spawnWave(isB?3:4,1));if(isB)enemies[enemies.length-1].boss=true;say(isB?'FREE FLIGHT: Ace Boss flight spawned!':'FREE FLIGHT: 4 bandits spawned!',2.5)}
  if(e.code===binds.look)lookBack=!lookBack;
  if(/^Digit[1-4]$/.test(e.code)||/^Numpad[1-4]$/.test(e.code))setWingOrder(+e.code.slice(-1));
  if(e.code===binds.barrage)barrage();if(e.code===binds.spw)fireSpw();
@@ -2197,6 +2197,11 @@ function update(dt){updateSecondaries(dt);updateGunShots(dt);updateSpw(dt);time+
     }
    }else tanker.refuelT=Math.max(0,tanker.refuelT-dt*1.5);
   }else tanker.refuelT=0;
+ }
+ // --- Smith: High-G Wingtip Condensation Contrails ---
+ if(state==='play'&&!onRunway&&!MISSIONS[mission].groundCmd&&(gee>.16||P.pos[1]>2600)&&Math.random()<dt*28){
+  const bc=basis(P.h,P.p,P.roll);
+  for(const q of[-1,1])part(add(P.pos,add(mul(bc.r,q*5.8),mul(bc.f,-2.2))),mul(bc.f,-8),.55,.65,3.2,[.94,.97,1],false,gee>.16?.42:.22);
  }
  // --- Smith: Tactical Killfeed decay & Mach 1 Sonic Boom vapor cone ---
  for(const kf of killFeed)kf.t-=dt;if(killFeed.length)killFeed=killFeed.filter(k=>k.t>0);
@@ -2790,6 +2795,37 @@ function hud(C){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(hc.wid
  if(msgT>0)text(msg,w/2,h*.16);
  if(nukeScene()){g.save();g.font='700 14px ui-monospace,Consolas,monospace';const lab=keyName(binds.rollR)+'  SKIP';const tw=g.measureText(lab).width;g.fillStyle='rgba(7,6,13,.55)';g.fillRect(w-tw-44,h-150,tw+22,26);g.strokeStyle='rgba(255,233,207,.6)';g.strokeRect(w-tw-44,h-150,tw+22,26);text(lab,w-33,h-132);g.restore()}
  if(paused){g.font='200 34px system-ui';text('PAUSED  ·  press P',w/2,h/2)}
+ if(tacMap&&state==='play'&&!cine){
+  g.save();g.shadowBlur=0;
+  const mw=Math.min(w-64,620),mh=Math.min(h-96,460),mx=(w-mw)/2,my=(h-mh)/2;
+  g.fillStyle='rgba(6,10,18,.86)';g.fillRect(mx,my,mw,mh);
+  g.strokeStyle='rgba(110,210,255,.45)';g.lineWidth=1.5;g.strokeRect(mx,my,mw,mh);
+  // Grid lines
+  g.strokeStyle='rgba(110,210,255,.09)';g.lineWidth=1;
+  for(let i=1;i<6;i++){g.beginPath();g.moveTo(mx+mw*i/6,my);g.lineTo(mx+mw*i/6,my+mh);g.stroke();g.beginPath();g.moveTo(mx,my+mh*i/6);g.lineTo(mx+mw,my+mh*i/6);g.stroke()}
+  const toMap=(wx,wz)=>[mx+mw*.5+(wx/30000)*mw, my+mh*.52-(wz/32000)*mh];
+  const dot=(wx,wz,col,r,lab)=>{const[px,py]=toMap(wx,wz);if(px<mx+4||px>mx+mw-4||py<my+24||py>my+mh-18)return;g.fillStyle=col;g.beginPath();g.arc(px,py,r,0,7);g.fill();if(lab){g.font='600 9px ui-monospace,Consolas,monospace';g.textAlign='left';g.fillText(lab,px+r+4,py+3)}};
+  // Title bar
+  g.font='700 12px ui-monospace,Consolas,monospace';g.textAlign='left';g.fillStyle='#7affd4';g.fillText('TACTICAL AIRSPACE OVERVIEW  ·  PRESS TAB TO CLOSE',mx+14,my+20);
+  // Airfields & Landmarks
+  for(const ap of AIRPORTS)dot(ap.x,ap.z,'#6ad4ff',4,ap.id);
+  dot(12800,1400,'#c9b6a8',3.2,'ALPINE DAM');
+  dot(-200,14800,'#ffd27a',3.2,'MTN TUNNEL');
+  dot(-4600,8200,'#ff9838',3.2,'OIL RIG');
+  dot(0,-4200,'#9fd7ff',2.8,'BAY BRIDGE');
+  // Support aircraft & bosses
+  dot(tanker.pos[0],tanker.pos[2],'#5ef2ff',4,'KC-10');
+  dot(awacs.pos[0],awacs.pos[2],'#7affd4',4,'AWACS');
+  if(vip&&vip.hp>0)dot(vip.pos[0],vip.pos[2],'#ffffff',4.5,'AF-1');
+  if(lev)dot(lev.pos[0],lev.pos[2],'#ff4258',6,'LEVIATHAN');
+  // Threats
+  for(const gr of grounds)if(gr.hp>0)dot(gr.pos[0],gr.pos[2],gr.kind==='radar'?'#ff5a45':'#ffb04a',2.8,'');
+  for(const e of enemies)dot(e.pos[0],e.pos[2],e.boss||e.rival?'#ffd27a':'#ff4c4c',e.boss?4.2:3,e.aceName||'');
+  // Player arrow
+  const[px,py]=toMap(P.pos[0],P.pos[2]);
+  g.save();g.translate(px,py);g.rotate(P.h);g.fillStyle='#7dffb0';g.beginPath();g.moveTo(0,-7);g.lineTo(-5,5);g.lineTo(5,5);g.closePath();g.fill();g.restore();
+  g.restore();
+ }
  if(state==='play'&&!cine){const cx=w-168,cy=118,R=62;g.save();g.globalAlpha=.85;g.strokeStyle='rgba(255,233,207,.55)';g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.beginPath();g.arc(cx,cy,R*.5,0,7);g.stroke();
   const plot=(pos,col,sz)=>{const dx=(pos[0]-P.pos[0]),dz=(pos[2]-P.pos[2]);const ch=Math.cos(-P.h),sh=Math.sin(-P.h);const x=dx*ch-dz*sh,z=dx*sh+dz*ch;const sc=R/9000;const px=cx+x*sc,py=cy-z*sc;if(Math.hypot(px-cx,py-cy)<R-3){g.fillStyle=col;g.beginPath();g.arc(px,py,sz,0,7);g.fill()}};
   plot(CITY,'#ffd27a',3);plot(FORT,'#ff6a50',3);if(!MISSIONS[mission].groundCmd)plot(tanker.pos,'#5ef2ff',3.2);if(!MISSIONS[mission].groundCmd)plot(awacs.pos,'#7affd4',3.2);if(vip&&vip.hp>0)plot(vip.pos,'#6ad4ff',4.2);if(lev)plot(lev.pos,'#ff4258',5.5);

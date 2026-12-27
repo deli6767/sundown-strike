@@ -27,6 +27,8 @@ Play live: https://deli6767.github.io/sundown-strike/
   - **IR Sun-Decoying:** Fly into the sun glare to spoof incoming heat-seekers (`☀ SUN DECOY!`).
   - **1st-Person Fighter Cockpit Glass HUD** (`C` / `CAM` → Cockpit): rotating pitch ladder, bank arc, canopy bow, live Mach readout.
   - **Mach 1.0+ Sonic Boom Vapor Cone**, **RWR Directional Missile Threat Chevrons** around the radar ring, **Tactical Killfeed Ticker**, and **Tactical Wingman Commands (`1`–`4` / `WING`)**.
+  - **Full-Theater Tactical Airspace Map (`Tab`):** Press `Tab` mid-flight to view the entire 30 km × 30 km map with all airfields, landmarks, `KC-10`, `AWACS`, bosses, and live bandits.
+  - **High-G Wingtip Condensation Contrails:** Pulling hard G turns or cruising above 2,600 m streams live white wingtip vapor trails.
   - **4-Mode Sky & Weather (`SKY` button):** Sundown, Twilight, Night Ops (with sweeping **Anti-Air Searchlights**), and Storm Squall (crosswind turbulence, lightning, thunder & HUD rain streaks).
 
 ## 23-Mission Campaign + Endless & Free Flight
